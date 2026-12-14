@@ -1,0 +1,1261 @@
+#!/usr/bin/env python3
+"""Search FX by NeoMyth.AI: the local server.
+
+Runs two ways:
+
+- Drive edition: 'Search FX.command' in _SFX Search starts it on
+  http://127.0.0.1:8765 (this Mac only) and opens the browser. It searches the
+  one library folder _SFX Search belongs to, or the folder chosen with Change
+  folder.
+- Mac app (SFX_APP=1, started by app/main.py): searches every location the
+  person added (see appdata.py), each with its own index, on a private port
+  shown in the app's own window.
+
+While it runs it watches the folders. New, changed, moved or deleted sounds
+are picked up automatically once a folder has stopped changing, and the
+results and folder list update when that finishes.
+"""
+
+import hashlib
+import http.server
+import json
+import os
+import re
+import shutil
+import signal
+import socketserver
+import subprocess
+import sys
+import threading
+import time
+import urllib.parse
+import webbrowser
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sfxlib as L  # noqa: E402
+
+APP_MODE = os.environ.get("SFX_APP") == "1"
+if APP_MODE:
+    import appdata as A  # noqa: E402
+    os.environ.setdefault("SFX_MODELS", A.model_dir())
+
+PORT = int(os.environ.get("SFX_PORT", "0" if APP_MODE else "8765"))
+UI = os.path.join(HERE, "ui", "index.html")
+if APP_MODE:
+    CACHE = os.path.join(A.cache_dir(), "previews")
+    PEAKS_CACHE = os.path.join(A.cache_dir(), "peaks")
+    SUPPORT = A.data_dir()
+    SETTINGS = A.settings_path()
+else:
+    _base_cache = os.path.join(os.path.expanduser("~/Library/Caches") if sys.platform == "darwin"
+                               else os.path.expanduser("~/.cache"), "NeoMyth SFX Search")
+    CACHE = _base_cache
+    PEAKS_CACHE = os.path.join(_base_cache, "peaks")
+    SUPPORT = os.path.join(os.path.expanduser("~/Library/Application Support") if sys.platform == "darwin"
+                           else os.path.expanduser("~/.config"), "NeoMyth SFX Search")
+    SETTINGS = os.path.join(SUPPORT, "settings.json")
+PULLS_PATH = os.path.join(SUPPORT, "pulls.json")
+CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
+FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
+
+ENGINE_FILES = ("server.py", "sfxlib.py", "build_index.py", "ui/index.html")
+
+
+def code_version():
+    h = hashlib.sha1()
+    for f in ENGINE_FILES:
+        try:
+            with open(os.path.join(HERE, f), "rb") as fh:
+                h.update(fh.read())
+        except OSError:
+            pass
+    return h.hexdigest()[:12]
+
+
+CODE_VERSION = code_version()
+SRV = None
+LOCK = threading.Lock()
+STATE = {
+    "ix": None,
+    "version": 0,
+    "changes": None,          # drive edition: one dict; app: {location id: dict}
+    "auto": (L.read_json(SETTINGS, {}) or {}).get("auto", True),
+    "code_on_disk": CODE_VERSION,
+    "sync": {"running": False, "phase": None, "done": None, "total": None, "log": [], "started": None,
+             "finished": None, "code": None, "result": None, "manual": False, "loc": None, "loc_name": None},
+    "queue": [],              # app: locations waiting for an update, in order
+    "proc": None,             # the running update, so quitting can stop it cleanly
+    "src_sig": None,          # app: which locations the loaded index covers
+}
+MODEL = A.ModelInstall() if APP_MODE else None
+
+
+def ix():
+    with LOCK:
+        return STATE["ix"]
+
+
+def _src_sig(srcs):
+    return tuple((x["id"], x["key"], x["root"], x["idx"]) for x in srcs)
+
+
+def load_index():
+    t = time.time()
+    if APP_MODE:
+        srcs = A.sources()
+        new = L.Index(sources=srcs)
+    else:
+        new = L.Index()
+    with LOCK:
+        STATE["ix"] = new
+        STATE["version"] += 1
+        if APP_MODE:
+            STATE["src_sig"] = _src_sig(srcs)
+    print("Index loaded: %d sounds%s (%.1fs)%s" % (
+        len(new.recs), (" in %d locations" % len(new.sources)) if APP_MODE else "", time.time() - t,
+        "" if new.clap else ", keyword mode (listening model not found)"), flush=True)
+
+
+def save_settings():
+    if APP_MODE:
+        s = A.load_settings()
+        s["auto"] = STATE["auto"]
+        A.save_settings(s)
+        return
+    s = L.read_json(SETTINGS, {}) or {}
+    s["auto"] = STATE["auto"]
+    os.makedirs(SUPPORT, exist_ok=True)
+    L.write_json(SETTINGS, s)
+
+
+# ------------------------------------------------------------------ watching
+def check_changes():
+    index = ix()
+    if index is None:
+        return None
+    ch = L.find_changes(index)
+    ch["model"] = L.Clap.audio_available()
+    held = L.lock_holder()
+    ch["lock"] = held.get("host") if held else None
+    prev = STATE.get("changes")
+    ch["stable"] = bool(prev and prev.get("sig") == ch.get("sig"))
+    ch["checked_at"] = time.time()
+    STATE["changes"] = ch
+    return ch
+
+
+def needs_sync(ch):
+    if not ch or not ch.get("ok"):
+        return False
+    return bool(ch["new"] or ch["changed"] or ch["removed"] or (ch["model"] and ch["unlistened"]))
+
+
+def safe_for_auto(ch):
+    """Never let an automatic run empty the index because a drive is half-mounted or mid-move."""
+    if not ch.get("ok") or ch.get("on_disk", 0) == 0:
+        return False
+    big_removal = ch["removed"] > 20 and ch["removed"] > 0.2 * max(1, ch.get("indexed", 0))
+    return not big_removal
+
+
+def check_changes_app():
+    """Every connected location, compared with its index."""
+    index = ix()
+    if index is None:
+        return {}
+    prev = STATE.get("changes") or {}
+    out = {}
+    model = L.Clap.audio_available()
+    for src in index.sources:
+        ch = L.find_changes(index, src["key"])
+        ch["model"] = model
+        held = L.lock_holder(src["idx"])
+        ch["lock"] = held.get("host") if held else None
+        p = prev.get(src["id"]) if isinstance(prev, dict) else None
+        ch["stable"] = bool(p and p.get("sig") == ch.get("sig"))
+        ch["checked_at"] = time.time()
+        out[src["id"]] = ch
+    STATE["changes"] = out
+    return out
+
+
+def sources_tick():
+    """Cheap, every few seconds: a drive connected or disconnected, a location added or switched off."""
+    if STATE["sync"]["running"] or STATE["queue"]:
+        return
+    if _src_sig(A.sources()) != STATE.get("src_sig"):
+        print("Locations changed (added, removed, connected or disconnected). Reloading.", flush=True)
+        load_index()
+        STATE["changes"] = {}
+
+
+def tick_app():
+    """One full look at the locations: reload when an index changed on disk, then queue what needs updating."""
+    busy = STATE["sync"]["running"] or STATE["queue"]
+    sources_tick()
+    index = ix()
+    if index is not None and not busy and index.current_signature() != index.signature:
+        print("An index changed on disk (another Mac, or a maintenance run). Reloading.", flush=True)
+        load_index()
+    if ix() is None or busy:
+        return
+    chs = check_changes_app()
+    go = [sid for sid, ch in chs.items()
+          if STATE["auto"] and needs_sync(ch) and ch["stable"] and not ch["lock"] and safe_for_auto(ch)]
+    if go:
+        start_sync(manual=False, loc_ids=go)
+
+
+def watcher():
+    first = True
+    if APP_MODE:
+        time.sleep(FIRST_CHECK_GAP)
+        last_full = 0.0
+        while not STATE.get("stopping"):
+            try:
+                if time.time() - last_full >= CHECK_EVERY:
+                    last_full = time.time()
+                    tick_app()
+                else:
+                    sources_tick()
+            except Exception as e:
+                print("watch error: %s" % e, flush=True)
+            time.sleep(min(5.0, CHECK_EVERY))
+        return
+    while True:
+        try:
+            STATE["code_on_disk"] = code_version()
+            lib = L.resolve_library()
+            if lib["missing"] and os.path.isdir(lib["missing"]) and not STATE["sync"]["running"]:
+                print("The library folder is back: %s" % lib["missing"], flush=True)
+                L.resolve_library(refresh=True)
+                switch_library()
+            index = ix()
+            if index is not None and not STATE["sync"]["running"] and L.index_signature(index.idx) != index.signature:
+                print("The index changed on disk (another Mac or a maintenance run). Reloading.", flush=True)
+                load_index()
+            if ix() is not None and not STATE["sync"]["running"]:
+                ch = check_changes()
+                go = STATE["auto"] and needs_sync(ch) and ch["stable"] and not ch["lock"] and safe_for_auto(ch)
+                if os.environ.get("SFX_DEBUG"):
+                    print("watch: new=%s changed=%s removed=%s stable=%s lock=%s -> %s" % (
+                        ch.get("new"), ch.get("changed"), ch.get("removed"), ch.get("stable"), ch.get("lock"), go), flush=True)
+                if go:
+                    start_sync(manual=False)
+        except Exception as e:
+            print("watch error: %s" % e, flush=True)
+        time.sleep(FIRST_CHECK_GAP if first else CHECK_EVERY)
+        first = False
+
+
+def worker_cmd(script, args):
+    """How to run one of the engine's scripts. The built Mac app runs itself in worker mode (no Python on the Mac
+    needed); from source it's the script itself."""
+    if getattr(sys, "frozen", False) or os.environ.get("SFX_BUNDLED") == "1":
+        return [sys.executable, "--sfx-run", script] + list(args)
+    return [sys.executable, os.path.join(HERE, script + ".py")] + list(args)
+
+
+LISTEN_CHUNK = int(os.environ.get("SFX_LISTEN_CHUNK", "600"))
+
+
+def _sync_cmd(*extra):
+    threads = str(max(2, (os.cpu_count() or 4) // 2))
+    return worker_cmd("build_index", ["sync", "--threads", threads] + list(extra))
+
+
+def _run_build(cmd, env):
+    """Run one update, following its progress lines. Keeps the Mac awake while it runs."""
+    st = STATE["sync"]
+    try:
+        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+        STATE["proc"] = p
+        if sys.platform == "darwin" and os.path.exists("/usr/bin/caffeinate"):
+            try:
+                subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(p.pid)], stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+            except OSError:
+                pass
+        for line in p.stdout:
+            line = line.rstrip()
+            if line.startswith("@@"):
+                try:
+                    d = json.loads(line[2:])
+                except ValueError:
+                    continue
+                st["phase"] = d.get("phase")
+                st["done"], st["total"] = d.get("done"), d.get("total")
+                if d.get("phase") in ("done", "blocked", "moving", "missing"):
+                    st["result"] = d
+            elif line:
+                st["log"] = (st["log"] + [line])[-30:]
+                print("  [update] %s" % line, flush=True)
+        st["code"] = p.wait()
+    except Exception as e:
+        st["log"].append("Update failed: %s" % e)
+        st["code"] = -1
+    finally:
+        STATE["proc"] = None
+
+
+def start_sync(manual, loc_ids=None):
+    """Drive edition: one update of the library. App: queue the given locations (all connected ones when None)
+    and work through them one at a time."""
+    if APP_MODE:
+        index = ix()
+        if loc_ids is None:
+            loc_ids = [x["id"] for x in (index.sources if index is not None else A.sources())]
+        with LOCK:
+            for lid in loc_ids:
+                if lid not in STATE["queue"] and not (STATE["sync"]["running"] and STATE["sync"].get("loc") == lid):
+                    STATE["queue"].append(lid)
+            if STATE["sync"]["running"] or not STATE["queue"]:
+                return bool(STATE["queue"])
+            STATE["sync"].update(running=True, phase="start", done=None, total=None, log=[], started=time.time(),
+                                 finished=None, code=None, result=None, manual=manual, loc=None, loc_name=None)
+        threading.Thread(target=run_queue, daemon=True).start()
+        return True
+    with LOCK:
+        if STATE["sync"]["running"]:
+            return False
+        STATE["sync"].update(running=True, phase="start", done=None, total=None, log=[], started=time.time(),
+                             finished=None, code=None, result=None, manual=manual)
+    threading.Thread(target=run_sync, daemon=True).start()
+    return True
+
+
+def run_queue():
+    st = STATE["sync"]
+    while True:
+        with LOCK:
+            if not STATE["queue"]:
+                break
+            lid = STATE["queue"].pop(0)
+        src = next((x for x in A.sources() if x["id"] == lid), None)
+        if src is None:  # removed, switched off or disconnected meanwhile
+            continue
+        st.update(running=True, phase="start", done=None, total=None, log=[], started=time.time(), finished=None,
+                  code=None, result=None, loc=lid, loc_name=src["key"])
+        idx = src["idx"]
+        reports = os.path.join(os.path.dirname(idx), "reports") if os.path.basename(os.path.dirname(idx)) == L.APP_DIRNAME \
+            else os.path.join(idx, "reports")
+        env = dict(os.environ, SFX_LIBRARY=src["root"], SFX_INDEX=idx, SFX_REPORTS=reports,
+                   SFX_MODELS=os.environ.get("SFX_MODELS") or A.model_dir())
+        index = ix()
+        if index is None or not index.rows_of.get(src["key"]):
+            # a new location: names and details first, so it's searchable in minutes, not after hours of listening
+            _run_build(_sync_cmd("--no-listen"), env)
+            try:
+                load_index()
+            except Exception as e:
+                st["log"].append("Reload failed: %s" % e)
+            if STATE.get("stopping"):
+                break
+        # listening in chunks: each publishes what it heard; other locations get their turn in between
+        _run_build(_sync_cmd("--budget", str(LISTEN_CHUNK)), env)
+        if st.get("code") == 3 and not STATE.get("stopping"):
+            with LOCK:
+                if lid not in STATE["queue"]:
+                    STATE["queue"].append(lid)
+        if st.get("result"):
+            st["result"] = dict(st["result"], loc=lid, loc_name=src["key"])
+        st["last"] = dict(st.get("last") or {}, **{lid: {"result": st.get("result"), "code": st.get("code"),
+                                                         "finished": time.time()}})
+        try:
+            load_index()
+        except Exception as e:
+            st["log"].append("Reload failed: %s" % e)
+        if STATE.get("stopping"):
+            break
+    st.update(running=False, finished=time.time())
+    STATE["changes"] = {}
+    try:
+        check_changes_app()
+    except Exception:
+        pass
+
+
+def run_sync():
+    st = STATE["sync"]
+    env = dict(os.environ, SFX_LIBRARY=L.library_root())  # the update reads the same folder the app shows
+    _run_build(_sync_cmd(), env)
+    try:
+        load_index()
+    except Exception as e:
+        st["log"].append("Reload failed: %s" % e)
+    st.update(running=False, finished=time.time())
+    STATE["changes"] = None
+    try:
+        check_changes()
+    except Exception:
+        pass
+
+
+# ------------------------------------------------------------------ helpers & starred pulls
+_PULLS_LOCK = threading.RLock()
+
+
+def _pull_key(r):
+    return r.get("fp") or r.get("rel") or ""
+
+
+def _load_pulls():
+    with _PULLS_LOCK:
+        rows = L.read_json(PULLS_PATH, [])
+        return rows if isinstance(rows, list) else []
+
+
+def _save_pulls(rows):
+    with _PULLS_LOCK:
+        os.makedirs(SUPPORT, exist_ok=True)
+        L.write_json(PULLS_PATH, rows)
+
+
+def _pull_keys_set():
+    return {x.get("key") for x in _load_pulls() if isinstance(x, dict) and x.get("key")}
+
+
+def _starred_indices(index):
+    if index is None or not index.recs:
+        return []
+    rows = _load_pulls()
+    if not rows:
+        return []
+    order = {x["key"]: pos for pos, x in enumerate(rows) if isinstance(x, dict) and x.get("key")}
+    if not order:
+        return []
+    found = {}
+    for i, r in enumerate(index.recs):
+        k = _pull_key(r)
+        if k in order and k not in found:
+            found[k] = i
+    return [found[k] for k in sorted(found, key=lambda k: order[k])]
+
+
+def _copy_pulls_to(index, dest):
+    dest = os.path.realpath(os.path.abspath(os.path.expanduser(str(dest or "").strip())))
+    if not dest or not os.path.isdir(dest):
+        raise ValueError("That destination folder isn't there: %s" % dest)
+    idxs = _starred_indices(index)
+    if not idxs:
+        raise ValueError("No starred sounds to copy yet. Star a few sounds first.")
+    copied, skipped = 0, 0
+    for i in idxs:
+        src = index.path(index.recs[i])
+        if not os.path.isfile(src):
+            skipped += 1
+            continue
+        base = os.path.basename(src)
+        stem, ext = os.path.splitext(base)
+        out = os.path.join(dest, base)
+        if os.path.exists(out):
+            if os.path.realpath(src) == os.path.realpath(out):
+                skipped += 1
+                continue
+            n = 2
+            while os.path.exists(out):
+                out = os.path.join(dest, "%s (%d)%s" % (stem, n, ext))
+                n += 1
+        shutil.copy2(src, out)
+        copied += 1
+    return {"copied": copied, "skipped": skipped, "dest": dest}
+
+
+def peaks_for(index, r):
+    key = r.get("fp") or hashlib.sha1(r["rel"].encode("utf-8", "replace")).hexdigest()[:20]
+    os.makedirs(PEAKS_CACHE, exist_ok=True)
+    cached = os.path.join(PEAKS_CACHE, "%s.json" % key)
+    pks = L.read_json(cached)
+    if isinstance(pks, list) and len(pks) >= 32:
+        return pks
+    pks = L.waveform_peaks(r, index.path(r), bins=160)
+    if pks:
+        try:
+            L.write_json(cached, pks)
+        except OSError:
+            pass
+    return pks
+
+
+def item(index, h, pull_set=None):
+    r = index.recs[h["i"]]
+    pr = L.public_record(r, index.path(r))
+    pr["i"] = h["i"]
+    if pull_set is None:
+        pull_set = _pull_keys_set()
+    pr["starred"] = _pull_key(r) in pull_set
+    for k in ("kw", "sound", "label"):
+        if k in h:
+            pr[k] = h[k]
+    return pr
+
+
+def parse_filters(q):
+    f = {}
+    for k in ("dur_min", "dur_max"):
+        if q.get(k) and q[k][0] != "":
+            try:
+                f[k] = float(q[k][0])
+            except ValueError:
+                pass
+    for k in ("ch", "bundle", "kind", "folder", "mode", "loc"):
+        if q.get(k) and q[k][0]:
+            f[k] = q[k][0]
+    return f
+
+
+def preview_path(index, r):
+    """16-bit 48 kHz stereo copy for files a browser can't play (made with macOS afconvert or ffmpeg)."""
+    os.makedirs(CACHE, exist_ok=True)
+    out = os.path.join(CACHE, "%s.wav" % (r.get("fp") or re.sub(r"\W+", "_", r["rel"])[-80:]))
+    if os.path.exists(out) and os.path.getsize(out) > 44:
+        return out
+    src = index.path(r)
+    tmp = out + ".part.wav"
+    cmds = [["afconvert", "-f", "WAVE", "-d", "LEI16@48000", "-c", "2", "--mix", src, tmp],
+            ["afconvert", "-f", "WAVE", "-d", "LEI16@48000", src, tmp],
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-ac", "2", "-ar", "48000", "-sample_fmt", "s16", tmp]]
+    for c in cmds:
+        try:
+            if subprocess.run(c, capture_output=True, timeout=120).returncode == 0 and os.path.exists(tmp):
+                os.replace(tmp, out)
+                return out
+        except Exception:
+            continue
+    return None
+
+
+def choose_folder(start, prompt="Choose the folder that holds your sound effects"):
+    """The Mac's own folder picker. Returns (path, error); both None when the person cancels."""
+    loc = ""
+    if start and os.path.isdir(start):
+        loc = ' default location (POSIX file "%s")' % start.replace("\\", "\\\\").replace('"', '\\"')
+    script = 'POSIX path of (choose folder with prompt "%s"%s)' % (prompt.replace('"', "'"), loc)
+    try:
+        r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
+    except Exception as e:
+        return None, str(e)
+    if r.returncode != 0:
+        return None, (None if "-128" in (r.stderr or "") else (r.stderr or "").strip() or "the folder picker didn't open")
+    out = r.stdout.strip()
+    return (out.rstrip("/") or "/"), None
+
+
+def switch_library():
+    """After the library folder changes: read the index against the new folder, then look for what's new there."""
+    load_index()
+    L.note_where()
+    STATE["changes"] = None
+    threading.Thread(target=check_changes, daemon=True).start()
+
+
+def _changes_view(ch):
+    v = {k: ch.get(k) for k in ("ok", "error", "new", "changed", "removed", "unlistened", "where",
+                                 "on_disk", "stable", "lock", "model", "checked_at")}
+    v["pending"] = needs_sync(ch)
+    v["needs_ok"] = needs_sync(ch) and not safe_for_auto(ch)
+    return v
+
+
+def _reports_dir_of(loc):
+    idx = loc["index"]
+    if os.path.basename(os.path.dirname(idx)) == L.APP_DIRNAME:
+        return os.path.join(os.path.dirname(idx), "reports")
+    return os.path.join(idx, "reports")
+
+
+def locations_payload(index):
+    """Every location the person added, connected or not, with what the app knows about it."""
+    out = []
+    chs = STATE.get("changes") or {}
+    sy = STATE["sync"]
+    has = index.has_audio if index is not None else None
+    for loc in A.load_settings()["locations"]:
+        rows = index.rows_of.get(loc["name"], []) if index is not None and index.multi else []
+        loaded = index is not None and loc["name"] in index.by_key
+        d = {"id": loc["id"], "name": loc["name"], "path": loc["path"], "enabled": loc.get("enabled", True),
+             "online": A.online(loc), "loaded": loaded, "index_how": loc.get("index_how"), "files": len(rows),
+             "with_audio": int(has[rows].sum()) if has is not None and rows else 0,
+             "syncing": bool(sy["running"] and sy.get("loc") == loc["id"]), "queued": loc["id"] in STATE["queue"],
+             "report": os.path.exists(os.path.join(_reports_dir_of(loc), "library-check.html")),
+             "last": (sy.get("last") or {}).get(loc["id"])}
+        if isinstance(chs, dict) and chs.get(loc["id"]):
+            d["changes"] = _changes_view(chs[loc["id"]])
+        out.append(d)
+    return out
+
+
+def status_payload(index):
+    s = index.stats()
+    s["pulls"] = len(_starred_indices(index))
+    if APP_MODE:
+        s["app"] = True
+        s["locations"] = locations_payload(index)
+        s["code_version"] = CODE_VERSION
+        s["update_ready"] = False
+        s["version"] = STATE["version"]
+        s["auto"] = STATE["auto"]
+        s["model"] = L.Clap.audio_available()
+        s["model_install"] = dict(MODEL.state) if MODEL else None
+        s["model_from_drive"] = bool(not s["model"] and A.drive_model(A.load_settings()["locations"]))
+        s["report"] = any(x["report"] for x in s["locations"])
+        s["paths_ok"] = 1.0
+        sy = dict(STATE["sync"])
+        sy["log"] = sy["log"][-3:]
+        sy.pop("last", None)
+        sy["queue"] = list(STATE["queue"])
+        s["sync"] = sy
+        return s
+    lib = L.resolve_library()
+    s["library"] = {"how": lib["how"], "saved": lib["saved"], "missing": lib["missing"],
+                    "can_choose": sys.platform == "darwin"}
+    s["code_version"] = CODE_VERSION
+    s["update_ready"] = STATE.get("code_on_disk") not in (None, CODE_VERSION)
+    s["version"] = STATE["version"]
+    s["auto"] = STATE["auto"]
+    s["model"] = L.Clap.audio_available()
+    s["report"] = os.path.exists(os.path.join(L.reports_dir(), "library-check.html"))
+    sample = index.recs[::max(1, len(index.recs) // 60)][:60]
+    s["paths_ok"] = (sum(1 for r in sample if os.path.exists(index.path(r))) / float(len(sample))) if sample else 1.0
+    sy = dict(STATE["sync"])
+    sy["log"] = sy["log"][-3:]
+    s["sync"] = sy
+    ch = STATE.get("changes")
+    if ch:
+        s["changes"] = {k: ch.get(k) for k in ("ok", "error", "new", "changed", "removed", "unlistened", "where",
+                                               "on_disk", "stable", "lock", "model", "checked_at")}
+        s["changes"]["pending"] = needs_sync(ch)
+        s["changes"]["needs_ok"] = needs_sync(ch) and not safe_for_auto(ch)
+    return s
+
+
+# ------------------------------------------------------------------ HTTP
+class Handler(http.server.BaseHTTPRequestHandler):
+    server_version = "SFXSearch/2"
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8", extra=None):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        for k, v in (extra or {}).items():
+            self.send_header(k, v)
+        self.end_headers()
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+    def _file(self, path, ctype):
+        try:
+            size = os.path.getsize(path)
+        except OSError:
+            return self._send(404, {"error": "file not found"})
+        start, end = 0, size - 1
+        rng = self.headers.get("Range")
+        if rng:
+            m = re.match(r"bytes=(\d*)-(\d*)", rng)
+            if m:
+                if m.group(1):
+                    start = int(m.group(1))
+                    if m.group(2):
+                        end = min(int(m.group(2)), size - 1)
+                elif m.group(2):
+                    start = max(0, size - int(m.group(2)))
+            if start > end or start >= size:
+                self.send_response(416)
+                self.send_header("Content-Range", "bytes */%d" % size)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.send_response(206)
+            self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+        else:
+            self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.end_headers()
+        try:
+            with open(path, "rb") as f:
+                f.seek(start)
+                left = end - start + 1
+                while left > 0:
+                    chunk = f.read(min(262144, left))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    left -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _rec(self, q):
+        index = ix()
+        try:
+            i = int(q.get("i", ["-1"])[0])
+            return index, i, index.recs[i]
+        except Exception:
+            return index, None, None
+
+    def _local(self, post=False):
+        """Only this Mac's own page may use the engine. A web page elsewhere can't reach it under another host
+        name (DNS rebinding), and in the app can't post without the app's own header (that needs permission
+        the engine never gives)."""
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        if host not in ("127.0.0.1", "localhost", "::1", ""):
+            return False
+        return not (post and APP_MODE and self.headers.get("X-SFX") != "1")
+
+    def do_GET(self):
+        if not self._local():
+            return self._send(403, {"error": "local only"})
+        u = urllib.parse.urlparse(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        index = ix()
+        if u.path == "/favicon.ico":
+            return self._send(204, b"", "image/x-icon")
+        if u.path == "/":
+            with open(UI, "rb") as f:
+                return self._send(200, f.read(), "text/html; charset=utf-8")
+        if u.path.startswith("/fonts/"):
+            name = os.path.basename(urllib.parse.unquote(u.path))
+            p = os.path.join(HERE, "ui", "fonts", name)
+            if name.endswith(".woff2") and os.path.isfile(p):
+                with open(p, "rb") as f:
+                    return self._send(200, f.read(), "font/woff2")
+            return self._send(404, {"error": "not found"})
+        if index is None:
+            return self._send(503, {"error": "loading"})
+        if u.path == "/api/status":
+            return self._send(200, status_payload(index))
+        if u.path == "/api/facets":
+            mode = q.get("mode", [""])[0] or None
+            loc = q.get("loc", [""])[0] or None
+            return self._send(200, {"folders": L.folder_tree(index.recs, mode, loc), "version": STATE["version"],
+                                    "locations": [x["key"] for x in index.sources] if index.multi else []})
+        if u.path == "/api/locations":
+            if not APP_MODE:
+                return self._send(404, {"error": "only in the Mac app"})
+            return self._send(200, {"locations": locations_payload(index)})
+        if u.path == "/api/search":
+            qq = q.get("q", [""])[0]
+            k = min(200, int(q.get("k", ["60"])[0]))
+            hits = index.search(qq, k, parse_filters(q), explain=True) if qq.strip() else []
+            pset = _pull_keys_set()
+            return self._send(200, {"q": qq, "results": [item(index, h, pset) for h in hits]})
+        if u.path == "/api/similar":
+            index, i, r = self._rec(q)
+            if r is None:
+                return self._send(404, {"error": "not found"})
+            hits = index.similar(i, 60, parse_filters(q))
+            pset = _pull_keys_set()
+            return self._send(200, {"like": item(index, {"i": i}, pset), "results": [item(index, h, pset) for h in hits]})
+        if u.path == "/api/pulls":
+            pset = _pull_keys_set()
+            idxs = _starred_indices(index)
+            return self._send(200, {"results": [item(index, {"i": i}, pset) for i in idxs], "pulls": len(idxs)})
+        if u.path == "/api/peaks":
+            index, i, r = self._rec(q)
+            if r is None or not os.path.exists(index.path(r)):
+                return self._send(404, {"error": "file not found"})
+            return self._send(200, {"peaks": peaks_for(index, r)})
+        if u.path == "/audio":
+            index, i, r = self._rec(q)
+            if r is None or not os.path.exists(index.path(r)):
+                return self._send(404, {"error": "file not found"})
+            return self._file(index.path(r), L.MIME.get(r.get("ext", "wav"), "application/octet-stream"))
+        if u.path == "/preview":
+            index, i, r = self._rec(q)
+            if r is None:
+                return self._send(404, {"error": "not found"})
+            p = preview_path(index, r)
+            if not p:
+                return self._send(500, {"error": "could not convert"})
+            return self._file(p, "audio/wav")
+        if u.path == "/report":
+            if APP_MODE:
+                try:
+                    loc = A.get_location(A.load_settings(), q.get("loc", [""])[0])
+                except ValueError:
+                    return self._send(404, "No such location", "text/plain")
+                p = os.path.join(_reports_dir_of(loc), "library-check.html")
+            else:
+                p = os.path.join(L.reports_dir(), "library-check.html")
+            if os.path.exists(p):
+                with open(p, "rb") as f:
+                    return self._send(200, f.read(), "text/html; charset=utf-8")
+            return self._send(404, "No report yet", "text/plain")
+        return self._send(404, {"error": "unknown"})
+
+    def do_POST(self):
+        if not self._local(post=True):
+            return self._send(403, {"error": "local only"})
+        u = urllib.parse.urlparse(self.path)
+        n = int(self.headers.get("Content-Length") or 0)
+        try:
+            body = json.loads(self.rfile.read(n) or b"{}")
+        except ValueError:
+            body = {}
+        index = ix()
+        if index is None:
+            return self._send(503, {"error": "loading"})
+        if u.path == "/api/reveal":
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"error": "not found"})
+            p = index.path(r)
+            if sys.platform == "darwin":
+                subprocess.Popen(["open", "-R", p])
+            return self._send(200, {"ok": True, "path": p})
+        if u.path == "/api/copy_file":
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"error": "not found"})
+            p = index.path(r)
+            if not os.path.isfile(p):
+                return self._send(404, {"error": "file not found"})
+            if sys.platform == "darwin":
+                try:
+                    rc = subprocess.run(
+                        ["osascript", "-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))",
+                         "-e", "end run", p],
+                        capture_output=True, text=True, timeout=10,
+                    )
+                    if rc.returncode != 0:
+                        return self._send(500, {"error": "Couldn't copy file to clipboard"})
+                except Exception as e:
+                    return self._send(500, {"error": str(e)})
+                return self._send(200, {"ok": True, "path": p})
+            return self._send(200, {"ok": False, "can_copy_file": False, "path": p})
+        if u.path == "/api/pulls":
+            act = body.get("action") or "toggle"
+            if act == "toggle":
+                try:
+                    r = index.recs[int(body.get("i"))]
+                except Exception:
+                    return self._send(404, {"error": "not found"})
+                k = _pull_key(r)
+                with _PULLS_LOCK:
+                    rows = _load_pulls()
+                    have = any(isinstance(x, dict) and x.get("key") == k for x in rows)
+                    want = (not have) if body.get("on") is None else bool(body.get("on"))
+                    if want and not have:
+                        rows.append({"key": k, "fp": r.get("fp"), "rel": r["rel"], "name": r.get("name"), "at": time.time()})
+                    elif not want and have:
+                        rows = [x for x in rows if not (isinstance(x, dict) and x.get("key") == k)]
+                    _save_pulls(rows)
+                return self._send(200, {"ok": True, "starred": want, "pulls": len(_starred_indices(index))})
+            if act == "clear":
+                _save_pulls([])
+                return self._send(200, {"ok": True, "pulls": 0})
+            if act == "export":
+                dest = body.get("dest")
+                if body.get("choose"):
+                    if sys.platform != "darwin":
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    dest, err = choose_folder(None, "Choose a folder to copy your pulled sounds into")
+                    if err:
+                        return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                    if not dest:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                try:
+                    res = _copy_pulls_to(index, dest)
+                except (ValueError, OSError) as e:
+                    return self._send(400, {"error": str(e)})
+                if body.get("reveal", True) and sys.platform == "darwin" and os.path.isdir(res["dest"]):
+                    subprocess.Popen(["open", res["dest"]])
+                return self._send(200, dict(ok=True, **res))
+            return self._send(400, {"error": "unknown pulls action"})
+        if u.path == "/api/tag":
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"error": "not found"})
+            tag = re.sub(r"\s+", " ", str(body.get("tag", ""))).strip()[:60]
+            if not tag:
+                return self._send(400, {"error": "empty tag"})
+            remove = bool(body.get("remove"))
+            d = os.path.join(index.source_of(r)["idx"], "hosts", L.host_id())
+            os.makedirs(d, exist_ok=True)
+            note = {"fp": r.get("fp"), "rel": L.lrel(r), ("untag" if remove else "tag"): tag, "at": time.time(),
+                    "by": L.host_id()}
+            with open(os.path.join(d, "notes.jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps(note) + "\n")
+            st = os.path.join(d, "state.json")
+            s = L.read_json(st, {}) or {}
+            s.update(updated_at=time.time(), host=L.host_id())
+            L.write_json(st, s)
+            tags = r.setdefault("tags", [])
+            if remove:
+                if tag in tags:
+                    tags.remove(tag)
+            elif tag not in tags:
+                tags.append(tag)
+            index.bm25 = L.BM25([L.doc_terms(x) for x in index.recs])
+            return self._send(200, {"ok": True, "tags": list(tags)})
+        if u.path == "/api/kind":
+            # "show this in music / sound effects / both" (or back to automatic), shared with the team like tags
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"error": "not found"})
+            kind = body.get("kind")
+            if kind not in ("music", "sfx", "both", "auto"):
+                return self._send(400, {"error": "kind must be music, sfx, both or auto"})
+            d = os.path.join(index.source_of(r)["idx"], "hosts", L.host_id())
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, "notes.jsonl"), "a", encoding="utf-8") as f:
+                f.write(json.dumps({"fp": r.get("fp"), "rel": L.lrel(r), "kind": kind, "at": time.time(),
+                                    "by": L.host_id()}) + "\n")
+            st = os.path.join(d, "state.json")
+            s = L.read_json(st, {}) or {}
+            s.update(updated_at=time.time(), host=L.host_id())
+            L.write_json(st, s)
+            for key in (r.get("fp"), r["rel"]):
+                if key:
+                    if kind == "auto":
+                        index.kind_set.pop(key, None)
+                    else:
+                        index.kind_set[key] = kind
+            index.classify()
+            return self._send(200, {"ok": True, "type": r["type"], "type_how": r["type_how"],
+                                    "kinds": {"sfx": index.n_sfx, "music": index.n_music}})
+        if u.path == "/api/check":
+            if APP_MODE:
+                check_changes_app()
+            else:
+                check_changes()
+            return self._send(200, {"ok": True, "status": status_payload(ix())})
+        if u.path in ("/api/sync", "/api/rescan"):
+            if APP_MODE:
+                ids = [body["id"]] if body.get("id") else None
+                if ids is None and body.get("pending"):  # only the locations that have something to do
+                    ids = [k for k, ch in (STATE.get("changes") or {}).items() if needs_sync(ch)]
+                started = start_sync(manual=True, loc_ids=ids)
+            else:
+                started = start_sync(manual=True)
+            return self._send(200, {"ok": True, "started": started})
+        if u.path == "/api/locations" and APP_MODE:
+            return self.locations_action(body)
+        if u.path == "/api/model" and APP_MODE:
+            folder = body.get("folder")
+            if body.get("choose"):
+                if sys.platform != "darwin":
+                    return self._send(200, {"ok": False, "can_choose": False})
+                folder, err = choose_folder(None, "Choose the folder holding the Search FX listening model")
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not folder:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if L.Clap.audio_available() and not folder:
+                return self._send(200, {"ok": True, "ready": True})
+            try:
+                started = MODEL.start(A.load_settings()["locations"], on_done=model_installed, folder=folder,
+                                      force_download=bool(body.get("download")))
+            except ValueError as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "started": started, "state": MODEL.state})
+        if u.path == "/api/open":
+            return self.open_action(body)
+        if u.path == "/api/restart":
+            if APP_MODE:
+                return self._send(400, {"error": "The app updates by installing a new version."})
+            if STATE["sync"]["running"]:
+                return self._send(409, {"error": "an update is running; try again when it finishes"})
+            self._send(200, {"ok": True})
+            threading.Timer(0.4, restart_self).start()
+            return
+        if u.path == "/api/auto":
+            STATE["auto"] = bool(body.get("on"))
+            save_settings()
+            return self._send(200, {"ok": True, "auto": STATE["auto"]})
+        if u.path == "/api/library":
+            if APP_MODE:
+                return self._send(400, {"error": "In the app, add or remove locations instead."})
+            if STATE["sync"]["running"]:
+                return self._send(409, {"error": "The library is being updated. Try again when that finishes."})
+            try:
+                if body.get("auto"):
+                    L.forget_library()
+                else:
+                    path = body.get("path")
+                    if body.get("choose"):
+                        if sys.platform != "darwin":
+                            return self._send(200, {"ok": False, "can_choose": False})
+                        path, err = choose_folder(L.library_root())
+                        if err:
+                            return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                        if not path:
+                            return self._send(200, {"ok": False, "cancelled": True})
+                    if not path:
+                        return self._send(400, {"error": "No folder given."})
+                    L.save_library(path)
+            except (ValueError, OSError) as e:
+                return self._send(400, {"error": str(e)})
+            switch_library()
+            return self._send(200, {"ok": True, "root": L.library_root(), "status": status_payload(ix())})
+        return self._send(404, {"error": "unknown"})
+
+    # --- app: locations
+    def locations_action(self, body):
+        act = body.get("action")
+        lid = body.get("id")
+        try:
+            if act == "add":
+                paths = body.get("paths") or ([body["path"]] if body.get("path") else [])
+                if body.get("choose"):
+                    if sys.platform != "darwin":
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    p, err = choose_folder(None, "Choose a folder your sounds are in")
+                    if err:
+                        return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                    if not p:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                    paths = [p]
+                if not paths:
+                    return self._send(400, {"error": "No folder given."})
+                added, errors = [], []
+                for p in paths:
+                    try:
+                        added.append(A.add_location(p, body.get("name") if len(paths) == 1 else None))
+                    except ValueError as e:
+                        errors.append(str(e))
+                if added:
+                    locations_changed([x["id"] for x in added])
+                if not added:
+                    return self._send(400, {"error": errors[0] if errors else "Nothing added."})
+                return self._send(200, {"ok": True, "added": added, "errors": errors})
+            if act == "remove":
+                if STATE["sync"]["running"] and STATE["sync"].get("loc") == lid:
+                    return self._send(409, {"error": "That location is being updated. Try again when it finishes."})
+                with LOCK:
+                    STATE["queue"] = [x for x in STATE["queue"] if x != lid]
+                loc = A.remove_location(lid)
+                locations_changed([])
+                return self._send(200, {"ok": True, "removed": loc})
+            if act == "rename":
+                loc = A.update_location(lid, name=str(body.get("name") or ""))
+                locations_changed([])
+                return self._send(200, {"ok": True, "location": loc})
+            if act == "enable":
+                loc = A.update_location(lid, enabled=bool(body.get("on")))
+                locations_changed([lid] if loc["enabled"] else [])
+                return self._send(200, {"ok": True, "location": loc})
+            if act == "locate":
+                p = body.get("path")
+                if body.get("choose"):
+                    if sys.platform != "darwin":
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    p, err = choose_folder(None, "Where is this location now?")
+                    if err or not p:
+                        return self._send(200, {"ok": False, "cancelled": not err, "error": err})
+                loc = A.locate_location(lid, p)
+                locations_changed([lid])
+                return self._send(200, {"ok": True, "location": loc})
+        except ValueError as e:
+            return self._send(400, {"error": str(e)})
+        except OSError as e:
+            return self._send(400, {"error": "Couldn't do that: %s" % e})
+        return self._send(400, {"error": "unknown action"})
+
+    # --- open things outside the app's window: the report in the browser, a folder in Finder
+    def open_action(self, body):
+        what = body.get("what")
+        if what == "report":
+            url = "http://127.0.0.1:%d/report" % self.server.server_address[1]
+            if APP_MODE:
+                url += "?loc=" + urllib.parse.quote(str(body.get("id") or ""))
+            webbrowser.open(url)
+            return self._send(200, {"ok": True, "url": url})
+        if what == "folder" and APP_MODE:
+            try:
+                loc = A.get_location(A.load_settings(), body.get("id"))
+            except ValueError as e:
+                return self._send(404, {"error": str(e)})
+            if sys.platform == "darwin" and os.path.isdir(loc["path"]):
+                subprocess.Popen(["open", loc["path"]])
+            return self._send(200, {"ok": True, "path": loc["path"]})
+        return self._send(400, {"error": "unknown"})
+
+
+def locations_changed(sync_ids):
+    """After a location was added, removed, renamed, switched on or off: reload, then update the new ones."""
+    def go():
+        try:
+            load_index()
+        except Exception as e:
+            print("reload failed: %s" % e, flush=True)
+        STATE["changes"] = {}
+        if sync_ids:
+            start_sync(manual=True, loc_ids=sync_ids)
+    if STATE["sync"]["running"] or STATE["queue"]:
+        # the running update reloads when it finishes; just queue the new ones
+        if sync_ids:
+            start_sync(manual=True, loc_ids=sync_ids)
+        return
+    threading.Thread(target=go, daemon=True).start()
+
+
+def model_installed():
+    """The listening model just arrived: reload with it, then listen to everything."""
+    load_index()
+    STATE["changes"] = {}
+    start_sync(manual=True)
+
+
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
+def restart_self():
+    """Start again on the code that's on the drive now (after an update)."""
+    try:
+        if SRV is not None:
+            SRV.server_close()
+    except Exception:
+        pass
+    os.execv(sys.executable, [sys.executable, os.path.join(HERE, "server.py"), "--no-browser"])
+
+
+def running_status(url):
+    try:
+        import urllib.request
+        with urllib.request.urlopen(url + "api/status", timeout=3) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
+
+
+def stop_other_copy(port):
+    """Stop an SFX Search left running from before (older code, or another library)."""
+    try:
+        out = subprocess.run(["lsof", "-nP", "-t", "-iTCP:%d" % port, "-sTCP:LISTEN"],
+                             capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return False
+    stopped = False
+    for tok in out.split():
+        if not tok.strip().isdigit() or int(tok) == os.getpid():
+            continue
+        pid = int(tok)
+        try:
+            cmd = subprocess.run(["ps", "-o", "command=", "-p", str(pid)], capture_output=True, text=True, timeout=5).stdout
+        except Exception:
+            cmd = ""
+        if "server.py" in cmd and ("SFX Search" in cmd or "/engine/" in cmd):
+            try:
+                os.kill(pid, signal.SIGTERM)
+                stopped = True
+            except OSError:
+                pass
+    return stopped
+
+
+def bind(port):
+    for _ in range(60):
+        try:
+            return Server(("127.0.0.1", port), Handler)
+        except OSError:
+            time.sleep(0.1)
+    return None
+
+
+def boot():
+    load_index()
+    if not APP_MODE:
+        L.note_where()
+    threading.Thread(target=watcher, daemon=True).start()
+
+
+def start_app(port=None):
+    """The Mac app's way in: a server on a private port, already loading. Returns (server, url)."""
+    global SRV
+    srv = Server(("127.0.0.1", PORT if port is None else port), Handler)
+    SRV = srv
+    threading.Thread(target=boot, daemon=True).start()
+    return srv, "http://127.0.0.1:%d/" % srv.server_address[1]
+
+
+def shutdown():
+    """Quitting: stop an update that's running (it resumes next time) and the server."""
+    STATE["stopping"] = True
+    with LOCK:
+        STATE["queue"] = []
+    p = STATE.get("proc")
+    if p is not None and p.poll() is None:
+        try:
+            p.terminate()
+            p.wait(timeout=15)
+        except Exception:
+            try:
+                p.kill()
+            except Exception:
+                pass
+    if SRV is not None:
+        try:
+            SRV.shutdown()
+            SRV.server_close()
+        except Exception:
+            pass
+
+
+def main():
+    global SRV
+    if APP_MODE:
+        srv, url = start_app()
+        print("Search FX (app mode): %s" % url, flush=True)
+        if "--no-browser" not in sys.argv:
+            threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            shutdown()
+        return
+    url = "http://127.0.0.1:%d/" % PORT
+    try:
+        srv = Server(("127.0.0.1", PORT), Handler)
+    except OSError:
+        other = running_status(url)
+        same = (other and other.get("code_version") == CODE_VERSION
+                and os.path.realpath(other.get("library_root") or "") == os.path.realpath(L.library_root()))
+        if same:
+            print("Search FX is already running at %s" % url)
+            if "--no-browser" not in sys.argv:
+                webbrowser.open(url)
+            return
+        print("An older Search FX was still running. Replacing it with this one...", flush=True)
+        srv = bind(PORT) if stop_other_copy(PORT) else None
+        if srv is None:
+            print("Something else is using port %d. Close any other Search FX window and try again." % PORT)
+            return
+    SRV = srv
+    threading.Thread(target=boot, daemon=True).start()
+    print("Search FX by NeoMyth.AI: %s  (close this window to quit)" % url, flush=True)
+    if "--no-browser" not in sys.argv:
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

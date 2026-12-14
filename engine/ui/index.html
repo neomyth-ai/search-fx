@@ -1,0 +1,1141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search FX · NeoMyth.AI</title>
+<style>
+  @font-face{font-family:"Anton";src:url(/fonts/anton-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Archivo";src:url(/fonts/archivo-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal;font-display:swap}
+  @font-face{font-family:"Archivo";src:url(/fonts/archivo-latin-900-italic.woff2) format("woff2");font-weight:900;font-style:italic;font-display:swap}
+  @font-face{font-family:"Inter";src:url(/fonts/inter-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Inter";src:url(/fonts/inter-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+  @font-face{font-family:"Inter";src:url(/fonts/inter-latin-800-normal.woff2) format("woff2");font-weight:800;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url(/fonts/space-mono-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+  @font-face{font-family:"Space Mono";src:url(/fonts/space-mono-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+  :root{
+    --cream:#F3EDE1;--paper:#FFFCF5;--ink:#111111;--mute:#6C665B;
+    --yellow:#FFD23F;--yellow-2:#FFF1BC;--blue:#3B7BFF;--blue-2:#DCE7FF;--green:#22C07A;--green-2:#D3F4E3;
+    --red:#F2483B;--red-2:#FFDDD8;--purple:#8B6CF7;--purple-2:#E9E2FF;--pink:#FF8FB8;
+    --b:2.5px solid var(--ink);--sh:5px 5px 0 var(--ink);--sh-s:3px 3px 0 var(--ink);--sh-l:7px 7px 0 var(--ink);
+    --display:"Anton",Impact,"Arial Narrow",sans-serif;--head:"Archivo","Arial Black",sans-serif;
+    --body:"Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;--mono:"Space Mono",Menlo,ui-monospace,monospace;
+    /* one column grid for the whole screen: top bar, sidebar/results and player all share it */
+    --side:clamp(300px,19vw,400px);--gap:18px;--inset:19px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--cream);color:var(--ink);font:14px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+  body{overflow:hidden}
+  button,select,input{font:inherit;color:inherit}
+  [hidden]{display:none!important}
+
+  .shell{height:100vh;display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:16px var(--gap);padding:16px 22px 20px 18px}
+
+  .btn{font:800 12.5px/1 var(--body);letter-spacing:.01em;background:var(--paper);border:var(--b);border-radius:10px;padding:10px 14px;box-shadow:var(--sh-s);cursor:pointer;transition:transform .08s,box-shadow .08s;white-space:nowrap}
+  .btn:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  .btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+  .btn.y{background:var(--yellow)}.btn.k{background:var(--ink);color:#fff}.btn.w{background:#fff}
+  .btn.sm{padding:7px 10px;font-size:11.5px;border-radius:8px;box-shadow:2px 2px 0 var(--ink)}
+  .btn.sm:hover{box-shadow:3px 3px 0 var(--ink)}.btn.sm:active{box-shadow:0 0 0 var(--ink);transform:translate(2px,2px)}
+  button.btn[disabled]{background:#d6d0c4;color:#5d584f;transform:none;pointer-events:none}
+
+  /* ---- top bar: brand | home + search */
+  .topbar{grid-column:1/-1;display:grid;grid-template-columns:calc(var(--side) - var(--inset)) minmax(0,1fr);column-gap:var(--gap);align-items:center;background:var(--ink);color:#fff;border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:12px 16px}
+  .brand{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none;min-width:0;cursor:pointer}
+  .logo{width:52px;height:52px;flex:0 0 52px;background:var(--yellow);border:2.5px solid var(--ink);border-radius:13px;box-shadow:4px 4px 0 var(--red);display:grid;place-items:center;transition:transform .08s}
+  .brand:hover .logo{transform:rotate(-4deg)}
+  .logo svg{width:34px;height:34px}
+  .wm{font:400 40px/0.9 var(--display);letter-spacing:.01em;text-transform:uppercase;white-space:nowrap}
+  .wm span{color:var(--yellow)}
+  .by{font:600 12px/1 var(--body);color:#cfc9bd;margin-top:6px;letter-spacing:.02em;white-space:nowrap}
+  .by b{color:#fff;font-weight:800;background:var(--blue);padding:2px 7px;border-radius:5px;margin-left:2px}
+  .toolbar{display:flex;align-items:center;gap:14px;min-width:0}
+  .home{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px;font:800 14px/1 var(--body);background:#fff;color:var(--ink);border:3px solid #fff;border-radius:14px;box-shadow:4px 4px 0 var(--blue);cursor:pointer;transition:transform .08s,box-shadow .08s}
+  .home svg{width:20px;height:20px}
+  .home:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--blue)}
+  .home:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--blue)}
+  .searchbox{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border:3px solid #fff;border-radius:14px;box-shadow:4px 4px 0 var(--yellow);padding:0 16px;cursor:text;transition:box-shadow .08s}
+  .searchbox:focus-within{box-shadow:6px 6px 0 var(--yellow)}
+  .searchbox svg{width:22px;height:22px;flex:0 0 22px}
+  .searchbox input{flex:1;min-width:0;border:0;background:none;outline:none;font:600 19px/1.2 var(--body);padding:0}
+  .searchbox input::placeholder{color:#a39c8f;font-weight:600}
+  .go{height:52px;font:400 23px/1 var(--display);letter-spacing:.04em;background:var(--red);color:#fff;border:3px solid #fff;border-radius:14px;box-shadow:4px 4px 0 #fff;padding:0 26px;cursor:pointer;transition:transform .08s,box-shadow .08s}
+  .go:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #fff}.go:active{transform:translate(4px,4px);box-shadow:0 0 0 #fff}
+
+  /* ---- sound effects / music switch */
+  .modes{display:flex;flex:none;height:52px;border:3px solid #fff;border-radius:14px;overflow:hidden;box-shadow:4px 4px 0 var(--yellow);transition:box-shadow .12s}
+  body.music .modes{box-shadow:4px 4px 0 var(--pink)}
+  .mode{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:88px;padding:0 15px;border:0;background:#1d1d1d;color:#b9b2a5;cursor:pointer;text-align:left;transition:background .1s,color .1s}
+  .mode+.mode{border-left:3px solid #fff}
+  .mode .ml{font:400 21px/1 var(--display);letter-spacing:.04em;text-transform:uppercase}
+  .mode .mc{font:700 10.5px/1 var(--mono)}
+  .mode:hover{color:#fff}
+  .mode.on[data-kind=sfx]{background:var(--yellow);color:var(--ink)}
+  .mode.on[data-kind=music]{background:var(--pink);color:var(--ink)}
+  body.music .searchbox{box-shadow:4px 4px 0 var(--pink)}
+  body.music .searchbox:focus-within{box-shadow:6px 6px 0 var(--pink)}
+  body:not(.music) [data-mode=music],body.music [data-mode=sfx]{display:none!important}
+  .chip.mu{background:#FFE1EC}
+  .t.also{background:#FFE1EC}
+  body.music .t.also{background:var(--yellow-2)}
+  select.kindsel{width:auto;font:800 11px/1 var(--body);background-color:#fff;background-position:right 8px center;border-radius:8px;padding:6px 24px 6px 9px}
+
+  /* ---- sidebar: library + filters */
+  .side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:16px;padding:0 8px 10px 0}
+  .panel{background:var(--paper);border:var(--b);border-radius:14px;box-shadow:var(--sh-s);padding:13px 14px 15px}
+  .ph{display:inline-block;font:800 10px/1 var(--body);letter-spacing:.1em;text-transform:uppercase;background:var(--ink);color:#fff;border-radius:5px;padding:5px 7px;margin-bottom:12px}
+  .stats{display:flex;flex-direction:column;gap:8px}
+  .stat{display:flex;align-items:center;justify-content:space-between;gap:10px;border:var(--b);border-radius:10px;padding:4px 12px;box-shadow:2px 2px 0 var(--ink)}
+  .stat .tl{font:800 10px/1 var(--body);letter-spacing:.09em;text-transform:uppercase}
+  .stat .tv{font:400 21px/1.3 var(--display);letter-spacing:.01em;white-space:nowrap}
+  .stat.y{background:var(--yellow)}.stat.b{background:var(--blue);color:#fff}.stat.g{background:var(--green)}
+  .libacts{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+  .libacts .btn{width:100%}
+  .librow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .librow .btn{width:auto;flex:1}
+  .lib{font:11px/1.45 var(--mono);color:var(--mute);word-break:break-all;margin-top:12px}
+  .libbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font:800 12px/1 var(--body);letter-spacing:.02em;white-space:nowrap}
+  .switch input{position:absolute;opacity:0;width:0;height:0}
+  .switch .sw{width:40px;height:22px;flex:0 0 40px;border:var(--b);border-radius:999px;background:#fff;position:relative;transition:background .12s}
+  .switch .sw::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border:2px solid var(--ink);border-radius:50%;background:var(--paper);transition:left .12s}
+  .switch input:checked+.sw{background:var(--green)}
+  .switch input:checked+.sw::after{left:19px}
+  .switch input:focus-visible+.sw{outline:3px solid var(--blue);outline-offset:2px}
+  .fstack{display:flex;flex-direction:column;gap:13px}
+  .seg>label,.flabel{display:block;font:800 10px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;margin-bottom:7px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .seg button{font:600 12px/1 var(--body);background:#fff;border:2px solid var(--ink);border-radius:999px;padding:7px 9px;cursor:pointer;transition:transform .08s,box-shadow .08s}
+  .seg button:hover{box-shadow:2px 2px 0 var(--ink);transform:translate(-1px,-1px)}
+  .seg button.on{background:var(--yellow);box-shadow:2px 2px 0 var(--ink);font-weight:800}
+  select{width:100%;appearance:none;-webkit-appearance:none;font:600 12.5px/1 var(--body);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23111' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat right 11px center;border:2px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink);padding:9px 32px 9px 11px;cursor:pointer}
+
+  /* ---- results */
+  .main{min-width:0;min-height:0;display:flex;flex-direction:column}
+  .banner{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border:var(--b);border-radius:12px;box-shadow:var(--sh-s);padding:10px 14px;font:600 13px/1.4 var(--body);margin:0 var(--inset) 12px 0;background:var(--paper)}
+  .banner.warn{background:var(--yellow-2)}.banner.info{background:var(--blue-2)}.banner.upd{background:var(--purple-2)}
+  .banner .msg{flex:1 1 320px}
+  .progress{flex:1 1 100%;height:14px;border:var(--b);border-radius:999px;background:#fff;overflow:hidden}
+  .progress>div{height:100%;width:0;background:var(--blue);border-right:2.5px solid var(--ink);transition:width .4s}
+  .bar{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 10px;min-height:32px}
+  .bar:empty{display:none}
+  .bar h2{font:900 italic 26px/1 var(--head);margin:0;letter-spacing:-.01em}
+  .count{font:700 12px/1 var(--mono);background:var(--ink);color:#fff;border-radius:999px;padding:6px 11px}
+  .bar .like{font:800 14px var(--body);background:var(--yellow-2);border:2px solid var(--ink);border-radius:8px;padding:5px 10px;max-width:640px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .muted{color:var(--mute);font-weight:600}
+  .list{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:3px var(--inset) 14px 3px;margin-left:-3px}
+  .list:empty{display:none}
+  .row{flex:none;display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"play name tech" "play sub acts" "play path path";column-gap:14px;align-items:center;background:var(--paper);border:var(--b);border-radius:14px;box-shadow:var(--sh-s);padding:9px 14px 10px;transition:transform .08s,box-shadow .08s,background .1s;cursor:default;scroll-margin:6px 0 14px}
+  .row:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+  .row.sel{background:#FFF5CC;transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+  .play{grid-area:play;align-self:start;margin-top:2px;width:42px;height:42px;border:var(--b);border-radius:12px;background:var(--yellow);box-shadow:var(--sh-s);display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .08s,box-shadow .08s}
+  .play:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+  .play svg{width:17px;height:17px;fill:var(--ink)}
+  .row.playing .play{background:var(--red)}.row.playing .play svg{fill:#fff}
+  .name{grid-area:name;font:800 15.5px/1.3 var(--body);word-break:break-word}
+  .sub{grid-area:sub;display:flex;flex-wrap:wrap;align-items:center;gap:5px 16px;margin-top:3px;min-width:0}
+  .meta{font:600 12.5px/1.4 var(--body);color:var(--mute)}
+  .hears{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .hears .lbl{font:800 9.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--mute);margin-right:2px}
+  .chip{font:600 11.5px/1.45 var(--body);border:2px solid var(--ink);border-radius:999px;padding:0 8px;background:var(--purple-2)}
+  .chip.tag{background:var(--yellow);font-weight:800;display:inline-flex;align-items:center;gap:4px}
+  .chip.tag .x{border:0;background:none;padding:0 2px;margin:0 -3px 0 0;font:800 13px/1 var(--body);cursor:pointer;opacity:.65}
+  .chip.tag .x:hover{opacity:1;color:var(--red)}
+  .path{grid-area:path;font:11.5px/1.45 var(--mono);color:#5d584f;margin-top:5px;word-break:break-all}
+  .tech{grid-area:tech;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+  .star{border:2px solid var(--ink);border-radius:7px;padding:3px 7px;background:#fff;color:#9b9486;font:800 13px/1 var(--body);cursor:pointer;transition:transform .08s,box-shadow .08s,background .08s,color .08s}
+  .star:hover{color:var(--ink);transform:translate(-1px,-1px);box-shadow:2px 2px 0 var(--ink)}
+  .star.on{background:var(--yellow);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+  .pullsbox{display:flex;gap:8px;margin-top:10px}
+  .pullsbox .btn{flex:1;padding:8px 10px;font-size:12px}
+  .pullsbox .btn.on{background:var(--yellow)}
+  .dragh{cursor:grab;user-select:none;-webkit-user-select:none}
+  .dragh:active{cursor:grabbing}
+  #modelAct{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .t{font:700 11px/1 var(--mono);border:2px solid var(--ink);border-radius:7px;padding:4px 6px;background:#fff;white-space:nowrap}
+  .t.d{background:var(--ink);color:#fff}
+  .t.k-one-shot{background:var(--red-2)}.t.k-steady{background:var(--blue-2)}.t.k-evolving{background:var(--green-2)}.t.k-short{background:var(--yellow-2)}
+  .acts{grid-area:acts;display:flex;gap:7px;justify-content:flex-end;margin-top:3px;opacity:0;transition:opacity .12s}
+  .acts .btn.sm{padding:6px 9px;font-size:11px}
+  .row:hover .acts,.row.sel .acts{opacity:1}
+  .flag{display:inline-block;vertical-align:2px;font:800 10px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;background:var(--red);color:#fff;border:2px solid var(--ink);border-radius:999px;padding:3px 8px;margin-left:8px}
+
+  .empty{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:10px 20px 20px}
+  .empty h3{font:900 italic clamp(30px,2.6vw,46px)/1.1 var(--head);margin:0 0 10px}
+  .empty p{color:var(--mute);font-weight:600;margin:0;font-size:15px}
+  .chips{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:26px auto 0;max-width:980px}
+  .chips button{font:800 14px/1 var(--body);border:var(--b);border-radius:12px;box-shadow:var(--sh-s);padding:12px 16px;cursor:pointer;transition:transform .08s,box-shadow .08s}
+  .chips button:nth-child(5n+1){background:var(--yellow);transform:rotate(-1.2deg)}
+  .chips button:nth-child(5n+2){background:var(--blue);color:#fff;transform:rotate(.8deg)}
+  .chips button:nth-child(5n+3){background:var(--green);transform:rotate(-.6deg)}
+  .chips button:nth-child(5n+4){background:var(--pink);transform:rotate(1.1deg)}
+  .chips button:nth-child(5n+5){background:var(--purple);color:#fff;transform:rotate(-.9deg)}
+  .chips button:hover{transform:translate(-2px,-2px) rotate(0);box-shadow:5px 5px 0 var(--ink)}
+  .keys{margin-top:36px;display:flex;flex-direction:column;align-items:center;gap:16px;color:var(--mute);font:600 12.5px var(--body)}
+  .krow{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 30px}
+  .krow span{display:inline-flex;align-items:center;white-space:nowrap}
+  .krow span kbd:last-of-type{margin-right:8px}
+  kbd{font:700 11px/1 var(--mono);color:var(--ink);background:var(--paper);border:2px solid var(--ink);border-radius:6px;box-shadow:2px 2px 0 var(--ink);padding:3px 6px;margin-right:4px}
+
+  /* ---- player, docked along the bottom on the same columns */
+  .player{grid-column:1/-1;display:grid;grid-template-columns:calc(var(--side) - var(--inset)) minmax(0,1fr) auto;column-gap:var(--gap);align-items:center;background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:6px 6px 0 var(--ink);padding:12px 16px}
+  .transport{display:flex;align-items:center;gap:8px}
+  .pb{width:40px;height:40px;flex:0 0 40px;border:var(--b);border-radius:10px;background:var(--paper);box-shadow:var(--sh-s);display:grid;place-items:center;cursor:pointer;padding:0;transition:transform .08s,box-shadow .08s,background .1s}
+  .pb:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  .pb:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+  .pb[disabled]{opacity:.45;cursor:default;transform:none;box-shadow:var(--sh-s)}
+  .pb svg{width:18px;height:18px;fill:var(--ink)}
+  .pb.big{width:56px;height:56px;flex-basis:56px;border-radius:14px;background:var(--yellow)}
+  .pb.big svg{width:24px;height:24px}
+  .pb.on{background:var(--blue)}.pb.on svg{fill:#fff}
+  .pb.sep{margin-left:8px}
+  .mid{min-width:0}
+  .now{display:flex;align-items:baseline;gap:10px;min-width:0;white-space:nowrap}
+  .now b{font:800 14.5px/1.2 var(--body);overflow:hidden;text-overflow:ellipsis}
+  .now span{font:600 12.5px/1.2 var(--body);color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+  .now .idle{font:600 13px var(--body);color:var(--mute)}
+  .seek{display:flex;align-items:center;gap:14px;margin-top:7px}
+  .scrub{position:relative;flex:1;height:34px;cursor:pointer;touch-action:none}
+  .scrub .track{position:absolute;left:0;right:0;top:2px;height:30px;border:var(--b);border-radius:9px;background:#fff;overflow:hidden}
+  .scrub .fill{height:100%;width:0;background:var(--blue);opacity:.18}
+  body.music .scrub .fill{background:var(--pink)}
+  .scrub canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+  .scrub .knob{position:absolute;top:0;left:0;width:6px;height:34px;margin-left:-3px;background:var(--yellow);border:2px solid var(--ink);border-radius:4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none}
+  .time{font:700 12.5px/1 var(--mono);white-space:nowrap;min-width:128px;text-align:right}
+  .rightc{display:flex;align-items:center;gap:18px}
+  .vol{display:flex;align-items:center;gap:8px}
+  .vol .pb{width:36px;height:36px;flex-basis:36px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:110px;height:12px;border:2px solid var(--ink);border-radius:999px;background:linear-gradient(var(--green),var(--green)) 0/var(--v,100%) 100% no-repeat,#fff;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border:2.5px solid var(--ink);border-radius:5px;background:var(--yellow);box-shadow:2px 2px 0 var(--ink)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border:2.5px solid var(--ink);border-radius:5px;background:var(--yellow)}
+
+  /* ---- Mac app: locations */
+  .locs{margin-top:14px;border-top:2px dashed #cfc8b9;padding-top:12px}
+  .lochead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .lochead .flabel{margin:0}
+  .loclist{display:flex;flex-direction:column;gap:8px}
+  .loc{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:9px;align-items:start;background:#fff;border:2px solid var(--ink);border-radius:10px;box-shadow:2px 2px 0 var(--ink);padding:8px 8px 8px 10px}
+  .loc .dot{width:11px;height:11px;border-radius:50%;border:2px solid var(--ink);background:var(--green);margin-top:3px}
+  .loc.busy .dot{background:var(--blue);animation:pulse 1.2s ease-in-out infinite}
+  .loc.offline .dot{background:var(--red)}.loc.off .dot{background:#d6d0c4}
+  .loc.offline,.loc.off{background:#f6f2ea}
+  @keyframes pulse{50%{transform:scale(.7)}}
+  .ln{min-width:0}
+  .lt{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  .lt b{font:800 13px/1.25 var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lc{font:700 11px/1 var(--mono);white-space:nowrap}
+  .lp{font:10.5px/1.4 var(--mono);color:var(--mute);word-break:break-all;margin-top:2px}
+  .ls{font:700 11px/1.3 var(--body);color:var(--mute);margin-top:3px}
+  .lmenu{width:28px;height:26px;border:2px solid var(--ink);border-radius:7px;background:var(--paper);font:800 15px/1 var(--body);cursor:pointer;padding:0 0 4px}
+  .lmenu:hover{background:var(--yellow)}
+
+  /* ---- Mac app: first run */
+  .welcome{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+  .wcard{max-width:720px;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:9px 9px 0 var(--ink);padding:40px 46px 34px;text-align:left}
+  .wcard h1{font:400 clamp(40px,4vw,60px)/0.95 var(--display);text-transform:uppercase;margin:0 0 16px;letter-spacing:.01em}
+  .wcard h1 span{background:var(--yellow);padding:0 8px;border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--red);display:inline-block;transform:rotate(-1.5deg)}
+  .wcard p{font:600 16px/1.55 var(--body);margin:0 0 22px;color:#2d2a25}
+  .wcard .fine{font:600 13px/1.5 var(--body);color:var(--mute);margin:22px 0 0}
+  .btn.big{font-size:17px;padding:16px 24px;border-radius:14px;box-shadow:5px 5px 0 var(--ink)}
+  .wsteps{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 26px}
+  .wsteps span{font:800 12px/1 var(--body);border:2px solid var(--ink);border-radius:999px;padding:7px 11px;background:#fff}
+  .wsteps span:nth-child(1){background:var(--yellow-2)}.wsteps span:nth-child(2){background:var(--blue-2)}.wsteps span:nth-child(3){background:var(--green-2)}
+
+  /* ---- dialogs (WebKit windows have no prompt/confirm worth using) */
+  .modal{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+  .dlg{width:min(560px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--ink);padding:22px 24px 20px}
+  .dlg h3{font:900 italic 24px/1.1 var(--head);margin:0 0 8px}
+  .dlg p{font:600 14px/1.5 var(--body);color:#3a362f;margin:0 0 14px;word-break:break-word}
+  .dlg .mono{font:12px/1.5 var(--mono);color:var(--mute);word-break:break-all}
+  .dlg input[type=text]{width:100%;font:600 16px/1.2 var(--body);border:var(--b);border-radius:10px;padding:11px 12px;outline:none;background:#fff;box-shadow:2px 2px 0 var(--ink)}
+  .dlg input[type=text]:focus{box-shadow:4px 4px 0 var(--yellow)}
+  .dlg .row-btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:18px}
+  .dlg .menu{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+  .dlg .menu .btn{width:100%;text-align:left}
+  .btn.danger{background:var(--red-2)}
+  .banner.model{background:var(--green-2)}
+
+  .toast{position:fixed;left:50%;bottom:132px;transform:translate(-50%,10px);background:var(--ink);color:#fff;border:var(--b);border-radius:10px;box-shadow:4px 4px 0 var(--yellow);padding:9px 16px;font:800 13px var(--body);opacity:0;transition:opacity .15s,transform .15s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---- narrowest sidebar: keep each filter on one line */
+  @media (max-width:1580px){ .opts{gap:5px} .seg button,.seg button.on{padding:6px 6px} }
+  /* ---- short windows (laptop screens): tighter sidebar so the filters stay in view */
+  @media (max-height:860px) and (min-width:1100px){
+    .shell{gap:12px var(--gap);padding-top:12px;padding-bottom:16px}
+    .panel{padding:10px 12px 12px}.ph{margin-bottom:9px}.side{gap:12px}
+    .stats{gap:6px}.stat{padding:1px 10px}.stat .tv{font-size:18px}
+    .libacts{margin-top:10px;gap:8px}.libacts .btn{padding:8px 12px}.lib{margin-top:8px}.libbtns{margin-top:6px}
+    .fstack{gap:9px}.seg>label,.flabel{margin-bottom:5px}.seg button{padding:6px 8px}
+  }
+  /* ---- small windows: one column that scrolls, player pinned to the bottom */
+  @media (max-width:1099px){
+    body{overflow:auto}
+    .shell{height:auto;min-height:100vh;display:block;padding:14px 14px 190px}
+    .topbar{display:flex;flex-wrap:wrap;gap:14px}
+    .toolbar{flex:1 1 100%}
+    .side{overflow:visible;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;padding:0;margin:18px 0}
+    .list{overflow:visible;flex:none;padding-right:6px}
+    .row{scroll-margin:12px 0 150px}
+    .empty{overflow:visible;padding:30px 0}
+    .player{position:fixed;left:12px;right:12px;bottom:12px;z-index:10;grid-template-columns:auto minmax(0,1fr);row-gap:10px}
+    .rightc{grid-column:1/-1;justify-content:space-between}
+  }
+  @media (max-width:720px){
+    .toolbar{flex-wrap:wrap}.searchbox{flex:1 1 100%;order:-1}
+    .row{grid-template-columns:42px minmax(0,1fr);grid-template-areas:"play name" "play tech" "play sub" "play acts" "play path"}
+    .tech,.acts{justify-content:flex-start;margin-top:6px}.acts{opacity:1;flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <a class="brand" id="brand" href="/" title="Home (h)">
+      <div class="logo" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="17" cy="17" r="11.5" fill="#fff" stroke="#111" stroke-width="3"/><path d="M25.5 25.5L35 35" stroke="#111" stroke-width="4.5" stroke-linecap="round"/><path d="M11 17v0M14 13v8M17 10.5v13M20 14v6M23 16.5v1" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg></div>
+      <div><div class="wm">Search <span>FX</span></div><div class="by">Created by <b>NeoMyth.AI</b></div></div>
+    </a>
+    <div class="toolbar">
+      <button class="home" id="home" title="Home: clear the search and filters (h)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2L12 3.5l9 7.7" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v10h5v-6h3v6h5V10" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/></svg>Home</button>
+      <div class="modes" id="modes" role="tablist" aria-label="Search sound effects or music">
+        <button class="mode on" data-kind="sfx" role="tab" aria-selected="true" title="Sound effects (t)"><span class="ml">SFX</span><span class="mc" id="cSfx">…</span></button>
+        <button class="mode" data-kind="music" role="tab" aria-selected="false" title="Music (t)"><span class="ml">Music</span><span class="mc" id="cMusic">…</span></button>
+      </div>
+      <label class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="#111" stroke-width="2.8"/><path d="M15.5 15.5L22 22" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+        <input id="q" autocomplete="off" spellcheck="false" placeholder="Describe the sound: slow wooden door creak in a stone hall"></label>
+      <button class="go" id="go">Search</button>
+    </div>
+  </header>
+
+  <aside class="side">
+    <section class="panel">
+      <div class="ph">Library</div>
+      <div class="stats">
+        <div class="stat y"><span class="tl">Sounds</span><span class="tv" id="tSounds">…</span></div>
+        <div class="stat b"><span class="tl">Mode</span><span class="tv" id="tMode">…</span></div>
+        <div class="stat g"><span class="tl">Updated</span><span class="tv" id="tUpdated">…</span></div>
+      </div>
+      <div class="libacts">
+        <button class="btn y" id="checkBtn" title="Look for sounds added, moved or removed since the last check">Check for new sounds</button>
+        <div class="librow">
+          <button class="btn w" id="reportBtn" title="Damaged files, label check, tracklist audit">Library check</button>
+          <label class="switch" title="Add new sounds automatically while the app is open"><input type="checkbox" id="autoAdd"><span class="sw"></span>Auto-add</label>
+        </div>
+        <div class="pullsbox" id="pullsBox">
+          <button class="btn w" id="pullsBtn" title="Show your starred pulls shortlist (v)">★ Pulls (<span id="cPulls">0</span>)</button>
+          <button class="btn y" id="pullsCopyBtn" title="Copy your starred sounds into an episode or project folder" hidden>Copy to folder…</button>
+        </div>
+      </div>
+      <div id="driveLib">
+        <div class="lib" id="lib" title="Library folder">…</div>
+        <div class="libbtns"><button class="btn sm" id="libBtn" title="Choose the folder that holds your sounds">Change folder</button><button class="btn sm" id="libAuto" title="Go back to finding the library by itself" hidden>Find automatically</button></div>
+      </div>
+      <div class="locs" id="locs" hidden>
+        <div class="lochead"><span class="flabel">Locations</span><button class="btn sm y" id="addLoc" title="Add a folder of sounds: on this Mac, an external drive or a network share">+ Add folder</button></div>
+        <div class="loclist" id="locList"></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ph">Filters</div>
+      <div class="fstack">
+      <div class="seg" data-f="len" data-mode="sfx"><label>Length</label><div class="opts">
+        <button data-v="" class="on">Any</button><button data-v="0-1">&lt;1s</button><button data-v="1-5">1–5s</button><button data-v="5-30">5–30s</button><button data-v="30-">30s+</button></div></div>
+      <div class="seg" data-f="len" data-mode="music"><label>Length</label><div class="opts">
+        <button data-v="" class="on">Any</button><button data-v="0-30">&lt;30s</button><button data-v="30-60">30s–1m</button><button data-v="60-180">1–3m</button><button data-v="180-">3m+</button></div></div>
+      <div class="seg" data-f="ch"><label>Channels</label><div class="opts">
+        <button data-v="" class="on">Any</button><button data-v="mono">Mono</button><button data-v="stereo">Stereo</button><button data-v="multi">Multi</button></div></div>
+      <div class="seg" data-f="kind" data-mode="sfx"><label>Shape</label><div class="opts">
+        <button data-v="" class="on">Any</button><button data-v="one-shot">One-shot</button><button data-v="steady">Steady</button><button data-v="evolving">Evolving</button></div></div>
+      <div class="seg" data-f="loc" id="locSeg" hidden><label>Location</label><div class="opts" id="locOpts"></div></div>
+      <div class="fgroup"><label class="flabel" for="folder">Folder</label><select id="folder"><option value="">All folders</option></select></div>
+      </div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <div class="banner model" id="modelBanner" hidden><span class="msg" id="modelMsg"></span><span id="modelAct"></span><div class="progress" id="modelBar" hidden><div id="modelFill"></div></div></div>
+    <div class="banner upd" id="upd" hidden><span class="msg">A newer version of Search FX is on the drive.</span><button class="btn sm k" id="restartBtn">Restart now</button></div>
+    <div class="banner warn" id="note" hidden></div>
+    <div class="banner info" id="sync" hidden><span class="msg" id="syncMsg"></span><div class="progress" id="syncBar" hidden><div id="syncFill"></div></div></div>
+    <div class="bar" id="bar"></div>
+    <div class="list" id="list"></div>
+    <section class="welcome" id="welcome" hidden>
+      <div class="wcard">
+        <h1>Welcome to <span>Search FX</span></h1>
+        <p>Find any sound in your library by describing it, the way you'd say it on set. Start by showing Search FX where your sounds are: a folder on this Mac, an external drive, or both.</p>
+        <div class="wsteps"><span>1 · Pick your folders</span><span>2 · Search FX reads them</span><span>3 · Search by name or by sound</span></div>
+        <button class="btn y big" id="welcomeAdd">Choose a folder…</button>
+        <p class="fine">You can add more folders, on any drive, at any time. Everything stays on this Mac: Search FX never moves or changes your sounds. It keeps a small index beside them, so another Mac with Search FX can search the same drive without starting over.</p>
+      </div>
+    </section>
+    <div class="empty" id="empty">
+      <h3 id="emptyHead">Describe it the way you'd say it on set.</h3>
+      <p>Search FX matches what's written on the files and, once it has listened to them, how they actually sound.</p>
+      <div class="chips" id="chips"></div>
+      <div class="keys">
+        <div class="krow"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>space</kbd>play / pause</span><span><kbd>←</kbd><kbd>→</kbd>seek</span><span><kbd>r</kbd>restart</span><span><kbd>l</kbd>loop</span><span><kbd>m</kbd>mute</span></div>
+        <div class="krow"><span><kbd>p</kbd>star pull</span><span><kbd>v</kbd>view pulls</span><span><kbd>f</kbd>copy file</span><span><kbd>c</kbd>copy path</span><span><kbd>enter</kbd>Finder</span><span><kbd>s</kbd>more like this</span><span><kbd>t</kbd>sfx / music</span></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="player" role="region" aria-label="Player">
+    <div class="transport">
+      <button class="pb" id="pPrev" title="Previous result" aria-label="Previous result"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+      <button class="pb big" id="pPlay" title="Play / pause (space)" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+      <button class="pb" id="pNext" title="Next result" aria-label="Next result"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+      <button class="pb sep" id="pRestart" title="Play from the start (r)" aria-label="Play from the start"><svg viewBox="0 0 24 24"><path d="M12 4V1L7 5.5 12 10V7a5.5 5.5 0 1 1-5.5 5.5H4A8 8 0 1 0 12 4z"/></svg></button>
+      <button class="pb" id="pLoop" title="Loop (l)" aria-label="Loop" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+    </div>
+    <div class="mid">
+      <div class="now" id="now"><span class="idle">Nothing playing. Pick a sound and press space.</span></div>
+      <div class="seek">
+        <div class="scrub" id="scrub" title="Click or drag waveform to scrub"><div class="track"><div class="fill" id="fill"></div><canvas id="wave"></canvas></div><div class="knob" id="knob"></div></div>
+        <div class="time" id="time">0:00 / 0:00</div>
+      </div>
+    </div>
+    <div class="rightc">
+      <div class="vol">
+        <button class="pb" id="pMute" title="Mute (m)" aria-label="Mute"><svg viewBox="0 0 24 24" id="volIcon"><path d="M3 9v6h4l5 5V4L7 9z"/><path d="M14.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><path d="M17 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume">
+      </div>
+      <label class="switch" title="Play each sound as you move to it"><input type="checkbox" id="auto" checked><span class="sw"></span>Auto-play</label>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+// the engine only takes changes from its own page: every POST carries the app's header
+{ const _fetch = window.fetch.bind(window);
+  window.fetch = (u, o) => { o = o || {}; if (String(o.method || 'GET').toUpperCase() === 'POST') o.headers = Object.assign({'X-SFX': '1'}, o.headers || {}); return _fetch(u, o); }; }
+const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: []};
+try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
+const audio = new Audio(); audio.preload = 'auto';
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
+  vol: '<path d="M3 9v6h4l5 5V4L7 9z"/><path d="M14.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/><path d="M17 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>',
+  mute: '<path d="M3 9v6h4l5 5V4L7 9z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>'
+};
+const EXAMPLES = {
+  sfx: ['distant thunder rolling', 'old wooden door creak', 'crowd murmur in a hall', 'footsteps on gravel', 'big trailer boom', 'sci-fi power down', 'metal chain rattle', 'rain on a tin roof', 'horse galloping', 'whoosh pass by'],
+  music: ['tense strings building to a hit', 'sad solo piano', 'dark ambient underscore', 'epic trailer drums', 'upbeat electronic groove', 'lo-fi hip hop beat', 'eerie horror drone', 'warm acoustic guitar', 'retro synthwave', 'choir in a big hall']
+};
+// SFX or music: what the search box, filters, examples and folder list cover
+function applyMode(){
+  const m = S.kind === 'music';
+  document.body.classList.toggle('music', m);
+  document.querySelectorAll('.mode').forEach(b => { const on = b.dataset.kind === S.kind; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+  $('#q').placeholder = m ? 'Describe the music: slow tense strings building to a hit' : 'Describe the sound: slow wooden door creak in a stone hall';
+  $('#chips').innerHTML = EXAMPLES[S.kind].map(e => `<button>${e}</button>`).join('');
+  $('#emptyHead').textContent = m ? 'Describe the music the way you\'d brief a composer.' : 'Describe it the way you\'d say it on set.';
+}
+async function setMode(k){
+  k = k === 'music' ? 'music' : 'sfx';
+  if (k === S.kind) return;
+  S.kind = k; try { localStorage.setItem('searchfx.kind', k); } catch (e) {}
+  // length buckets and shape belong to one mode: back to Any
+  S.f.len = ''; S.f.kind = '';
+  document.querySelectorAll('.seg').forEach(seg => { if (seg.dataset.f !== 'ch' && seg.dataset.f !== 'loc') seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '')); });
+  applyMode();
+  drawWave();
+  await facets();
+  S.mode === 'pulls' ? showPulls() : (S.mode === 'similar' && S.like ? similar(S.like.i) : run());
+}
+applyMode();
+$('#chips').onclick = e => { if (e.target.tagName === 'BUTTON') { $('#q').value = e.target.textContent; run(); } };
+
+function esc(s){return String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+// ---- dialogs: ask(), confirmBox(), menuBox() all resolve when the person answers (Esc / outside click = cancel)
+const modal = {close: null};
+function openDialog(html, focusSel){
+  return new Promise(res => {
+    const m = $('#modal'), d = $('#dlg');
+    d.innerHTML = html; m.hidden = false;
+    const done = v => { m.hidden = true; d.innerHTML = ''; modal.close = null; res(v); };
+    modal.close = done;
+    d.querySelectorAll('[data-v]').forEach(b => b.onclick = () => done(b.dataset.v === '__input' ? d.querySelector('input').value : b.dataset.v));
+    const inp = d.querySelector('input');
+    if (inp) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } });
+    setTimeout(() => { const f = d.querySelector(focusSel || 'input, [data-v]'); if (f) { f.focus(); if (f.select) f.select(); } }, 30);
+  });
+}
+$('#modal').addEventListener('mousedown', e => { if (e.target.id === 'modal' && modal.close) modal.close(null); });
+async function ask(title, text, value, okLabel){
+  const v = await openDialog(`<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}<input type="text" value="${esc(value || '')}" spellcheck="false"><div class="row-btns"><button class="btn" data-v="__cancel">Cancel</button><button class="btn y" data-v="__input">${esc(okLabel || 'OK')}</button></div>`);
+  return v === '__cancel' || v === null ? null : v;
+}
+async function confirmBox(title, text, okLabel, danger){
+  const v = await openDialog(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row-btns"><button class="btn" data-v="no">Cancel</button><button class="btn ${danger ? 'danger' : 'y'}" data-v="yes">${esc(okLabel || 'OK')}</button></div>`, '[data-v=yes]');
+  return v === 'yes';
+}
+function infoBox(title, text, mono){
+  return openDialog(`<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${mono ? `<p class="mono">${esc(mono)}</p>` : ''}<div class="row-btns"><button class="btn y" data-v="ok">OK</button></div>`);
+}
+function dur(d){d = d || 0; if (d < 60) return d.toFixed(d < 10 ? 1 : 0) + 's'; return Math.floor(d/60) + ':' + String(Math.floor(d%60)).padStart(2,'0');}
+function clock(t){t = Math.max(0, t || 0); return Math.floor(t/60) + ':' + String(Math.floor(t%60)).padStart(2,'0');}
+function toast(m, ms){const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), ms || 1500);}
+function chan(c){return c === 1 ? 'mono' : c === 2 ? 'stereo' : (c ? c + 'ch' : '');}
+function pclock(t, d){t = Math.max(0, t || 0); if (!(d < 60)) return clock(t); const x = Math.floor(t * 10) / 10; return Math.floor(x/60) + ':' + (x % 60).toFixed(1).padStart(4, '0');}
+
+// ---- player settings remembered in this browser
+function loadPlayer(){ try { const p = JSON.parse(localStorage.getItem('searchfx.player') || '{}'); if (typeof p.vol === 'number') audio.volume = p.vol; audio.muted = !!p.muted; audio.loop = !!p.loop; if (typeof p.auto === 'boolean') $('#auto').checked = p.auto; } catch (e) {} }
+function savePlayer(){ try { localStorage.setItem('searchfx.player', JSON.stringify({vol: audio.volume, muted: audio.muted, loop: audio.loop, auto: $('#auto').checked})); } catch (e) {} }
+
+let pollT;
+async function status(){
+  clearTimeout(pollT);
+  let next = 10000;
+  try {
+    const r = await fetch('/api/status'); if (r.status === 503) { pollT = setTimeout(status, 700); return; }
+    const s = await r.json();
+    if (S.code && s.code_version !== S.code) { location.reload(); return; }
+    S.code = s.code_version;
+    const upd = s.updated_at ? new Date(s.updated_at * 1000) : null;
+    const when = upd ? (upd.toDateString() === new Date().toDateString() ? upd.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : upd.toLocaleDateString([], {day: 'numeric', month: 'short'})) : '—';
+    $('#tSounds').textContent = s.files.toLocaleString();
+    const kd = s.kinds || {};
+    $('#cSfx').textContent = (kd.sfx != null ? kd.sfx : s.files).toLocaleString();
+    $('#cMusic').textContent = (kd.music || 0).toLocaleString();
+    $('#tMode').textContent = s.semantic ? (s.with_audio ? 'Listening' : 'Model ready') : 'Keywords';
+    $('#tMode').parentElement.title = s.semantic ? (s.with_audio ? 'Search matches how the sounds actually sound, as well as their names' : 'The listening model is installed; the sounds haven\'t been listened to yet') : 'Search matches names and metadata only';
+    $('#tUpdated').textContent = when;
+    $('#upd').hidden = !s.update_ready || s.sync.running;
+    paintPullsCount(s.pulls || 0);
+    S.app = !!s.app;
+    if (S.app) { renderApp(s); renderSync(s); next = 4000; if (s.sync.running || (s.sync.queue && s.sync.queue.length) || !S.locs.length || (s.model_install && /copying|downloading|starting/.test(s.model_install.state))) next = 1500;
+      if (S.ver && s.version !== S.ver) refreshAfterUpdate(); S.ver = s.version; pollT = setTimeout(status, next); return; }
+    const lb = s.library || {};
+    S.lib = s.library_root;
+    $('#lib').textContent = s.library_root;
+    $('#lib').title = lb.how === 'saved' ? 'Library folder, chosen in the app' : lb.how === 'env' ? 'Library folder, set by SFX_LIBRARY' : 'Library folder, found automatically';
+    $('#libAuto').hidden = lb.how !== 'saved';
+    $('#libBtn').disabled = !!s.sync.running;
+    $('#autoAdd').checked = !!s.auto;
+    const n = $('#note');
+    if (lb.missing) { n.hidden = false; n.textContent = `The library folder isn't there right now: ${lb.missing}. Connect the drive, or click Change folder to pick it again.`; }
+    else if (s.files && s.paths_ok < 0.5 && !s.sync.running) { n.hidden = false; n.textContent = 'The sounds in this folder don\'t match the index. If it\'s the wrong folder, click Change folder in the Library panel. If the library was just rearranged, click Check for new sounds once to relink it; the listening work carries over.'; }
+    else if (!s.semantic) { n.hidden = false; n.textContent = 'The listening model isn\'t installed yet, so search matches names and metadata only. Double-click Set up listening in _SFX Search to add it.'; }
+    else n.hidden = true;
+    $('#reportBtn').hidden = !s.report;
+    renderSync(s);
+    if (s.sync.running) next = 2000;
+    if (S.ver && s.version !== S.ver) refreshAfterUpdate();
+    S.ver = s.version;
+  } catch (e) { next = 3000; }
+  pollT = setTimeout(status, next);
+}
+function plural(n, w){ return n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's'); }
+// ---- Mac app: locations, first run, the listening model
+function locLine(l){
+  if (!l.enabled) return 'Paused';
+  if (!l.online) return "Not connected. Its sounds come back when it's connected.";
+  if (l.syncing) return 'Updating now…';
+  if (l.queued) return 'Waiting to update';
+  const ch = l.changes || {};
+  if (ch.pending && ch.lock) return `Another Mac (${ch.lock}) is updating it`;
+  if (ch.pending) { const n = (ch.new || 0) + (ch.changed || 0); return n ? `${plural(n, 'new sound')} to add` : (ch.removed ? `${plural(ch.removed, 'removed file')} to clear` : 'Sounds waiting to be listened to'); }
+  if (l.files && l.with_audio < l.files) return S.model ? `Listened to ${l.with_audio.toLocaleString()} of ${l.files.toLocaleString()}` : 'Searchable by name (listening not set up yet)';
+  return l.files ? 'Up to date' : 'Not read yet';
+}
+function renderApp(s){
+  S.locs = s.locations || []; S.model = !!s.model;
+  $('#driveLib').hidden = true; $('#locs').hidden = false;
+  const none = !S.locs.length;
+  $('#welcome').hidden = !none;
+  if (none) { $('#empty').hidden = true; $('#list').innerHTML = ''; $('#bar').innerHTML = ''; }
+  $('#locList').innerHTML = S.locs.map(l => {
+    const cls = !l.enabled ? 'off' : !l.online ? 'offline' : (l.syncing || l.queued) ? 'busy' : '';
+    return `<div class="loc ${cls}" data-id="${esc(l.id)}"><span class="dot"></span><div class="ln"><div class="lt"><b title="${esc(l.name)}">${esc(l.name)}</b><span class="lc">${l.loaded ? l.files.toLocaleString() : '—'}</span></div><div class="lp">${esc(l.path)}</div><div class="ls">${esc(locLine(l))}</div></div><button class="lmenu" title="Options for ${esc(l.name)}" aria-label="Options">⋯</button></div>`;
+  }).join('');
+  // location filter, when there's more than one
+  const names = S.locs.filter(l => l.loaded).map(l => l.name);
+  $('#locSeg').hidden = names.length < 2;
+  if (S.f.loc && !names.includes(S.f.loc)) { S.f.loc = ''; facets(); }
+  const want = ['', ...names].join('\n');
+  if ($('#locOpts').dataset.names !== want) {
+    $('#locOpts').dataset.names = want;
+    $('#locOpts').innerHTML = [['', 'All'], ...names.map(n => [n, n])].map(([v, l]) => `<button data-v="${esc(v)}" class="${S.f.loc === v ? 'on' : ''}">${esc(l)}</button>`).join('');
+  }
+  // the listening model
+  const mb = $('#modelBanner'), mi = s.model_install || {};
+  const installing = /copying|downloading|starting/.test(mi.state || '');
+  if (s.model || none) mb.hidden = true;
+  else {
+    mb.hidden = false;
+    let msg, act = '', pct = null;
+    if (installing) {
+      const mb_ = x => (x / 1e6).toFixed(0);
+      msg = mi.state === 'copying' ? `Copying the listening model from your drive · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB`
+          : mi.state === 'downloading' ? `Downloading the listening model · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB. Search keeps working meanwhile.` : 'Getting the listening model ready…';
+      pct = mi.total ? mi.done / mi.total : null;
+    } else if (mi.state === 'error') {
+      msg = `The listening model didn't finish: ${mi.error}`;
+      act = '<button class="btn sm k" id="modelGo">Try again</button><button class="btn sm" id="modelPick">Use a model folder…</button>';
+    } else {
+      msg = s.model_from_drive
+          ? 'Search by how things sound: a Search FX drive here already has the listening model. Copy it to this Mac (no download).'
+          : 'Search by how things sound, not just by name. Search FX listens to every sound once, on this Mac. Download the ~785 MB model once, or pick a folder if someone shared it with you.';
+      act = `<button class="btn sm k" id="modelGo">${s.model_from_drive ? 'Copy it' : 'Download'}</button><button class="btn sm" id="modelPick">Use a model folder…</button>`;
+    }
+    $('#modelMsg').textContent = msg; $('#modelAct').innerHTML = act;
+    $('#modelBar').hidden = pct === null; $('#modelFill').style.width = (pct === null ? 0 : Math.round(100 * pct)) + '%';
+    const g = $('#modelGo'); if (g) g.onclick = async () => { g.disabled = true; await fetch('/api/model', {method: 'POST', body: '{}'}); setTimeout(status, 400); };
+    const pk = $('#modelPick'); if (pk) pk.onclick = pickModelFolder;
+  }
+  const n = $('#note'), off = S.locs.filter(l => l.enabled && !l.online);
+  if (off.length) { n.hidden = false; n.textContent = `${off.map(l => l.name).join(', ')} ${off.length === 1 ? "isn't" : "aren't"} connected right now. ${off.length === 1 ? 'Its' : 'Their'} sounds come back when ${off.length === 1 ? "it's" : "they're"} connected. Moved it? Use ⋯ › Locate.`; }
+  else if (!s.semantic && s.model) { n.hidden = false; n.textContent = 'The listening model is installed but couldn\'t start. See ~/Library/Logs/Search FX.'; }
+  else n.hidden = true;
+  $('#reportBtn').hidden = !s.report;
+  $('#autoAdd').checked = !!s.auto;
+}
+async function pickModelFolder(){
+  const api = window.pywebview && window.pywebview.api;
+  let folder = null;
+  try {
+    if (api && api.choose_folders) {
+      const ps = await api.choose_folders(false);
+      folder = ps && ps.length ? ps[0] : null;
+      if (!folder) return;
+    } else {
+      const d = await (await fetch('/api/model', {method: 'POST', body: JSON.stringify({choose: true})})).json();
+      if (d.ok) { toast('Copying the listening model…', 2500); setTimeout(status, 400); return; }
+      if (d.cancelled) return;
+      if (d.error && !('can_choose' in d)) { infoBox("Couldn't use that folder", d.error); return; }
+      const p = await ask('Use a model folder', 'Paste the full path of the folder holding the Search FX listening model:', '', 'Use folder');
+      folder = p && p.trim() ? p.trim() : null;
+      if (!folder) return;
+    }
+  } catch (e) { toast('The folder picker didn\'t open', 3000); return; }
+  const r = await fetch('/api/model', {method: 'POST', body: JSON.stringify({folder})});
+  const d = await r.json();
+  if (!d.ok) { infoBox("Couldn't use that folder", d.error || 'That folder does not hold the Search FX listening model.'); return; }
+  toast('Copying the listening model…', 2500);
+  setTimeout(status, 400);
+}
+function paintPullsCount(n){
+  S.pulls = n || 0;
+  $('#cPulls').textContent = S.pulls.toLocaleString();
+  $('#pullsCopyBtn').hidden = S.pulls === 0;
+  $('#pullsBtn').classList.toggle('on', S.mode === 'pulls');
+}
+async function showPulls(){
+  const seq = ++S.seq;
+  const d = await (await fetch('/api/pulls')).json();
+  if (seq !== S.seq) return;
+  S.mode = 'pulls'; S.like = null; S.res = d.results || []; S.sel = S.res.length ? 0 : -1;
+  paintPullsCount(d.pulls != null ? d.pulls : S.res.length);
+  render(); toTop();
+}
+async function exportPulls(){
+  if (!S.pulls) { toast('Star a few sounds first'); return; }
+  const api = window.pywebview && window.pywebview.api;
+  let body = {action: 'export', choose: true};
+  if (api && api.choose_folders) {
+    const ps = await api.choose_folders(false);
+    if (!ps || !ps.length) return;
+    body = {action: 'export', dest: ps[0]};
+  }
+  const r = await fetch('/api/pulls', {method: 'POST', body: JSON.stringify(body)});
+  const d = await r.json();
+  if (d.cancelled) return;
+  if (!d.ok && 'can_choose' in d) {
+    const p = await ask('Copy pulls to folder', 'Paste the destination folder path (copies are made; originals stay untouched):', '', 'Copy pulls');
+    if (!p || !p.trim()) return;
+    const d2 = await (await fetch('/api/pulls', {method: 'POST', body: JSON.stringify({action: 'export', dest: p.trim()})})).json();
+    if (!d2.ok) { infoBox("Couldn't copy pulls", d2.error || 'Copy failed.'); return; }
+    toast(`Copied ${plural(d2.copied, 'sound')} to ${d2.dest.split('/').pop() || d2.dest}`, 3000);
+    return;
+  }
+  if (!d.ok) { infoBox("Couldn't copy pulls", d.error || 'Copy failed.'); return; }
+  toast(`Copied ${plural(d.copied, 'sound')} to ${d.dest.split('/').pop() || d.dest}`, 3000);
+}
+async function clearPulls(){
+  if (!S.pulls) return;
+  if (!(await confirmBox('Clear starred pulls?', 'Clears this shortlist. Your sound files are never touched.', 'Clear pulls'))) return;
+  const d = await (await fetch('/api/pulls', {method: 'POST', body: JSON.stringify({action: 'clear'})})).json();
+  if (d.ok) {
+    S.res.forEach(r => { r.starred = false; });
+    if (S.mode === 'pulls') { S.res = []; S.sel = -1; }
+    paintPullsCount(0); render(); toast('Cleared pulls');
+  }
+}
+async function addLocations(){
+  let paths = null;
+  const api = window.pywebview && window.pywebview.api;
+  try {
+    if (api && api.choose_folders) paths = await api.choose_folders(true);
+    else {
+      const d = await (await fetch('/api/locations', {method: 'POST', body: JSON.stringify({action: 'add', choose: true})})).json();
+      if (d.ok) { toast(`Added ${d.added.map(x => x.name).join(', ')}`, 2500); status(); facets(); return; }
+      if (d.cancelled) return;
+      if (d.error && !('can_choose' in d)) { infoBox("Couldn't add that folder", d.error); return; }
+      const p = await ask('Add a folder', 'Paste the full path of a folder your sounds are in:', '', 'Add');
+      paths = p && p.trim() ? [p.trim()] : null;
+    }
+  } catch (e) { toast('The folder picker didn\'t open', 3000); return; }
+  if (!paths || !paths.length) return;
+  const d = await (await fetch('/api/locations', {method: 'POST', body: JSON.stringify({action: 'add', paths})})).json();
+  if (d.ok) toast(`Added ${d.added.map(x => x.name).join(', ')}. Reading the sounds now.`, 3000);
+  if (d.error || (d.errors && d.errors.length)) infoBox(d.ok ? 'Some folders weren\'t added' : 'Couldn\'t add that folder', d.error || d.errors.join(' '));
+  status(); facets();
+}
+async function locAction(body){
+  const d = await (await fetch('/api/locations', {method: 'POST', body: JSON.stringify(body)})).json();
+  if (!d.ok && d.error) infoBox('Couldn\'t do that', d.error);
+  status(); facets();
+  return d;
+}
+async function locMenu(id){
+  const l = S.locs.find(x => x.id === id); if (!l) return;
+  const how = {drive: 'Index kept with the sounds (hidden .searchfx folder), so other Macs can use it too.', legacy: 'Uses the index of the Search FX drive edition in _SFX Search, shared with it.', local: 'Index kept on this Mac (the folder can\'t be written to).'}[l.index_how] || '';
+  const items = [
+    l.online ? ['finder', 'Show in Finder'] : ['locate', 'Locate…'],
+    ['rename', 'Rename…'],
+    l.enabled ? ['pause', 'Pause'] : ['resume', 'Resume'],
+    l.online && l.enabled ? ['update', 'Update now'] : null,
+    l.report ? ['report', 'Library check'] : null,
+    ['remove', 'Remove…'],
+  ].filter(Boolean);
+  const v = await openDialog(`<h3>${esc(l.name)}</h3><p class="mono">${esc(l.path)}</p><p>${l.loaded ? plural(l.files, 'sound') + ' · ' : ''}${esc(locLine(l))}<br><span class="mono">${esc(how)}</span></p><div class="menu">${items.map(([k, t]) => `<button class="btn${k === 'remove' ? ' danger' : ''}" data-v="${k}">${t}</button>`).join('')}</div><div class="row-btns"><button class="btn" data-v="close">Close</button></div>`, '[data-v=close]');
+  if (!v || v === 'close') return;
+  if (v === 'finder') fetch('/api/open', {method: 'POST', body: JSON.stringify({what: 'folder', id})});
+  if (v === 'report') fetch('/api/open', {method: 'POST', body: JSON.stringify({what: 'report', id})});
+  if (v === 'update') { await fetch('/api/sync', {method: 'POST', body: JSON.stringify({id})}); toast('Updating ' + l.name); setTimeout(status, 400); }
+  if (v === 'pause' || v === 'resume') locAction({action: 'enable', id, on: v === 'resume'});
+  if (v === 'rename') { const n = await ask('Rename', 'The name shown in Search FX (the folder itself keeps its name):', l.name, 'Rename'); if (n && n.trim()) locAction({action: 'rename', id, name: n.trim()}); }
+  if (v === 'locate') {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.choose_folders) { const p = await api.choose_folders(false); if (p && p.length) locAction({action: 'locate', id, path: p[0]}); }
+    else locAction({action: 'locate', id, choose: true});
+  }
+  if (v === 'remove' && await confirmBox(`Remove ${l.name}?`, 'Search FX stops searching this folder. Your sounds stay exactly where they are, and so does the index: add the folder again any time and it\'s searchable right away.', 'Remove', true)) {
+    const d = await locAction({action: 'remove', id});
+    if (d.ok) toast('Removed ' + l.name);
+  }
+}
+function renderSync(s){
+  const sy = s.sync || {};
+  let ch = s.changes || {};
+  if (s.app) {  // fold the locations' changes into one summary
+    const pend = (s.locations || []).filter(l => l.changes && l.changes.pending);
+    ch = {pending: pend.length > 0, new: 0, changed: 0, removed: 0, unlistened: 0, model: s.model, where: []};
+    for (const l of pend) { const c = l.changes; ch.new += c.new || 0; ch.changed += c.changed || 0; ch.removed += c.removed || 0; ch.unlistened += c.unlistened || 0;
+      if (c.needs_ok) { ch.needs_ok = true; ch.okId = l.id; ch.okName = l.name; ch.removed = c.removed; } if (c.lock) ch.lock = c.lock; if (c.new) ch.where.push([l.name]); }
+  }
+  let text = '', pct = null, action = '';
+  const at = s.app && sy.loc_name ? sy.loc_name + ': ' : '';
+  if (sy.running) {
+    const d = sy.done || 0, t = sy.total || 0;
+    if (sy.phase === 'read' && t) { text = `${at}Reading new sounds · ${d.toLocaleString()} of ${t.toLocaleString()}`; pct = d / t; }
+    else if (sy.phase === 'listen') { text = `${at}Listening · ${d.toLocaleString()} of ${t.toLocaleString()}`; pct = t ? d / t : null; }
+    else if (sy.phase === 'finish') text = `${at}Finishing up…`;
+    else text = s.app ? `${at}Checking the folder…` : 'Checking the library…';
+    if (s.app && sy.queue && sy.queue.length) text += ` (then ${plural(sy.queue.length, 'more location')})`;
+  } else if (sy.finished && Date.now() / 1000 - sy.finished < 45 && sy.result) {
+    const r = sy.result;
+    if (r.phase === 'done') {
+      const bits = [];
+      if (r.added) bits.push(`Added ${plural(r.added, 'new sound')}${r.where && r.where.length ? ' in ' + r.where.join(', ') : ''}`);
+      if (r.moved) bits.push(`${r.added ? 'moved' : 'Moved'} ${plural(r.moved, 'sound')}${!r.added && r.where && r.where.length ? ' to ' + r.where.join(', ') : ''}`);
+      if (r.removed) bits.push(`removed ${plural(r.removed, 'missing sound')}`);
+      if (r.listened) bits.push(`listened to ${plural(r.listened, 'sound')}`);
+      text = (r.loc_name ? r.loc_name + ': ' : '') + (bits.length ? bits.join(' · ') + '.' : 'Everything is up to date.');
+    } else if (r.phase === 'blocked') text = `Another Mac (${r.host}) is updating ${r.loc_name || 'the library'}. This Mac will try again shortly.`;
+    else if (r.phase === 'moving') text = 'Files are still being moved or copied. Trying again in a minute.';
+    else if (r.phase === 'missing') text = 'The library folder looks empty. Is the drive connected?';
+  } else if (ch.pending) {
+    const where = ch.where && ch.where.length ? ' in ' + ch.where.map(w => w[0]).join(', ') : '';
+    if (ch.needs_ok) { text = `${ch.okName ? ch.okName + ': ' : ''}${plural(ch.removed, 'indexed sound')} aren't in the folder right now.`; action = '<button class="btn sm k" id="syncNow">Update anyway</button>'; }
+    else if (ch.lock) text = `Another Mac (${ch.lock}) is updating the library.`;
+    else {
+      const parts = [];
+      if (ch.new) parts.push(plural(ch.new, 'new sound') + where);
+      if (ch.changed) parts.push(plural(ch.changed, 'changed file'));
+      if (ch.removed) parts.push(plural(ch.removed, 'removed file'));
+      if (!parts.length && ch.model && ch.unlistened) parts.push(plural(ch.unlistened, 'sound') + ' not listened to yet');
+      text = 'Found ' + parts.join(', ') + '.' + (s.auto ? ' Adding them once the folder stops changing.' : '');
+      action = '<button class="btn sm k" id="syncNow">' + (s.auto ? 'Add now' : 'Add them') + '</button>';
+    }
+  }
+  $('#sync').hidden = !text;
+  $('#syncMsg').innerHTML = esc(text) + (action ? ' ' + action : '');
+  $('#syncBar').hidden = pct === null; $('#syncFill').style.width = (pct === null ? 0 : Math.round(100 * pct)) + '%';
+  const b = $('#syncNow'); if (b) b.onclick = () => syncNow(ch.needs_ok && ch.okId ? {id: ch.okId} : {pending: true});
+  $('#checkBtn').disabled = !!sy.running;
+}
+async function changeLibrary(body){
+  const b = $('#libBtn'), label = b.textContent;
+  b.disabled = true; if (body.choose) b.textContent = 'Choosing…';
+  let d = {};
+  try {
+    d = await (await fetch('/api/library', {method: 'POST', body: JSON.stringify(body)})).json();
+    if (body.choose && !d.ok && !d.cancelled) {
+      const p = prompt('Paste the full path of the folder that holds your sound effects:', S.lib || '');
+      d = p && p.trim() ? await (await fetch('/api/library', {method: 'POST', body: JSON.stringify({path: p.trim()})})).json() : {cancelled: true};
+    }
+    if (d.ok) { toast(body.auto ? 'Finding the library by itself' : 'Library folder changed', 2500); setTimeout(status, 2500); }
+    else if (d.error) toast(d.error, 5000);
+  } catch (e) { toast('Couldn\'t change the library folder', 3000); }
+  b.textContent = label; b.disabled = false; status();
+}
+async function syncNow(body){ await fetch('/api/sync', {method: 'POST', body: JSON.stringify(body || {})}); setTimeout(status, 400); }
+async function refreshAfterUpdate(){
+  await facets();
+  if ($('#q').value.trim()) run();
+}
+async function facets(){
+  try { const r = await (await fetch('/api/facets?mode=' + S.kind + (S.f.loc ? '&loc=' + encodeURIComponent(S.f.loc) : ''))).json();
+    const opts = ['<option value="">All folders</option>'];
+    const many = (r.locations || []).length > 1 && !S.f.loc;
+    for (const t of r.folders) {
+      opts.push(`<option value="${esc(t.path)}">${esc(t.name)}${many && t.loc ? ' · ' + esc(t.loc) : ''} (${t.n.toLocaleString()})</option>`);
+      for (const k of t.kids) opts.push(`<option value="${esc(k.path)}">    ${esc(k.name)} (${k.n.toLocaleString()})</option>`);
+    }
+    const sel = $('#folder'), cur = S.folder; sel.innerHTML = opts.join('');
+    if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur; else { S.folder = ''; sel.value = ''; }
+  } catch (e) { setTimeout(facets, 1500); }
+}
+function qs(){
+  const p = new URLSearchParams();
+  const [a, b] = (S.f.len || '-').split('-');
+  if (a) p.set('dur_min', a); if (b) p.set('dur_max', b);
+  if (S.f.ch) p.set('ch', S.f.ch); if (S.f.kind) p.set('kind', S.f.kind); if (S.folder) p.set('folder', S.folder); if (S.f.loc) p.set('loc', S.f.loc);
+  p.set('mode', S.kind);
+  return p;
+}
+async function run(){
+  const q = $('#q').value.trim();
+  S.mode = 'search'; S.like = null;
+  if (!q) { S.res = []; render(); return; }
+  const seq = ++S.seq; const p = qs(); p.set('q', q);
+  $('#bar').innerHTML = '<h2>Searching…</h2>';
+  try {
+    const r = await fetch('/api/search?' + p); if (r.status === 503) { setTimeout(run, 700); return; }
+    const d = await r.json(); if (seq !== S.seq) return;
+    S.res = d.results; S.sel = S.res.length ? 0 : -1; render(); toTop();
+  } catch (e) { $('#bar').innerHTML = '<h2>Search failed</h2><span class="muted">Is the app still running?</span>'; }
+}
+async function similar(i){
+  const p = qs(); p.set('i', i); const seq = ++S.seq;
+  const d = await (await fetch('/api/similar?' + p)).json(); if (seq !== S.seq) return;
+  S.mode = 'similar'; S.like = d.like; S.res = d.results; S.sel = S.res.length ? 0 : -1; render(); toTop();
+  if (!S.res.length) toast('No listening data for this sound yet');
+}
+function render(){
+  const L = $('#list'), bar = $('#bar'), q = $('#q').value.trim();
+  const canDrag = !!(window.pywebview && window.pywebview.api && window.pywebview.api.drag_file);
+  $('#pullsBtn').classList.toggle('on', S.mode === 'pulls');
+  $('#empty').hidden = !!(S.res.length || q || S.mode === 'similar' || S.mode === 'pulls');
+  if (S.mode === 'similar') bar.innerHTML = `<h2>More like this</h2><span class="count">${S.res.length}</span><span class="like">${esc(S.like.name)}</span><button class="btn sm" id="back">← Back to results</button>`;
+  else if (S.mode === 'pulls') bar.innerHTML = `<h2>Starred pulls</h2><span class="count">${S.res.length}</span>${S.res.length ? '<button class="btn sm y" id="barCopyPulls">Copy pulls to folder…</button><button class="btn sm" id="barClearPulls">Clear</button>' : '<span class="muted">Press ★ or p on any sound to shortlist it for your cut.</span>'}<button class="btn sm" id="back">← Back</button>`;
+  else bar.innerHTML = q ? (S.res.length ? `<h2>${S.kind === 'music' ? 'Music' : 'Results'}</h2><span class="count">${S.res.length}</span>` : '<h2>Nothing found</h2><span class="muted">Try describing it differently.</span>') : '';
+  const b = $('#back'); if (b) b.onclick = () => { if (q) run(); else home(); };
+  const bcp = $('#barCopyPulls'); if (bcp) bcp.onclick = exportPulls;
+  const bcl = $('#barClearPulls'); if (bcl) bcl.onclick = clearPulls;
+  L.innerHTML = S.res.map((r, k) => {
+    const lib = [r.supplier, r.library].filter(Boolean).join(' · ') + (r.loc && S.locs.filter(l => l.loaded).length > 1 ? (r.supplier || r.library ? ' · ' : '') + '⌂ ' + r.loc : '');
+    const music = S.kind === 'music', mus = music && r.mus && r.mus.length;
+    const heard = mus ? r.mus.map(h => `<span class="chip mu">${esc(h)}</span>`).join('') : (r.heard || []).map(h => `<span class="chip">${esc(h)}</span>`).join('');
+    const kindChip = !music && r.kind ? `<span class="t k-${esc(r.kind)}">${esc(r.kind)}</span>` : '';
+    const also = r.type === 'both' ? `<span class="t also" title="${music ? 'Also in Sound effects' : 'Also in Music'}">${music ? '+ sfx' : '+ music'}</span>` : '';
+    const showIn = `<select class="kindsel" title="Show this in sound effects, music or both">${[['sfx', 'In SFX'], ['music', 'In Music'], ['both', 'In both']].map(([v, l]) => `<option value="${v}"${r.type === v ? ' selected' : ''}>${l}</option>`).join('')}${r.type_how === 'set' ? '<option value="auto">Automatic</option>' : ''}</select>`;
+    const tags = (r.tags || []).map(t => `<span class="chip tag">${esc(t)}<button class="x" data-a="untag" data-tag="${esc(t)}" title="Remove tag">×</button></span>`).join('');
+    const flag = r.check && r.check.status === 'mismatch' ? '<span class="flag" title="The audio doesn\'t sound much like its name">name may be off</span>' : '';
+    const playingNow = S.playing === r.i && !audio.paused;
+    const starBtn = `<button class="star${r.starred ? ' on' : ''}" data-a="star" title="${r.starred ? 'Remove from pulls (p)' : 'Star for pulls (p)'}" aria-pressed="${r.starred ? 'true' : 'false'}">★</button>`;
+    const dragBtn = canDrag ? `<button class="btn sm y dragh" data-a="drag" title="Drag straight onto Premiere Pro, DaVinci Resolve or Finder">⤢ Drag</button>` : '';
+    return `<div class="row${k === S.sel ? ' sel' : ''}${S.playing === r.i ? ' playing' : ''}" data-k="${k}">
+      <button class="play" data-a="play" title="Play (space)" aria-label="${playingNow ? 'Pause' : 'Play'}">${playingNow ? ICON.pause : ICON.play}</button>
+      <div class="name">${esc(r.name)}${flag}</div>
+      <div class="tech">${starBtn}<span class="t d">${dur(r.dur)}</span><span class="t">${chan(r.ch)}</span>${r.sr ? `<span class="t">${r.sr/1000}k</span>` : ''}${kindChip}${also}</div>
+      <div class="sub"><span class="meta">${esc(lib)}${r.bundle && ![r.library, r.supplier, r.pack].includes(r.bundle) ? ' · ' + esc(r.bundle) : ''}</span>${heard || tags ? `<span class="hears">${heard ? `<span class="lbl">${mus ? 'Sounds like' : 'Hears'}</span>` + heard : ''}${tags}</span>` : ''}</div>
+      <div class="acts">${dragBtn}<button class="btn sm" data-a="copyfile" title="Copy audio file for ⌘V into Premiere, Resolve or Finder (f)">Copy file</button><button class="btn sm" data-a="reveal" title="Show in Finder (enter)">Finder</button><button class="btn sm" data-a="copy" title="Copy path (c)">Copy path</button><button class="btn sm" data-a="similar" title="More like this (s)">More like this</button><button class="btn sm y" data-a="tag" title="Add a tag the whole team sees">+ Tag</button>${showIn}</div>
+      <div class="path">${esc(r.path)}</div>
+    </div>`;}).join('');
+  renderPlayer();
+}
+function toTop(){ $('#list').scrollTop = 0; window.scrollTo(0, 0); }
+// Home: back to the start screen. Clears the search, more-like-this and the filters; the player keeps playing.
+function home(){
+  clearTimeout(deb); S.seq++;
+  $('#q').value = ''; S.mode = 'search'; S.like = null; S.res = []; S.sel = -1;
+  const hadLoc = !!S.f.loc;
+  S.f = {len: '', ch: '', kind: '', loc: ''};
+  if (hadLoc) facets();
+  document.querySelectorAll('.seg').forEach(seg => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '')));
+  S.folder = ''; $('#folder').value = '';
+  render(); toTop(); $('#q').focus();
+}
+function select(k, scroll){
+  if (k < 0 || k >= S.res.length) return;
+  S.sel = k;
+  document.querySelectorAll('.row').forEach(el => el.classList.toggle('sel', +el.dataset.k === k));
+  if (scroll) { const el = document.querySelector(`.row[data-k="${k}"]`); if (el) el.scrollIntoView({block: 'nearest'}); }
+  if ($('#auto').checked) play(k, true);
+}
+async function loadPeaks(i){
+  if (S.peakCache.has(i)) { if (S.playing === i) { S.peaks = S.peakCache.get(i); drawWave(); } return; }
+  S.peaks = null; drawWave();
+  try {
+    const d = await (await fetch('/api/peaks?i=' + i)).json();
+    const pks = Array.isArray(d.peaks) && d.peaks.length ? d.peaks : null;
+    if (pks) S.peakCache.set(i, pks);
+    if (S.playing === i) { S.peaks = pks; drawWave(); }
+  } catch (e) {}
+}
+function drawWave(f){
+  const c = $('#wave'); if (!c) return;
+  const rc = c.parentElement.getBoundingClientRect();
+  const w = Math.max(1, Math.round(rc.width)), h = Math.max(1, Math.round(rc.height));
+  const dpr = window.devicePixelRatio || 1;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) {
+    c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+  }
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const pks = S.peaks;
+  if (!pks || !pks.length) return;
+  if (f == null) { const d = audio.duration || 0; f = d ? audio.currentTime / d : 0; }
+  f = Math.min(1, Math.max(0, f || 0));
+  const n = pks.length, step = w / n, bw = Math.max(1.4, step * 0.68), mid = h / 2;
+  const playedColor = S.kind === 'music' ? '#F0599C' : '#3B7BFF';
+  for (let j = 0; j < n; j++) {
+    const amp = Math.max(2, pks[j] * (h - 5));
+    ctx.fillStyle = (j + 0.5) / n <= f ? playedColor : '#C9C2B3';
+    ctx.fillRect(j * step + (step - bw) * 0.5, mid - amp * 0.5, bw, amp);
+  }
+}
+window.addEventListener('resize', () => drawWave());
+
+function play(k, fromSelect){
+  const r = S.res[k]; if (!r) return;
+  if (S.playing === r.i && !fromSelect) { audio.paused ? audio.play().catch(() => {}) : audio.pause(); render(); return; }
+  S.playing = r.i; audio.dataset.fallback = ''; audio.src = '/audio?i=' + r.i; audio.play().catch(() => {});
+  const lib = [r.supplier, r.library].filter(Boolean).join(' · ');
+  $('#now').innerHTML = `<b>${esc(r.name)}</b>${lib ? `<span>${esc(lib)}</span>` : ''}`;
+  loadPeaks(r.i);
+  paintTime(0); render();
+}
+// ---- player
+function playingK(){ return S.res.findIndex(r => r.i === S.playing); }
+function go(k){
+  if (k < 0 || k >= S.res.length) return;
+  S.sel = k;
+  document.querySelectorAll('.row').forEach(el => el.classList.toggle('sel', +el.dataset.k === k));
+  const el = document.querySelector(`.row[data-k="${k}"]`); if (el) el.scrollIntoView({block: 'nearest'});
+  play(k, true);
+}
+function renderPlayer(){
+  const has = S.playing != null, k = playingK();
+  $('#pPlay').innerHTML = has && !audio.paused ? ICON.pause : ICON.play;
+  $('#pPlay').setAttribute('aria-label', has && !audio.paused ? 'Pause' : 'Play');
+  $('#pPrev').disabled = !S.res.length || (k >= 0 ? k : S.sel) <= 0;
+  $('#pNext').disabled = !S.res.length || (k >= 0 ? k : S.sel) >= S.res.length - 1;
+  $('#pRestart').disabled = !has;
+  $('#pPlay').disabled = !has && !S.res.length;
+  $('#pLoop').classList.toggle('on', audio.loop); $('#pLoop').setAttribute('aria-pressed', audio.loop ? 'true' : 'false');
+  const silent = audio.muted || audio.volume === 0;
+  $('#volIcon').innerHTML = silent ? ICON.mute : ICON.vol;
+  $('#pMute').classList.toggle('on', silent);
+  $('#pMute').querySelectorAll('path[stroke]').forEach(p => p.setAttribute('stroke', silent ? '#fff' : '#111'));
+  const v = silent ? 0 : audio.volume; $('#vol').value = v; $('#vol').style.setProperty('--v', Math.round(v * 100) + '%');
+}
+let dragging = false;
+function paintTime(f){
+  const d = audio.duration || 0;
+  if (f == null) f = d ? audio.currentTime / d : 0;
+  f = Math.min(1, Math.max(0, f || 0));
+  $('#fill').style.width = (100 * f) + '%'; $('#knob').style.left = (100 * f) + '%';
+  $('#time').textContent = pclock(f * d, d) + ' / ' + pclock(d, d);
+  drawWave(f);
+}
+function seekTo(clientX){
+  const rc = $('#scrub').getBoundingClientRect(); const f = Math.min(1, Math.max(0, (clientX - rc.left) / rc.width));
+  if (audio.duration) audio.currentTime = f * audio.duration;
+  paintTime(f);
+}
+$('#scrub').addEventListener('pointerdown', e => { if (!audio.duration) return; dragging = true; $('#scrub').setPointerCapture(e.pointerId); seekTo(e.clientX); });
+$('#scrub').addEventListener('pointermove', e => { if (dragging) seekTo(e.clientX); });
+['pointerup', 'pointercancel'].forEach(ev => $('#scrub').addEventListener(ev, () => { dragging = false; }));
+$('#pPlay').onclick = () => { if (S.playing == null) { if (S.res.length) go(Math.max(0, S.sel)); return; } audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+$('#pPrev').onclick = () => { const k = playingK(); go((k >= 0 ? k : S.sel) - 1); };
+$('#pNext').onclick = () => { const k = playingK(); go((k >= 0 ? k : S.sel) + 1); };
+$('#pRestart').onclick = () => { if (S.playing == null) return; audio.currentTime = 0; audio.play().catch(() => {}); };
+$('#pLoop').onclick = () => { audio.loop = !audio.loop; savePlayer(); renderPlayer(); toast(audio.loop ? 'Loop on' : 'Loop off'); };
+$('#pMute').onclick = () => { if (audio.volume === 0) { audio.volume = 0.8; audio.muted = false; } else audio.muted = !audio.muted; savePlayer(); renderPlayer(); };
+$('#vol').addEventListener('input', e => { audio.volume = +e.target.value; audio.muted = false; savePlayer(); renderPlayer(); });
+$('#auto').addEventListener('change', savePlayer);
+audio.addEventListener('error', () => {
+  if (S.playing == null || audio.dataset.fallback) { if (audio.dataset.fallback) toast('This file won\'t play. Try Finder.'); return; }
+  audio.dataset.fallback = '1'; audio.src = '/preview?i=' + S.playing; audio.play().catch(() => {});
+});
+audio.addEventListener('timeupdate', () => { if (!dragging) paintTime(); });
+audio.addEventListener('loadedmetadata', () => paintTime());
+['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, render));
+audio.addEventListener('volumechange', renderPlayer);
+
+async function act(a, k, extra){
+  const r = S.res[k]; if (!r) return;
+  if (a === 'play') return play(k);
+  if (a === 'reveal') { await fetch('/api/reveal', {method: 'POST', body: JSON.stringify({i: r.i})}); toast('Shown in Finder'); }
+  if (a === 'copy') { try { await navigator.clipboard.writeText(r.path); toast('Path copied'); } catch (e) { infoBox('Path', 'Select it and press ⌘C:', r.path); } }
+  if (a === 'copyfile') {
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.copy_file && (await api.copy_file(r.path))) { toast('File copied — press ⌘V in Premiere, Resolve or Finder'); return; }
+    const d = await (await fetch('/api/copy_file', {method: 'POST', body: JSON.stringify({i: r.i})})).json();
+    if (d.ok) toast('File copied — press ⌘V in Premiere, Resolve or Finder');
+    else { try { await navigator.clipboard.writeText(r.path); toast('Path copied'); } catch (e) {} }
+    return;
+  }
+  if (a === 'drag') { toast('Press and drag this button onto Premiere, Resolve or Finder', 2200); return; }
+  if (a === 'star') {
+    const d = await (await fetch('/api/pulls', {method: 'POST', body: JSON.stringify({action: 'toggle', i: r.i})})).json();
+    if (d.ok) {
+      r.starred = d.starred;
+      paintPullsCount(d.pulls);
+      if (S.mode === 'pulls' && !d.starred) { S.res.splice(k, 1); S.sel = Math.min(S.sel, S.res.length - 1); }
+      render();
+      toast(d.starred ? 'Starred for pulls' : 'Removed from pulls');
+    }
+    return;
+  }
+  if (a === 'similar') return similar(r.i);
+  if (a === 'tag') { const t = await ask('Tag this sound', 'Everyone who searches this library sees the tag.', '', 'Add tag'); if (!t || !t.trim()) return;
+    const d = await (await fetch('/api/tag', {method: 'POST', body: JSON.stringify({i: r.i, tag: t})})).json(); if (d.ok) { r.tags = d.tags; render(); toast('Tagged'); } }
+  if (a === 'untag' && extra) {
+    const d = await (await fetch('/api/tag', {method: 'POST', body: JSON.stringify({i: r.i, tag: extra, remove: true})})).json();
+    if (d.ok) { r.tags = d.tags; render(); toast('Tag removed'); }
+  }
+}
+$('#list').addEventListener('change', async e => {
+  const sel = e.target.closest('select.kindsel'); if (!sel) return;
+  const k = +sel.closest('.row').dataset.k, r = S.res[k]; if (!r) return;
+  sel.blur();
+  try {
+    const d = await (await fetch('/api/kind', {method: 'POST', body: JSON.stringify({i: r.i, kind: sel.value})})).json();
+    if (!d.ok) { toast(d.error || 'Couldn\'t change that', 3000); render(); return; }
+    r.type = d.type; r.type_how = d.type_how;
+    toast(d.type === 'music' ? 'Shows in Music' : d.type === 'sfx' ? 'Shows in Sound effects' : 'Shows in both', 2000);
+    if (d.kinds) { $('#cSfx').textContent = d.kinds.sfx.toLocaleString(); $('#cMusic').textContent = d.kinds.music.toLocaleString(); }
+    if ((S.kind === 'music' && d.type === 'sfx') || (S.kind === 'sfx' && d.type === 'music')) { S.res.splice(k, 1); S.sel = Math.min(S.sel, S.res.length - 1); }
+    render(); facets();
+  } catch (err) { toast('Couldn\'t change that', 3000); render(); }
+});
+$('#list').addEventListener('click', e => {
+  if (e.target.closest('select')) return;
+  const row = e.target.closest('.row'); if (!row) return; const k = +row.dataset.k;
+  const b = e.target.closest('button');
+  if (b && b.dataset.a) { act(b.dataset.a, k, b.dataset.tag); return; }
+  if (k !== S.sel) select(k);
+});
+let dragWatch = null;
+$('#list').addEventListener('mousedown', e => {
+  const b = e.target.closest('button.dragh'); if (!b) return;
+  const row = b.closest('.row'); if (!row) return;
+  const r = S.res[+row.dataset.k];
+  const api = window.pywebview && window.pywebview.api;
+  if (!r || !api || !api.drag_file) return;
+  dragWatch = {x: e.clientX, y: e.clientY, path: r.path, fired: false};
+});
+window.addEventListener('mousemove', e => {
+  if (!dragWatch || dragWatch.fired) return;
+  if (Math.hypot(e.clientX - dragWatch.x, e.clientY - dragWatch.y) >= 4) {
+    dragWatch.fired = true;
+    const p = dragWatch.path; dragWatch = null;
+    window.pywebview.api.drag_file(p);
+  }
+});
+window.addEventListener('mouseup', () => { dragWatch = null; });
+$('#list').addEventListener('dblclick', e => { const row = e.target.closest('.row'); if (row) act('reveal', +row.dataset.k); });
+let deb; $('#q').addEventListener('input', () => { clearTimeout(deb); deb = setTimeout(run, 260); });
+$('#go').onclick = () => { clearTimeout(deb); run(); $('#q').focus(); };
+$('#home').onclick = home;
+$('#brand').addEventListener('click', e => { e.preventDefault(); home(); });
+document.querySelectorAll('.mode').forEach(b => b.addEventListener('click', () => setMode(b.dataset.kind)));
+document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+  if (e.target.tagName !== 'BUTTON') return;
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === e.target));
+  S.f[seg.dataset.f] = e.target.dataset.v;
+  if (seg.dataset.f === 'loc') { S.folder = ''; facets(); }
+  S.mode === 'similar' && S.like ? similar(S.like.i) : run();
+}));
+$('#folder').onchange = e => { S.folder = e.target.value; S.mode === 'similar' && S.like ? similar(S.like.i) : run(); };
+$('#reportBtn').onclick = async () => {
+  if (!S.app) { window.open('/report', '_blank'); return; }
+  const withReport = S.locs.filter(l => l.report);
+  let id = withReport.length === 1 ? withReport[0].id : null;
+  if (!id && withReport.length) {
+    const v = await openDialog(`<h3>Library check</h3><p>Damaged files, labels that don't match the sound, tracklist audit. Which location?</p><div class="menu">${withReport.map(l => `<button class="btn" data-v="${esc(l.id)}">${esc(l.name)}</button>`).join('')}</div><div class="row-btns"><button class="btn" data-v="close">Close</button></div>`);
+    if (!v || v === 'close') return; id = v;
+  }
+  if (id) fetch('/api/open', {method: 'POST', body: JSON.stringify({what: 'report', id})});
+};
+$('#checkBtn').onclick = async () => {
+  const b = $('#checkBtn'); b.disabled = true; b.textContent = 'Checking…';
+  try {
+    const d = await (await fetch('/api/check', {method: 'POST'})).json();
+    const ch = (d.status && d.status.changes) || {};
+    if (d.status && d.status.app) {
+      const locs = d.status.locations || [];
+      const risky = locs.filter(l => l.changes && l.changes.needs_ok), pend = locs.filter(l => l.changes && l.changes.pending && !l.changes.needs_ok);
+      for (const l of risky) if (await confirmBox(`Update ${l.name}?`, `${plural(l.changes.removed, 'indexed sound')} aren't in the folder right now (drive half-connected, or folders moved?). Update the index anyway?`, 'Update anyway')) await fetch('/api/sync', {method: 'POST', body: JSON.stringify({id: l.id})});
+      if (pend.length) await fetch('/api/sync', {method: 'POST', body: JSON.stringify({pending: true})});
+      else if (!risky.length) toast('Everything is up to date');
+    }
+    else if (ch.needs_ok) { if (await confirmBox('Update anyway?', `${ch.removed} indexed sounds aren't in the folder right now (drive disconnected, or folders moved?). Update the index anyway?`, 'Update anyway')) await fetch('/api/sync', {method: 'POST'}); }
+    else if (ch.pending) await fetch('/api/sync', {method: 'POST'});
+    else toast('Everything is up to date');
+  } catch (e) { toast('Check failed. Is the app still running?'); }
+  b.textContent = 'Check for new sounds'; b.disabled = false; setTimeout(status, 300);
+};
+$('#restartBtn').onclick = async () => {
+  $('#restartBtn').disabled = true; $('#restartBtn').textContent = 'Restarting…';
+  try { await fetch('/api/restart', {method: 'POST'}); } catch (e) {}
+  const t0 = Date.now();
+  const poll = async () => { try { const r = await fetch('/api/status'); if (r.ok) { location.reload(); return; } } catch (e) {} if (Date.now() - t0 < 30000) setTimeout(poll, 700); };
+  setTimeout(poll, 1200);
+};
+$('#autoAdd').onchange = e => fetch('/api/auto', {method: 'POST', body: JSON.stringify({on: e.target.checked})});
+$('#libBtn').onclick = () => changeLibrary({choose: true});
+$('#addLoc').onclick = addLocations;
+$('#welcomeAdd').onclick = addLocations;
+$('#pullsBtn').onclick = () => { if (S.mode === 'pulls') { $('#q').value.trim() ? run() : home(); } else showPulls(); };
+$('#pullsCopyBtn').onclick = exportPulls;
+$('#locList').addEventListener('click', e => { const row = e.target.closest('.loc'); if (row) locMenu(row.dataset.id); });
+$('#libAuto').onclick = () => changeLibrary({auto: true});
+document.addEventListener('keydown', e => {
+  if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
+  const inInput = document.activeElement === $('#q');
+  if (e.target && (e.target.type === 'range' || (e.target.classList && e.target.classList.contains('kindsel')))) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(S.res.length - 1, S.sel + 1), true); return; }
+  if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(0, S.sel - 1), true); return; }
+  if (e.key === 'Enter') { if (inInput) { clearTimeout(deb); if (S.res.length && !e.metaKey) { play(Math.max(0, S.sel)); } else run(); } else act('reveal', S.sel); return; }
+  if (e.key === 'Escape') { if (S.mode === 'similar') run(); else { $('#q').blur(); } return; }
+  if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === ' ') { e.preventDefault(); play(Math.max(0, S.sel)); }
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); if (S.playing == null || !audio.duration) return;
+    const step = (e.shiftKey ? 5 : 1) * (audio.duration < 10 ? 0.5 : 2) * (e.key === 'ArrowLeft' ? -1 : 1);
+    audio.currentTime = Math.min(Math.max(0, audio.currentTime + step), Math.max(0, audio.duration - 0.05)); paintTime(); }
+  else if (e.key === '/') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (e.key === 'c') act('copy', S.sel);
+  else if (e.key === 'f') act('copyfile', S.sel);
+  else if (e.key === 'p') act('star', S.sel);
+  else if (e.key === 'v') { e.preventDefault(); $('#pullsBtn').click(); }
+  else if (e.key === 's') act('similar', S.sel);
+  else if (e.key === 'r') $('#pRestart').click();
+  else if (e.key === 'l') $('#pLoop').click();
+  else if (e.key === 'm') $('#pMute').click();
+  else if (e.key === 'h') { e.preventDefault(); home(); }
+  else if (e.key === 't') setMode(S.kind === 'music' ? 'sfx' : 'music');
+});
+document.addEventListener('click', e => { if (!e.detail) return; setTimeout(() => { const a = document.activeElement; if (a && a !== $('#q') && (a.tagName === 'BUTTON' || a.tagName === 'INPUT')) a.blur(); }, 0); });
+loadPlayer(); renderPlayer(); status(); facets(); $('#q').focus();
+</script>
+</body>
+</html>

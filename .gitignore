@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# macOS
+.DS_Store
+
+# Build artifacts & release binaries (attached to GitHub Releases, never tracked in git)
+build/
+dist/
+*.dmg
+*.app.zip
+*.mp4
+
+# Never commit the ~785 MB listening model
+models/
+
+# Test scratch outputs written next to the fake fixture model
+tests/fixtures/models/clap/calibration.json
+tests/fixtures/models/clap/silence.npy
+
+# Raw promo audio stems & staged foley (keep repo clean of licensed raw audio stems)
+promo/sfx_used/
+promo/*.wav
+promo/*.mp3
+promo/renders/
+promo/.hyperframes/

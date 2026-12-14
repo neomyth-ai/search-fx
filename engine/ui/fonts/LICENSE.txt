@@ -1,0 +1,3 @@
+Fonts bundled with Search FX, all under the SIL Open Font License 1.1 (OFL-1.1):
+  Anton (Vernon Adams), Archivo (Omnibus-Type), Inter (Rasmus Andersson), Space Mono (Colophon Foundry)
+Obtained from the Fontsource packages on npm. Full license text: https://openfontlicense.org

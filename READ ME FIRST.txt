@@ -1,0 +1,23 @@
+Search FX 1.1.0
+===============
+
+INSTALL
+1. Drag Search FX onto Applications.
+2. Open Search FX from Applications.
+3. Choose the folder your sounds are in. Add more folders, on any drive, any time.
+
+IF IT WON'T OPEN THE FIRST TIME
+Search FX isn't from the App Store, so macOS may stop the first open with "Not Opened".
+Open System Settings > Privacy & Security, scroll down and click "Open Anyway". Once per Mac.
+
+IF IT SAYS "COULD NOT INSTALL"
+That box comes from an install helper app on your Mac (for example Vorssaint), not from macOS.
+Copy the app by hand instead: in this window select Search FX and press Cmd+C, open your
+Applications folder (Cmd+Shift+A in Finder) and press Cmd+V.
+
+STILL STUCK? One Terminal line (Cmd+Space, type Terminal), with this window open:
+
+ditto "/Volumes/Search FX/Search FX.app" "/Applications/Search FX.app" && xattr -cr "/Applications/Search FX.app" && open "/Applications/Search FX.app"
+
+Everything stays on your Mac. Search FX reads your sounds and never moves or changes them.
+Made by NeoMyth.ai.

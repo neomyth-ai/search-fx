@@ -1,0 +1,19 @@
+# What goes inside Search FX.app, exact versions (the 1.0.0 build). tools/fetch_mac_parts.sh downloads
+# these as Mac wheels with --no-deps, so this list must be complete on its own.
+# onnxruntime 1.23.x is the last line that runs on macOS 13; newer ones need macOS 14.
+numpy==2.5.5
+onnxruntime==1.23.2
+tokenizers==0.23.3
+soundfile==0.14.0
+cffi==2.1.1
+pycparser==3.12
+pywebview==6.2.1
+pyobjc-core==13.1
+pyobjc-framework-Cocoa==13.1
+pyobjc-framework-Quartz==13.1
+pyobjc-framework-Security==13.1
+pyobjc-framework-UniformTypeIdentifiers==13.1
+pyobjc-framework-WebKit==13.1
+bottle==0.13.4
+typing_extensions==4.16.0
+# proxy_tools==0.1.0 (pywebview needs it) has no wheel: fetch_mac_parts.sh gets its source package

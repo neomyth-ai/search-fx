@@ -1,0 +1,284 @@
+# "What it hears" vocabulary. Each line is scored against every sound as
+# "the sound of <line>". Add lines freely; the next finalize picks them up.
+# Organised loosely along Universal Category System lines.
+
+# air, wind, weather
+wind howling
+gentle breeze
+gusty wind through trees
+thunder rumble
+close thunder crack
+heavy rain
+light rain on a roof
+rain on an umbrella
+hail
+storm
+# water
+ocean waves
+waves lapping on a shore
+river flowing
+stream trickling
+waterfall
+water dripping
+water splash
+underwater bubbles
+boiling water
+pouring liquid
+toilet flush
+shower running
+# fire
+crackling fire
+fireplace
+fire whoosh burst
+torch flame
+# ambience
+city traffic ambience
+busy street with people
+quiet room tone
+forest ambience with birds
+night ambience with insects
+crickets
+desert wind ambience
+cafe or restaurant crowd
+market crowd
+airport terminal
+subway station
+industrial factory ambience
+office ambience
+countryside ambience
+cave ambience with drips
+spaceship interior hum
+# animals
+dog barking
+cat meowing
+horse whinny
+horse galloping
+cow mooing
+sheep bleating
+pig grunting
+chicken clucking
+rooster crowing
+birds chirping
+crow cawing
+owl hooting
+seagulls
+insects buzzing
+fly buzzing
+frog croaking
+wolf howl
+lion roar
+elephant trumpet
+monkey screeching
+snake hiss
+# creatures and monsters
+monster growl
+creature roar
+zombie groan
+alien creature vocalization
+dragon roar
+# people
+crowd cheering
+crowd applause
+crowd murmur walla
+battle cry crowd
+people laughing
+child laughing
+baby crying
+man screaming
+woman screaming
+grunts and efforts
+breathing heavily
+coughing
+sneezing
+whispering
+male voice speaking
+female voice speaking
+singing voice
+chanting
+footsteps on wood
+footsteps on gravel
+footsteps on concrete
+footsteps in snow
+footsteps on metal
+running footsteps
+clapping hands
+chewing and eating
+drinking and swallowing
+kissing
+punch impact
+body fall
+slap
+# foley and objects
+cloth rustle
+leather creak
+paper rustle
+page turning
+cardboard box handling
+plastic bag crinkle
+keys jingling
+coins dropping
+zipper
+velcro
+glass clinking
+glass breaking
+bottle opening
+can opening
+ceramic dish clatter
+cutlery
+wood creak
+wood breaking
+wood impact
+metal impact
+metal clang
+metal scrape
+metal creak and groan
+chain rattle
+rope stretching
+rubber squeak
+stone and rock impact
+rocks tumbling debris
+gravel crunch
+dirt and sand
+mud squelch
+snow crunch
+ice cracking
+# doors and household
+door opening
+door closing
+door slam
+door creak
+squeaky gate
+door knock
+lock and key
+drawer opening
+window opening
+cabinet
+light switch click
+clock ticking
+bell ringing
+church bell
+doorbell
+telephone ringing
+alarm siren
+alarm beep
+kitchen sounds
+microwave
+vacuum cleaner
+washing machine
+hair dryer
+# machines and tools
+machine hum
+industrial machinery
+mechanical servo motor
+robot movement
+gears and ratchets
+electric motor whine
+power drill
+saw cutting
+hammering
+air compressor
+pneumatic hiss
+steam hiss
+electrical buzz
+electric spark
+electricity zap
+fan whirring
+air conditioner hum
+computer keyboard typing
+mouse click
+camera shutter
+printer
+# vehicles
+car engine idle
+car engine revving
+car passing by
+car door
+car horn
+tire screech
+car crash
+truck engine
+motorcycle
+bus
+train passing
+train horn
+tram
+helicopter
+airplane flying overhead
+jet engine
+propeller plane
+boat engine
+ship horn
+bicycle
+skateboard
+tank tracks
+# weapons and combat
+gunshot
+machine gun burst
+rifle reload
+bullet whiz by
+explosion
+distant explosion
+debris falling after explosion
+sword clash
+sword unsheath
+bow and arrow
+cannon fire
+laser gun
+energy weapon charge
+shield impact
+armor movement
+# designed and cinematic
+whoosh
+swoosh pass by
+riser building tension
+trailer boom
+deep cinematic impact
+sub bass drop
+braam
+drone texture
+dark ambient drone
+eerie atmosphere
+tension pulse
+reverse swell
+glitch
+digital noise
+static noise
+radio static
+interference
+transition swish
+magic spell
+sparkle shimmer
+power up
+power down
+teleport
+sci-fi hum
+spaceship flyby
+force field
+portal
+# user interface and games
+user interface click
+notification chime
+menu select beep
+error buzz
+coin pickup
+game level up
+retro 8-bit sound
+cartoon boing
+cartoon slide whistle
+# music and tonal
+musical tone
+synth pad
+piano note
+guitar strum
+string instrument
+drum hit
+percussion
+tribal drums
+bells and chimes
+gong
+singing bowl
+crystal glass tone
+flute
+horn blast
+orchestral hit
+music loop

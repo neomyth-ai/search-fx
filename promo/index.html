@@ -1,0 +1,1536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=1920, height=1080" />
+  <title>Search FX 1.1 — Local AI Sound Effects &amp; Music Search for Mac · NeoMyth.ai</title>
+  <script src="assets/gsap.min.js"></script>
+  <style>
+    @font-face{font-family:"Anton";src:url(assets/fonts/anton-latin-400-normal.woff2) format("woff2");font-weight:400}
+    @font-face{font-family:"Archivo";src:url(assets/fonts/archivo-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal}
+    @font-face{font-family:"Archivo";src:url(assets/fonts/archivo-latin-900-italic.woff2) format("woff2");font-weight:900;font-style:italic}
+    @font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-400-normal.woff2) format("woff2");font-weight:400}
+    @font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-600-normal.woff2) format("woff2");font-weight:600}
+    @font-face{font-family:"Inter";src:url(assets/fonts/inter-latin-800-normal.woff2) format("woff2");font-weight:800}
+    @font-face{font-family:"Space Mono";src:url(assets/fonts/space-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+    @font-face{font-family:"Space Mono";src:url(assets/fonts/space-mono-latin-700-normal.woff2) format("woff2");font-weight:700}
+
+    :root {
+      --cream: #F3EDE1;
+      --paper: #FFFCF5;
+      --ink: #111111;
+      --mute: #655F54;
+      --yellow: #FFD23F;
+      --yellow-2: #FFF1BC;
+      --blue: #3B7BFF;
+      --blue-2: #DCE7FF;
+      --green: #22C07A;
+      --green-2: #D3F4E3;
+      --red: #F2483B;
+      --red-2: #FFDDD8;
+      --purple: #8B6CF7;
+      --purple-2: #E9E2FF;
+      --pink: #FF8FB8;
+      --pink-2: #FFE1EC;
+      --display: "Anton", sans-serif;
+      --head: "Archivo", sans-serif;
+      --body: "Inter", sans-serif;
+      --mono: "Space Mono", monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; -webkit-font-smoothing: antialiased; }
+    html, body {
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--cream);
+      color: var(--ink);
+      font-family: var(--body);
+    }
+    #root {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      background: var(--cream);
+    }
+    .stage-clip {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    /* Ambient tactile studio paper dot grid */
+    .paper-bg {
+      position: absolute;
+      inset: -40px;
+      background-color: var(--cream);
+      background-image:
+        radial-gradient(circle at 15% 18%, rgba(255, 210, 63, 0.28), transparent 42%),
+        radial-gradient(circle at 85% 82%, rgba(59, 123, 255, 0.16), transparent 45%),
+        radial-gradient(rgba(17, 17, 17, 0.11) 1.4px, transparent 1.4px);
+      background-size: 100% 100%, 100% 100%, 34px 34px;
+    }
+    .ink-bg {
+      position: absolute;
+      inset: -40px;
+      background-color: #141311;
+      background-image:
+        radial-gradient(circle at 18% 20%, rgba(255, 143, 184, 0.22), transparent 44%),
+        radial-gradient(circle at 82% 80%, rgba(139, 108, 247, 0.22), transparent 46%),
+        radial-gradient(rgba(255, 252, 245, 0.09) 1.3px, transparent 1.3px);
+      background-size: 100% 100%, 100% 100%, 34px 34px;
+    }
+
+    /* Shared Neo-Brutalist primitives */
+    .chap-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--ink);
+      color: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 999px;
+      padding: 9px 18px;
+      font: 800 14px/1 var(--body);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      box-shadow: 4px 4px 0 var(--yellow);
+    }
+    .chap-pill .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--yellow);
+    }
+    .nb-card {
+      background: var(--paper);
+      border: 3.5px solid var(--ink);
+      border-radius: 22px;
+      box-shadow: 8px 8px 0 var(--ink);
+    }
+    .nb-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 12px 22px;
+      font: 800 18px/1 var(--body);
+      background: var(--paper);
+    }
+    .shock-ring {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 180px;
+      height: 180px;
+      margin-left: -90px;
+      margin-top: -90px;
+      border-radius: 50%;
+      border: 6px solid var(--ink);
+      box-shadow: 0 0 0 6px var(--yellow);
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    /* Cursor overlay */
+    .cursor-wrap {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 60;
+      pointer-events: none;
+      opacity: 0;
+    }
+    .cursor-ring {
+      position: absolute;
+      left: -18px;
+      top: -18px;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 3.5px solid var(--red);
+      background: rgba(255, 210, 63, 0.35);
+      opacity: 0;
+    }
+
+    /* ================= SCENE 1: WHAT IT IS ================= */
+    #s1-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px;
+    }
+    #s1-icon {
+      width: 168px;
+      height: 168px;
+      margin: 22px 0 18px;
+      filter: drop-shadow(0 12px 20px rgba(17,17,17,0.14));
+    }
+    #s1-title {
+      font: 400 138px/0.92 var(--display);
+      letter-spacing: 0.015em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+    #s1-title .fx {
+      display: inline-block;
+      background: var(--yellow);
+      border: 4.5px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 8px 8px 0 var(--red);
+      padding: 4px 22px 8px;
+      margin-left: 10px;
+      transform: rotate(-2deg);
+    }
+    #s1-sub {
+      margin-top: 26px;
+      max-width: 1180px;
+      font: 800 34px/1.28 var(--body);
+      color: #24211C;
+    }
+    #s1-pills {
+      display: flex;
+      gap: 18px;
+      margin-top: 34px;
+    }
+
+    /* ================= SCENE 2: WHY YOU NEED IT ================= */
+    #s2-wrap {
+      position: absolute;
+      inset: 0;
+      padding: 52px 86px;
+      display: flex;
+      flex-direction: column;
+    }
+    #s2-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 26px;
+    }
+    #s2-headline {
+      font: 900 italic 42px/1.1 var(--head);
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+    }
+    #s2-headline span {
+      display: inline-block;
+      background: var(--yellow);
+      padding: 2px 12px 4px;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+    #s2-cols {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: stretch;
+    }
+    .why-col {
+      padding: 26px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      position: relative;
+      overflow: hidden;
+    }
+    .col-tag {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      gap: 8px;
+      font: 800 13px/1 var(--body);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 2.5px solid var(--ink);
+    }
+    .file-bad {
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 15px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .file-bad code {
+      font: 700 20px/1.2 var(--mono);
+      color: var(--ink);
+    }
+    .miss-tag {
+      font: 800 12px/1 var(--body);
+      text-transform: uppercase;
+      background: var(--red-2);
+      color: #9E1C13;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 6px 11px;
+    }
+    .hear-good {
+      background: #FFFDF7;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 13px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .hear-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: 700 15px/1.2 var(--mono);
+      color: var(--mute);
+    }
+    .hear-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .h-lbl {
+      font: 800 11px/1 var(--body);
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--green);
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 4px 7px;
+    }
+    .h-chip {
+      font: 700 15px/1.3 var(--body);
+      background: var(--purple-2);
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      padding: 2px 12px;
+    }
+    #s2-beam {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 130px;
+      background: linear-gradient(90deg, transparent, rgba(255, 210, 63, 0.68), rgba(34, 192, 122, 0.45), transparent);
+      pointer-events: none;
+    }
+    #s2-trust {
+      display: flex;
+      gap: 18px;
+      margin-top: 22px;
+      justify-content: center;
+    }
+    /* Pre-chorus query spotlight overlay */
+    #s2-query-spot {
+      position: absolute;
+      inset: 0;
+      background: rgba(20, 19, 17, 0.84);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      opacity: 0;
+      visibility: hidden;
+    }
+    #s2-qbox {
+      width: 1320px;
+      height: 106px;
+      background: #fff;
+      border: 4px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 10px 10px 0 var(--yellow);
+      display: flex;
+      align-items: center;
+      padding: 0 28px;
+      gap: 20px;
+    }
+    #s2-qtext {
+      flex: 1;
+      font: 800 36px/1.2 var(--body);
+      color: var(--ink);
+      text-align: left;
+    }
+    #s2-qcaret {
+      display: inline-block;
+      width: 4px;
+      height: 40px;
+      background: var(--blue);
+      vertical-align: -6px;
+      margin-left: 3px;
+    }
+    #s2-qbtn {
+      height: 70px;
+      padding: 0 34px;
+      background: var(--red);
+      color: #fff;
+      border: 3.5px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 4px 4px 0 var(--ink);
+      font: 400 34px/64px var(--display);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    /* ================= SCENE 3 & 4: FULL APP WINDOW (ZERO CROPPED CHROME) ================= */
+    .app-stage {
+      position: absolute;
+      inset: 0;
+      padding: 34px 64px 38px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .stage-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .step-headline {
+      font: 900 italic 26px/1.1 var(--head);
+      color: var(--ink);
+      white-space: nowrap;
+      text-align: right;
+    }
+    .mac-win {
+      flex: 1;
+      min-height: 0;
+      background: var(--cream);
+      border: 4px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 12px 12px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .mac-titlebar {
+      height: 38px;
+      background: #E7E0D2;
+      border-bottom: 3px solid var(--ink);
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+      gap: 9px;
+    }
+    .tl { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--ink); }
+    .tl.r { background: #FF5F57; } .tl.y { background: #FEBC2E; } .tl.g { background: #28C840; }
+    .mac-wintitle {
+      flex: 1;
+      text-align: center;
+      font: 800 13px/1 var(--body);
+      color: #4A453D;
+      margin-right: 54px;
+    }
+    .sfx-shell {
+      flex: 1;
+      min-height: 0;
+      padding: 16px 20px 18px;
+      display: grid;
+      grid-template-columns: 350px minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 14px 18px;
+    }
+    .sfx-topbar {
+      grid-column: 1 / -1;
+      background: var(--ink);
+      color: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 11px 16px;
+      display: grid;
+      grid-template-columns: 330px minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+    .sfx-brand { display: flex; align-items: center; gap: 12px; }
+    .sfx-logo-sm {
+      width: 46px; height: 46px; border-radius: 12px; background: var(--yellow);
+      border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--red);
+      display: grid; place-items: center;
+    }
+    .sfx-wm { font: 400 34px/0.9 var(--display); text-transform: uppercase; }
+    .sfx-wm span { color: var(--yellow); }
+    .sfx-by { font: 700 11px/1 var(--body); color: #CFC9BD; margin-top: 4px; }
+    .sfx-by b { background: var(--blue); color: #fff; padding: 2px 6px; border-radius: 4px; }
+    .sfx-tools { display: flex; align-items: center; gap: 12px; }
+    .sfx-modes {
+      display: flex; height: 48px; border: 2.5px solid #fff; border-radius: 12px; overflow: hidden;
+      box-shadow: 3px 3px 0 var(--yellow);
+    }
+    .sfx-mode {
+      padding: 0 14px; display: flex; flex-direction: column; justify-content: center;
+      background: #1D1D1D; color: #B9B2A5;
+    }
+    .sfx-mode + .sfx-mode { border-left: 2.5px solid #fff; }
+    .sfx-mode.on-sfx { background: var(--yellow); color: var(--ink); }
+    .sfx-mode.on-mus { background: var(--pink); color: var(--ink); }
+    .sfx-mode .m1 { font: 400 19px/1 var(--display); letter-spacing: 0.04em; }
+    .sfx-mode .m2 { font: 700 10px/1 var(--mono); margin-top: 2px; }
+    .sfx-sbox {
+      flex: 1; height: 48px; background: #fff; color: var(--ink); border-radius: 12px;
+      border: 2.5px solid #fff; box-shadow: 3px 3px 0 var(--yellow);
+      display: flex; align-items: center; padding: 0 16px; font: 700 18px/1 var(--body);
+    }
+    .sfx-gobtn {
+      height: 48px; padding: 0 22px; background: var(--red); color: #fff;
+      border: 2.5px solid #fff; border-radius: 12px; font: 400 21px/44px var(--display);
+      letter-spacing: 0.04em;
+    }
+
+    /* Sidebar */
+    .sfx-side { display: flex; flex-direction: column; gap: 12px; }
+    .sfx-panel {
+      background: var(--paper); border: 2.5px solid var(--ink); border-radius: 14px;
+      box-shadow: 3px 3px 0 var(--ink); padding: 12px 14px;
+    }
+    .p-badge {
+      display: inline-block; background: var(--ink); color: #fff; font: 800 10px/1 var(--body);
+      letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 7px; border-radius: 5px; margin-bottom: 10px;
+    }
+    .st-row {
+      display: flex; justify-content: space-between; align-items: center;
+      border: 2px solid var(--ink); border-radius: 9px; padding: 4px 11px;
+      box-shadow: 2px 2px 0 var(--ink); margin-bottom: 7px;
+    }
+    .st-row .l { font: 800 10px/1 var(--body); text-transform: uppercase; letter-spacing: 0.08em; }
+    .st-row .v { font: 400 20px/1.2 var(--display); }
+    .loc-card {
+      background: #fff; border: 2px solid var(--ink); border-radius: 9px; padding: 7px 10px;
+      box-shadow: 2px 2px 0 var(--ink); margin-top: 7px; display: flex; align-items: center; gap: 8px;
+    }
+    .loc-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); border: 2px solid var(--ink); }
+    .f-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .f-pill {
+      font: 700 11.5px/1 var(--body); border: 2px solid var(--ink); border-radius: 999px;
+      padding: 6px 10px; background: #fff;
+    }
+    .f-pill.on { background: var(--yellow); font-weight: 800; box-shadow: 2px 2px 0 var(--ink); }
+    .f-pill.on-pink { background: var(--pink); font-weight: 800; box-shadow: 2px 2px 0 var(--ink); }
+
+    /* Results list */
+    .sfx-main { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .res-hdr { display: flex; align-items: center; gap: 10px; }
+    .res-hdr h3 { font: 900 italic 24px/1 var(--head); }
+    .res-cnt { background: var(--ink); color: #fff; font: 700 12px/1 var(--mono); padding: 5px 10px; border-radius: 999px; }
+    .res-row {
+      background: var(--paper); border: 2.5px solid var(--ink); border-radius: 13px;
+      box-shadow: 3px 3px 0 var(--ink); padding: 10px 14px;
+      display: grid; grid-template-columns: 42px minmax(0, 1fr) auto;
+      column-gap: 13px; row-gap: 4px; align-items: center;
+    }
+    .res-row.active { background: #FFF5CC; box-shadow: 5px 5px 0 var(--ink); }
+    .play-sq {
+      grid-row: 1 / 3; width: 42px; height: 42px; border: 2.5px solid var(--ink);
+      border-radius: 11px; background: var(--yellow); box-shadow: 2px 2px 0 var(--ink);
+      display: grid; place-items: center; font: 800 17px/1 var(--body);
+    }
+    .play-sq.playing { background: var(--red); color: #fff; }
+    .r-name { font: 800 15.5px/1.25 var(--body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-tech { display: flex; gap: 6px; align-items: center; }
+    .t-b {
+      font: 700 11px/1 var(--mono); border: 2px solid var(--ink); border-radius: 6px;
+      padding: 4px 6px; background: #fff;
+    }
+    .t-b.dk { background: var(--ink); color: #fff; }
+    .t-b.star-b { font-family: var(--body); font-size: 13px; color: #9A9386; }
+    .t-b.star-b.on { background: var(--yellow); color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+    .r-sub { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .r-meta { font: 600 12px/1 var(--body); color: var(--mute); }
+    .r-chip {
+      font: 700 11.5px/1.35 var(--body); border: 2px solid var(--ink); border-radius: 999px;
+      padding: 0 8px; background: var(--purple-2);
+    }
+    .r-chip.pk { background: var(--pink-2); }
+    .r-acts { display: flex; gap: 6px; justify-content: flex-end; }
+    .act-b {
+      font: 800 11px/1 var(--body); border: 2px solid var(--ink); border-radius: 7px;
+      padding: 5px 9px; background: #fff; box-shadow: 2px 2px 0 var(--ink);
+    }
+    .act-b.y { background: var(--yellow); }
+
+    /* Bottom Waveform Player */
+    .sfx-player {
+      grid-column: 1 / -1;
+      background: var(--paper); border: 3px solid var(--ink); border-radius: 16px;
+      box-shadow: 5px 5px 0 var(--ink); padding: 11px 16px;
+      display: grid; grid-template-columns: 180px minmax(0, 1fr) 210px;
+      gap: 18px; align-items: center;
+    }
+    .p-trans { display: flex; align-items: center; gap: 8px; }
+    .p-btn {
+      width: 38px; height: 38px; border: 2.5px solid var(--ink); border-radius: 10px;
+      background: var(--paper); box-shadow: 2px 2px 0 var(--ink); display: grid; place-items: center; font-weight: 800;
+    }
+    .p-btn.big { width: 50px; height: 50px; border-radius: 13px; background: var(--yellow); font-size: 20px; }
+    .wave-box {
+      position: relative; height: 34px; margin-top: 6px;
+    }
+    .wave-track {
+      position: absolute; inset: 2px 0; border: 2.5px solid var(--ink); border-radius: 9px;
+      background: #fff; display: flex; align-items: center; gap: 1.4px; padding: 0 6px; overflow: hidden;
+    }
+    .wbar { flex: 1; border-radius: 2px; background: #C9C2B3; }
+    .wave-head {
+      position: absolute; top: 0; left: 0%; width: 6px; height: 34px; margin-left: -3px;
+      background: var(--yellow); border: 2px solid var(--ink); border-radius: 4px;
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* ================= SCENE 5: SPLIT SCREEN — STARRED PULLS & DRAG TO NLE TIMELINE ================= */
+    #s5-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1.02fr 0.98fr;
+      gap: 26px;
+    }
+    .nle-win {
+      background: #18191D;
+      color: #ECEFF4;
+      border: 4px solid var(--ink);
+      border-radius: 24px;
+      box-shadow: 12px 12px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+    .nle-hdr {
+      height: 42px;
+      background: #23252B;
+      border-bottom: 2.5px solid #0E0F12;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      font: 700 13px/1 var(--mono);
+    }
+    .nle-mon {
+      height: 290px;
+      margin: 16px 18px 12px;
+      border-radius: 14px;
+      border: 2.5px solid #323640;
+      background: radial-gradient(circle at 52% 42%, #364152, #12151B 75%);
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 18px 22px;
+      overflow: hidden;
+    }
+    .door-frame {
+      position: absolute;
+      left: 50%; top: 34px; width: 150px; height: 210px; margin-left: -75px;
+      border: 4px solid #64748B; border-bottom: 0; border-radius: 8px 8px 0 0;
+      background: linear-gradient(135deg, #1E293B, #0F172A);
+      box-shadow: inset -18px 0 30px rgba(255, 210, 63, 0.22);
+    }
+    .nle-tc {
+      font: 700 16px/1 var(--mono); color: var(--yellow);
+      background: rgba(0,0,0,0.65); padding: 6px 11px; border-radius: 7px; z-index: 2;
+    }
+    .nle-tracks {
+      flex: 1;
+      margin: 0 18px 18px;
+      background: #121317;
+      border: 2px solid #2C303A;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      position: relative;
+    }
+    .trk {
+      height: 58px;
+      background: #1B1D24;
+      border: 1.5px solid #2D313C;
+      border-radius: 9px;
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      align-items: center;
+      overflow: hidden;
+    }
+    .trk-lbl {
+      height: 100%; background: #252831; border-right: 1.5px solid #343946;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      font: 700 11.5px/1.2 var(--mono); color: #A3ABB9; padding: 0 4px;
+    }
+    .trk-lane { position: relative; height: 100%; }
+    .clip-v {
+      position: absolute; left: 14px; right: 24px; top: 8px; bottom: 8px;
+      background: #4C6EF5; border: 2px solid #748FFC; border-radius: 7px;
+      padding: 6px 12px; font: 700 12px/1 var(--mono); color: #fff;
+      display: flex; align-items: center;
+    }
+    .clip-a1 {
+      position: absolute; left: 14px; width: 42%; top: 8px; bottom: 8px;
+      background: #2B8A3E; border: 2px solid #51CF66; border-radius: 7px;
+      padding: 6px 10px; font: 700 11.5px/1 var(--mono); color: #fff;
+      display: flex; align-items: center;
+    }
+    #nle-drop-zone {
+      position: absolute; left: 36%; width: 52%; top: 7px; bottom: 7px;
+      border: 2.5px dashed var(--yellow); border-radius: 8px;
+      background: rgba(255, 210, 63, 0.12);
+      display: flex; align-items: center; justify-content: center;
+      font: 800 12px/1 var(--body); color: var(--yellow);
+    }
+    #nle-dropped-clip {
+      position: absolute; left: 36%; width: 52%; top: 7px; bottom: 7px;
+      background: var(--blue); border: 2.5px solid #91B4FF; border-radius: 8px;
+      padding: 5px 12px; display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0;
+    }
+    #nle-playhead {
+      position: absolute; top: 8px; bottom: 8px; left: 38%; width: 3px;
+      background: var(--red); z-index: 10;
+    }
+    #floating-drag {
+      position: absolute;
+      left: 0; top: 0;
+      z-index: 55;
+      background: var(--yellow);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 8px 8px 0 var(--ink);
+      padding: 10px 18px;
+      font: 800 15px/1.2 var(--body);
+      display: flex; align-items: center; gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ================= SCENE 6: GRAND FINALE END SLATE ================= */
+    #s6-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px;
+    }
+    #s6-logo { width: 156px; height: 156px; margin-bottom: 16px; }
+    #s6-wordmark {
+      font: 400 126px/0.92 var(--display);
+      text-transform: uppercase;
+    }
+    #s6-wordmark span {
+      display: inline-block; background: var(--yellow); border: 4px solid var(--ink);
+      border-radius: 18px; box-shadow: 7px 7px 0 var(--red); padding: 2px 18px 6px;
+      margin-left: 8px; transform: rotate(-1.6deg);
+    }
+    #s6-tagline {
+      font: 800 32px/1.3 var(--body);
+      color: #26231D;
+      margin-top: 20px;
+    }
+    #s6-cta {
+      margin-top: 28px;
+      background: var(--ink);
+      color: #fff;
+      border: 4px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 8px 8px 0 var(--yellow);
+      padding: 20px 42px;
+      font: 800 26px/1 var(--body);
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+    }
+    #s6-cta code {
+      font: 700 20px/1 var(--mono);
+      color: var(--yellow);
+    }
+    #s6-specs {
+      display: flex;
+      gap: 14px;
+      margin-top: 28px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    #s6-neomyth {
+      margin-top: 26px;
+      font: 800 18px/1 var(--body);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: var(--blue);
+      color: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 10px 22px;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-start="0" data-duration="43.5" data-width="1920" data-height="1080" data-fps="30">
+    <audio id="score-track" src="audio_master.wav" data-start="0" data-duration="43.5" data-track-index="2" data-track-kind="audio"></audio>
+    <div id="stage" class="clip stage-clip" data-start="0" data-duration="43.5" data-track-index="1" data-track-kind="graphics">
+
+      <!-- ===============================================================
+           SCENE 1: WHAT IS SEARCH FX? (0.000s - 4.385s)
+           =============================================================== -->
+      <section id="s1" class="scene">
+        <div id="s1-bg" class="paper-bg"></div>
+        <div id="s1-ring" class="shock-ring"></div>
+        <div id="s1-center">
+          <div id="s1-chap" class="chap-pill"><span class="dot"></span>01 · What It Is · Native macOS Sound Finder</div>
+          <img id="s1-icon" src="assets/app-icon.png" alt="Search FX App Icon" />
+          <div id="s1-title">SEARCH <span class="fx">FX</span></div>
+          <div id="s1-sub">Find any sound effect or music cue by describing how it actually sounds — 100% locally on your Mac.</div>
+          <div id="s1-pills">
+            <div class="nb-pill" id="s1-p1" style="background:var(--yellow-2)">1 · Search by Name &amp; Metadata</div>
+            <div class="nb-pill" id="s1-p2" style="background:var(--blue-2)">2 · Search Across Any Drive</div>
+            <div class="nb-pill" id="s1-p3" style="background:var(--green-2)">3 · Search by Ear (Local CLAP AI)</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCENE 2: WHY DO FILMMAKERS NEED IT? (4.385s - 13.365s)
+           =============================================================== -->
+      <section id="s2" class="scene">
+        <div id="s2-bg" class="paper-bg"></div>
+        <div id="s2-wrap">
+          <div id="s2-head">
+            <div class="chap-pill"><span class="dot"></span>02 · Why You Need It</div>
+            <div id="s2-headline">14,000+ Sounds. <span>Names That Say Nothing.</span></div>
+          </div>
+          <div id="s2-cols">
+            <!-- Left: Cryptic Vendor Filenames -->
+            <div id="s2-left" class="nb-card why-col" style="background:#FAF5EA">
+              <div class="col-tag" style="background:var(--red-2)">Without Search FX · Keyword Search Misses</div>
+              <div class="file-bad" id="bad1"><code>WWA_QSRT_CD03_XY_3.wav</code><span class="miss-tag">0 keyword hits</span></div>
+              <div class="file-bad" id="bad2"><code>SKOT_t23_Var_MKH8060.wav</code><span class="miss-tag">0 keyword hits</span></div>
+              <div class="file-bad" id="bad3"><code>BC0264_run_004_var2.wav</code><span class="miss-tag">0 keyword hits</span></div>
+              <div class="file-bad" id="bad4"><code>PM_CNE_87_Sub_01.wav</code><span class="miss-tag">0 keyword hits</span></div>
+            </div>
+
+            <!-- Right: What Search FX Hears with Local CLAP -->
+            <div id="s2-right" class="nb-card why-col" style="background:var(--paper)">
+              <div id="s2-beam"></div>
+              <div class="col-tag" style="background:var(--green-2)">Search FX Listens Locally Once (ONNX CLAP)</div>
+              <div class="hear-good" id="good1">
+                <div class="hear-top"><span>WWA_QSRT_CD03_XY_3.wav</span><span>96 kHz · 24-bit</span></div>
+                <div class="hear-chips"><span class="h-lbl">Hears</span><span class="h-chip">old wooden door creak</span><span class="h-chip">stone hall</span><span class="h-chip">door closing</span></div>
+              </div>
+              <div class="hear-good" id="good2">
+                <div class="hear-top"><span>SKOT_t23_Var_MKH8060.wav</span><span>96 kHz · Mono</span></div>
+                <div class="hear-chips"><span class="h-lbl">Hears</span><span class="h-chip">heavy metal door slam</span><span class="h-chip">iron latch</span></div>
+              </div>
+              <div class="hear-good" id="good3">
+                <div class="hear-top"><span>BC0264_run_004_var2.wav</span><span>48 kHz · Stereo</span></div>
+                <div class="hear-chips"><span class="h-lbl">Hears</span><span class="h-chip">footsteps in crusty snow</span><span class="h-chip">snow crunch</span></div>
+              </div>
+              <div class="hear-good" id="good4">
+                <div class="hear-top"><span>PM_CNE_87_Sub_01.wav</span><span>96 kHz · Stereo</span></div>
+                <div class="hear-chips"><span class="h-lbl">Hears</span><span class="h-chip">deep trailer sub boom</span><span class="h-chip">sci-fi power down</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="s2-trust">
+            <div class="nb-pill" id="tr1" style="background:var(--yellow)">Free · Zero Cloud · Zero Subscriptions</div>
+            <div class="nb-pill" id="tr2" style="background:var(--green-2)">Read-Only · Never Moves or Renames Files</div>
+            <div class="nb-pill" id="tr3" style="background:var(--blue-2)">Portable Index Travels With Your Drive</div>
+          </div>
+        </div>
+
+        <!-- Pre-Chorus Breath Coil: Type the natural-language set description -->
+        <div id="s2-query-spot">
+          <div class="chap-pill" style="background:var(--yellow);color:var(--ink);box-shadow:4px 4px 0 #fff">03 · How To Use It · Describe It Like You Would On Set</div>
+          <div id="s2-qbox">
+            <svg width="38" height="38" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7" fill="none" stroke="#111" stroke-width="2.8"/><path d="M15.5 15.5L22 22" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
+            <div id="s2-qtext"><span id="s2-typed"></span><span id="s2-qcaret"></span></div>
+            <div id="s2-qbtn">Search</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCENE 3 & 4: FULL APP — SEARCH BY SOUND, WAVEFORM & MUSIC MODE (13.365s - 29.085s)
+           =============================================================== -->
+      <section id="s3" class="scene">
+        <div id="s3-bg" class="paper-bg"></div>
+        <div class="app-stage" id="s3-stage">
+          <div class="stage-top-bar">
+            <div class="chap-pill" id="s3-chap"><span class="dot"></span>03 · Step 1 &amp; 2 — Add Folders &amp; Audition Waveform</div>
+            <div class="step-headline" id="s3-step-note">Instant Results Across Drives · Live 160-Bar Waveform</div>
+          </div>
+
+          <div class="mac-win" id="s3-win">
+            <div class="mac-titlebar">
+              <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+              <div class="mac-wintitle">Search FX 1.1 — Everything stays on this Mac</div>
+            </div>
+            <div class="sfx-shell">
+              <div class="sfx-topbar">
+                <div class="sfx-brand">
+                  <div class="sfx-logo-sm">
+                    <svg width="30" height="30" viewBox="0 0 40 40"><circle cx="17" cy="17" r="11.5" fill="#fff" stroke="#111" stroke-width="3"/><path d="M25.5 25.5L35 35" stroke="#111" stroke-width="4.5" stroke-linecap="round"/><path d="M11 17v0M14 13v8M17 10.5v13M20 14v6M23 16.5v1" stroke="#111" stroke-width="2.4" stroke-linecap="round"/></svg>
+                  </div>
+                  <div><div class="sfx-wm">Search <span>FX</span></div><div class="sfx-by">Created by <b>NeoMyth.AI</b></div></div>
+                </div>
+                <div class="sfx-tools">
+                  <div class="sfx-modes" id="s3-modes">
+                    <div class="sfx-mode on-sfx" id="tab-sfx"><span class="m1">SFX</span><span class="m2">13,980</span></div>
+                    <div class="sfx-mode" id="tab-mus"><span class="m1">MUSIC</span><span class="m2">340</span></div>
+                  </div>
+                  <div class="sfx-sbox" id="s3-sbox">old wooden door creak in a stone hall</div>
+                  <div class="sfx-gobtn">Search</div>
+                </div>
+              </div>
+
+              <!-- Left Sidebar -->
+              <aside class="sfx-side">
+                <div class="sfx-panel">
+                  <div class="p-badge">Library</div>
+                  <div class="st-row" style="background:var(--yellow)"><span class="l">Sounds</span><span class="v">14,320</span></div>
+                  <div class="st-row" style="background:var(--blue);color:#fff"><span class="l">Mode</span><span class="v">Listening</span></div>
+                  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">
+                    <span style="font:800 10px/1 var(--body);text-transform:uppercase;letter-spacing:.09em">Locations (2 Drives)</span>
+                    <span style="background:var(--yellow);border:2px solid var(--ink);border-radius:6px;padding:3px 7px;font:800 10.5px/1 var(--body)">+ Add folder</span>
+                  </div>
+                  <div class="loc-card"><span class="loc-dot"></span><div style="flex:1"><b style="font-size:12.5px">Studio SFX Drive</b><div style="font:600 10.5px var(--mono);color:var(--mute)">12,480 · Up to date</div></div></div>
+                  <div class="loc-card"><span class="loc-dot"></span><div style="flex:1"><b style="font-size:12.5px">Foley Field Vault</b><div style="font:600 10.5px var(--mono);color:var(--mute)">1,840 · Up to date</div></div></div>
+                </div>
+                <div class="sfx-panel">
+                  <div class="p-badge">Filters</div>
+                  <div style="font:800 10px/1 var(--body);text-transform:uppercase;letter-spacing:.08em">Length</div>
+                  <div class="f-pills">
+                    <span class="f-pill on" id="fp-any">Any</span>
+                    <span class="f-pill" id="fp-short">1–5s</span>
+                    <span class="f-pill" id="fp-mid">5–30s</span>
+                    <span class="f-pill" id="fp-muslen">1–3m</span>
+                  </div>
+                  <div style="font:800 10px/1 var(--body);text-transform:uppercase;letter-spacing:.08em;margin-top:10px">Channels</div>
+                  <div class="f-pills">
+                    <span class="f-pill on" id="fp-cany">Any</span>
+                    <span class="f-pill">Mono</span>
+                    <span class="f-pill" id="fp-stereo">Stereo</span>
+                  </div>
+                </div>
+              </aside>
+
+              <!-- Right Results Area: SFX list + Music list swapped in Scene 4 -->
+              <div class="sfx-main" style="position:relative">
+                <div id="s3-sfx-results" style="display:flex;flex-direction:column;gap:9px">
+                  <div class="res-hdr"><h3>Results</h3><span class="res-cnt">60</span><span style="font:700 13px var(--body);color:var(--mute)">Matched by audio listening + metadata</span></div>
+
+                  <div class="res-row active" id="r1">
+                    <div class="play-sq" id="r1-play">▶</div>
+                    <div class="r-name">DOORWood_Classroom_CD03_Old_Wooden_Door_Squeaky_Neumann_KM184</div>
+                    <div class="r-tech"><span class="t-b star-b on">★</span><span class="t-b dk">8.4s</span><span class="t-b">stereo</span><span class="t-b">96k</span></div>
+                    <div class="r-sub"><span class="r-meta">West Wolf · Quiet Hall Ambiences · ⌂ Studio SFX Drive</span><span class="r-chip">door creak</span><span class="r-chip">stone hall</span><span class="r-chip">wood groan</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">Copy file</span><span class="act-b">Finder</span><span class="act-b">More like this</span></div>
+                  </div>
+
+                  <div class="res-row" id="r2">
+                    <div class="play-sq">▶</div>
+                    <div class="r-name">WWA_QSRT_Heavy_Oak_Sanctuary_Door_Slow_Creak_Close_02</div>
+                    <div class="r-tech"><span class="t-b star-b">★</span><span class="t-b dk">6.1s</span><span class="t-b">stereo</span><span class="t-b">96k</span></div>
+                    <div class="r-sub"><span class="r-meta">Rogue Waves · Creaking Doors · ⌂ Studio SFX Drive</span><span class="r-chip">door creak</span><span class="r-chip">door closing</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">Copy file</span><span class="act-b">More like this</span></div>
+                  </div>
+
+                  <div class="res-row" id="r3">
+                    <div class="play-sq">▶</div>
+                    <div class="r-name">SKOT_t23_Var_SFX_Cell_Door_Hinge_Groan_MKH8060</div>
+                    <div class="r-tech"><span class="t-b star-b">★</span><span class="t-b dk">5.0s</span><span class="t-b">mono</span><span class="t-b">96k</span></div>
+                    <div class="r-sub"><span class="r-meta">Pole Position · Foley Vault · ⌂ Foley Field Vault</span><span class="r-chip">metal creak</span><span class="r-chip">echoing room</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">Copy file</span><span class="act-b">More like this</span></div>
+                  </div>
+
+                  <div class="res-row" id="r4">
+                    <div class="play-sq">▶</div>
+                    <div class="r-name">UCnS_Timber_Portal_01_Long_Resonant_Squeak_09</div>
+                    <div class="r-tech"><span class="t-b star-b">★</span><span class="t-b dk">4.2s</span><span class="t-b">stereo</span><span class="t-b">48k</span></div>
+                    <div class="r-sub"><span class="r-meta">SoundBits · Unsettling Creaks · ⌂ Studio SFX Drive</span><span class="r-chip">wood creak</span><span class="r-chip">door opening</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">Copy file</span><span class="act-b">More like this</span></div>
+                  </div>
+                </div>
+
+                <!-- Music Mode Results (Scene 4 Breakdown) -->
+                <div id="s3-mus-results" style="position:absolute;inset:0;display:flex;flex-direction:column;gap:9px;opacity:0;visibility:hidden">
+                  <div class="res-hdr"><h3 id="mus-hdr-title">Music</h3><span class="res-cnt" id="mus-hdr-cnt">28</span><span id="mus-like-pill" style="display:none;background:var(--yellow-2);border:2px solid var(--ink);border-radius:7px;padding:3px 10px;font:800 12.5px var(--body)">More like: BN_Intensity_by_Design_017</span></div>
+
+                  <div class="res-row active" id="mr1">
+                    <div class="play-sq playing">❚❚</div>
+                    <div class="r-name">BN_Intensity_by_Design_017_Tension_Strings_Build_To_Hit</div>
+                    <div class="r-tech"><span class="t-b star-b on">★</span><span class="t-b dk">1:48</span><span class="t-b">stereo</span><span class="t-b">48k</span></div>
+                    <div class="r-sub"><span class="r-meta">BeautifulNoise · Score Cues</span><span class="r-chip pk">strings</span><span class="r-chip pk">dark</span><span class="r-chip pk">suspense</span><span class="r-chip pk">trailer</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b" id="btn-similar" style="background:var(--yellow-2)">More like this (s)</span></div>
+                  </div>
+
+                  <div class="res-row" id="mr2">
+                    <div class="play-sq">▶</div>
+                    <div class="r-name" id="mr2-name">Airborne_Dark_Chamber_Cello_Tremolo_Swelling_Pulse</div>
+                    <div class="r-tech"><span class="t-b star-b">★</span><span class="t-b dk" id="mr2-dur">2:14</span><span class="t-b">stereo</span><span class="t-b">48k</span></div>
+                    <div class="r-sub"><span class="r-meta" id="mr2-meta">Airborne Sound · Dark Underscore</span><span class="r-chip pk">orchestral</span><span class="r-chip pk">tense</span><span class="r-chip pk">dramatic</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">More like this</span></div>
+                  </div>
+
+                  <div class="res-row" id="mr3">
+                    <div class="play-sq">▶</div>
+                    <div class="r-name" id="mr3-name">StudioScore_Low_Braam_Horizon_Strings_Crescendo</div>
+                    <div class="r-tech"><span class="t-b star-b">★</span><span class="t-b dk" id="mr3-dur">1:32</span><span class="t-b">stereo</span><span class="t-b">48k</span></div>
+                    <div class="r-sub"><span class="r-meta" id="mr3-meta">Royalty-Free Score Vault</span><span class="r-chip pk">cinematic</span><span class="r-chip pk">strings</span><span class="r-chip pk">horror</span></div>
+                    <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">More like this</span></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Docked Bottom Waveform Player -->
+              <div class="sfx-player">
+                <div class="p-trans">
+                  <div class="p-btn">⏮</div>
+                  <div class="p-btn big" id="p-big-play">▶</div>
+                  <div class="p-btn">⏭</div>
+                </div>
+                <div>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline">
+                    <b style="font-size:13.5px" id="p-now-title">DOORWood_Classroom_CD03_Old_Wooden_Door_Squeaky · West Wolf</b>
+                    <span style="font:700 12px var(--mono)" id="p-now-time">0:00.0 / 0:08.4</span>
+                  </div>
+                  <div class="wave-box">
+                    <div class="wave-track" id="wave-bars"></div>
+                    <div class="wave-head" id="wave-head"></div>
+                  </div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:flex-end;gap:12px">
+                  <span style="font:800 12px var(--body)">Auto-play</span>
+                  <span style="width:38px;height:21px;background:var(--green);border:2px solid var(--ink);border-radius:999px;display:inline-block;position:relative"><span style="position:absolute;right:2px;top:2px;width:13px;height:13px;background:#fff;border:2px solid var(--ink);border-radius:50%"></span></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCENE 5: STARRED PULLS ★ & DRAG STRAIGHT TO PREMIERE / RESOLVE (29.085s - 38.045s)
+           =============================================================== -->
+      <section id="s5" class="scene">
+        <div id="s5-bg" class="paper-bg"></div>
+        <div class="app-stage" id="s5-stage">
+          <div class="stage-top-bar">
+            <div class="chap-pill"><span class="dot"></span>03 · Step 3 — Star Pulls ★ &amp; Drag Straight to Cut</div>
+            <div class="step-headline">One-Click Episode Pulls Folder · Native Copy-Only Drag</div>
+          </div>
+
+          <div id="s5-grid">
+            <!-- Left: Search FX Shortlist & Drag Handle -->
+            <div class="mac-win" style="box-shadow:9px 9px 0 var(--ink)">
+              <div class="mac-titlebar">
+                <span class="tl r"></span><span class="tl y"></span><span class="tl g"></span>
+                <div class="mac-wintitle">Search FX 1.1 — ★ Starred Pulls</div>
+              </div>
+              <div style="padding:18px;display:flex;flex-direction:column;gap:12px;flex:1">
+                <div style="display:flex;align-items:center;justify-content:space-between;background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px">
+                  <div style="display:flex;align-items:center;gap:10px">
+                    <span style="background:var(--yellow);color:var(--ink);font:800 14px/1 var(--body);padding:7px 12px;border-radius:9px" id="s5-pull-badge">★ Pulls (0)</span>
+                    <span style="font:700 13px var(--body);color:#D6D0C4">Your episode shortlist</span>
+                  </div>
+                  <div style="background:var(--yellow);color:var(--ink);font:800 13px/1 var(--body);padding:9px 14px;border-radius:9px;border:2px solid #fff" id="s5-copy-btn">Copy to folder…</div>
+                </div>
+
+                <div class="res-row active" id="p-row1">
+                  <div class="play-sq">▶</div>
+                  <div class="r-name">DOORWood_StoneHall_Creak_Close_03.wav</div>
+                  <div class="r-tech"><span class="t-b star-b" id="st1">★</span><span class="t-b dk">8.4s</span><span class="t-b">96k</span></div>
+                  <div class="r-sub"><span class="r-chip">door creak</span><span class="r-chip">stone hall</span></div>
+                  <div class="r-acts"><span class="act-b y" id="s5-drag-btn">⤢ Drag</span><span class="act-b">Copy file</span></div>
+                </div>
+
+                <div class="res-row" id="p-row2">
+                  <div class="play-sq">▶</div>
+                  <div class="r-name">Footsteps_Crusty_Snow_Walk_Close_02.wav</div>
+                  <div class="r-tech"><span class="t-b star-b" id="st2">★</span><span class="t-b dk">12.1s</span><span class="t-b">48k</span></div>
+                  <div class="r-sub"><span class="r-chip">snow crunch</span><span class="r-chip">footsteps</span></div>
+                  <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">Copy file</span></div>
+                </div>
+
+                <div class="res-row" id="p-row3">
+                  <div class="play-sq">▶</div>
+                  <div class="r-name">Intensity_Strings_Tension_Riser_017.wav</div>
+                  <div class="r-tech"><span class="t-b star-b" id="st3">★</span><span class="t-b dk">1:48</span><span class="t-b">48k</span></div>
+                  <div class="r-sub"><span class="r-chip pk">strings</span><span class="r-chip pk">suspense</span></div>
+                  <div class="r-acts"><span class="act-b y">⤢ Drag</span><span class="act-b">Copy file</span></div>
+                </div>
+
+                <div id="s5-toast" style="margin-top:auto;background:var(--green-2);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:12px 16px;font:800 14px var(--body);opacity:0">
+                  ✓ Copied 3 WAVs to Scene_04/SFX/ — original library files untouched
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Premiere Pro / DaVinci Resolve 24fps Timeline -->
+            <div class="nle-win">
+              <div class="nle-hdr">
+                <span>TIMELINE · Scene_04_Cut (24.000 fps · 48 kHz)</span>
+                <span style="color:var(--green)">Premiere Pro / DaVinci Resolve</span>
+              </div>
+              <div class="nle-mon">
+                <div class="door-frame"></div>
+                <span class="nle-tc" id="nle-tc">01:04:12:08</span>
+                <span style="font:700 12px var(--mono);color:#94A3B8;z-index:2">24.000 fps · REC.709</span>
+              </div>
+              <div class="nle-tracks">
+                <div id="nle-playhead"></div>
+                <div class="trk">
+                  <div class="trk-lbl">V1 · Picture</div>
+                  <div class="trk-lane"><div class="clip-v">SC04_SH02_Wide_Hallway_Door_Opens.mov</div></div>
+                </div>
+                <div class="trk">
+                  <div class="trk-lbl">A1 · Dialogue</div>
+                  <div class="trk-lane"><div class="clip-a1">SC04_Boom_RoomTone.wav</div></div>
+                </div>
+                <div class="trk" style="border-color:#4C6EF5">
+                  <div class="trk-lbl" style="color:var(--yellow)">A2 · SFX</div>
+                  <div class="trk-lane">
+                    <div id="nle-drop-zone">Drop sound from Search FX here</div>
+                    <div id="nle-dropped-clip">
+                      <span style="font:700 11.5px/1 var(--mono);color:#fff">DOORWood_StoneHall_Creak_Close_03.wav</span>
+                      <div style="display:flex;gap:2px;height:16px;align-items:center" id="nle-mini-wave"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Floating macOS Native Drag Pill -->
+          <div id="floating-drag">
+            <span style="background:var(--ink);color:var(--yellow);padding:4px 8px;border-radius:6px;font:700 12px var(--mono)">WAV · COPY</span>
+            <span>DOORWood_StoneHall_Creak_Close_03.wav</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===============================================================
+           SCENE 6: GRAND FINALE END SLATE & 40.215s HARD-STOP BUTTON HIT (38.045s - 43.500s)
+           =============================================================== -->
+      <section id="s6" class="scene">
+        <div id="s6-bg" class="paper-bg"></div>
+        <div id="s6-ring" class="shock-ring"></div>
+        <div id="s6-center">
+          <img id="s6-logo" src="assets/app-icon.png" alt="Search FX" />
+          <div id="s6-wordmark">SEARCH <span>FX 1.1</span></div>
+          <div id="s6-tagline">Describe it the way you'd say it on set.</div>
+          <div id="s6-cta">
+            <span>Free Download for macOS</span>
+            <code>github.com/neomyth-ai/search-fx</code>
+          </div>
+          <div id="s6-specs">
+            <div class="nb-pill" style="background:var(--yellow-2)">Local CLAP Audio AI</div>
+            <div class="nb-pill" style="background:var(--blue-2)">160-Bar Waveform Scrubber</div>
+            <div class="nb-pill" style="background:var(--green-2)">Starred Pulls &amp; Drag to Timeline</div>
+            <div class="nb-pill" style="background:var(--pink-2)">Read-Only Safe · MIT Open Source</div>
+          </div>
+          <div id="s6-neomyth">Created by NeoMyth.ai</div>
+        </div>
+      </section>
+
+      <!-- Animated macOS Arrow Cursor -->
+      <div class="cursor-wrap" id="cursor">
+        <div class="cursor-ring" id="c-ring"></div>
+        <svg width="34" height="34" viewBox="0 0 28 28" style="filter:drop-shadow(2px 4px 0 rgba(17,17,17,0.45))">
+          <path d="M4 2L4 23L9.8 17.6L14.2 26L17.8 24.2L13.4 15.8L21 15.8Z" fill="#111111" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    document.addEventListener("DOMContentLoaded", () => {
+      // Populate deterministic 160-bar waveform inside player & mini NLE clip
+      const waveEl = document.getElementById("wave-bars");
+      const nleWave = document.getElementById("nle-mini-wave");
+      const bars = [];
+      for (let i = 0; i < 160; i++) {
+        const env = Math.sin(Math.PI * Math.pow(i / 159, 0.72));
+        const transient = (i > 18 && i < 46) ? 0.96 : (i > 70 && i < 102) ? 0.84 : 0.35;
+        const h = Math.max(14, Math.min(96, Math.round((0.22 + 0.78 * env * transient * (0.65 + 0.35 * Math.abs(Math.sin(i * 1.4)))) * 100)));
+        const b = document.createElement("div");
+        b.className = "wbar";
+        b.style.height = h + "%";
+        waveEl.appendChild(b);
+        bars.push(b);
+        if (i % 4 === 0) {
+          const mb = document.createElement("div");
+          mb.style.cssText = `flex:1;height:${Math.max(25, h)}%;background:#DCE7FF;border-radius:1px`;
+          nleWave.appendChild(mb);
+        }
+      }
+
+      // Measure exact pixel centers of interactive buttons before building the timeline so cursor clicks never miss!
+      const s3El = document.getElementById("s3"), s3MusEl = document.getElementById("s3-mus-results"), s5El = document.getElementById("s5");
+      s3El.style.visibility = "visible"; s3El.style.opacity = "1";
+      s3MusEl.style.visibility = "visible"; s3MusEl.style.opacity = "1";
+      s5El.style.visibility = "visible"; s5El.style.opacity = "1";
+
+      function ptOf(sel, dx = 0, dy = 0) {
+        const el = document.querySelector(sel);
+        const rc = el.getBoundingClientRect();
+        // Arrow tip in #cursor SVG sits at (4, 2)
+        return { x: Math.round(rc.left + rc.width * 0.5 - 4 + dx), y: Math.round(rc.top + rc.height * 0.5 - 2 + dy) };
+      }
+
+      const PT = {
+        r1Play: ptOf("#r1-play"),
+        tabMus: ptOf("#tab-mus"),
+        fpMusLen: ptOf("#fp-muslen"),
+        fpStereo: ptOf("#fp-stereo"),
+        btnSimilar: ptOf("#btn-similar"),
+        st1: ptOf("#st1"),
+        st2: ptOf("#st2"),
+        st3: ptOf("#st3"),
+        copyBtn: ptOf("#s5-copy-btn"),
+        dragBtn: ptOf("#s5-drag-btn"),
+        dropZone: ptOf("#nle-drop-zone", 0, 0),
+      };
+
+      s3El.style.visibility = ""; s3El.style.opacity = "";
+      s3MusEl.style.visibility = "hidden"; s3MusEl.style.opacity = "0";
+      s5El.style.visibility = ""; s5El.style.opacity = "";
+
+      const tl = gsap.timeline({ paused: true });
+
+      function shock(sel, at) {
+        tl.fromTo(sel,
+          { scale: 0.35, opacity: 0.95 },
+          { scale: 7.5, opacity: 0, duration: 0.75, ease: "expo.out", immediateRender: false },
+          at
+        );
+      }
+      function clickPulse(at) {
+        tl.fromTo("#c-ring",
+          { scale: 0.45, opacity: 1 },
+          { scale: 1.65, opacity: 0, duration: 0.32, ease: "power2.out", immediateRender: false },
+          at
+        );
+      }
+
+      // Continuous background parallax across every scene -> ZERO identical frame pairs!
+      tl.to("#s1-bg", { x: -24, y: -16, duration: 4.45, ease: "none" }, 0.0);
+      tl.to("#s2-bg", { x: 26, y: -18, duration: 9.05, ease: "none" }, 4.35);
+      tl.to("#s3-bg", { x: -28, y: 18, duration: 15.80, ease: "none" }, 13.35);
+      tl.to("#s5-bg", { x: 24, y: -18, duration: 9.05, ease: "none" }, 29.05);
+      tl.to("#s6-bg", { x: -20, y: -14, duration: 5.50, ease: "none" }, 38.00);
+
+      // ===================================================================
+      // SCENE 1: WHAT IS SEARCH FX? (0.000s - 4.385s)
+      // ===================================================================
+      tl.set("#s1", { autoAlpha: 1 }, 0.0);
+      tl.set(["#s1-chap", "#s1-title", "#s1-sub", "#s1-p1", "#s1-p2", "#s1-p3"], { autoAlpha: 0, y: 26 }, 0.0);
+      tl.fromTo("#s1-icon", { scale: 0.35, rotation: -8, autoAlpha: 0 }, { scale: 1.0, rotation: 0, autoAlpha: 1, duration: 0.48, ease: "back.out(1.9)" }, 0.035);
+      shock("#s1-ring", 0.035);
+      tl.to("#s1-icon", { y: -8, rotation: 1.5, duration: 4.30, ease: "sine.inOut" }, 0.52);
+
+      tl.to("#s1-chap", { autoAlpha: 1, y: 0, duration: 0.34, ease: "back.out(1.6)" }, 1.025);
+      tl.fromTo("#s1-title", { scale: 0.86, y: 30, autoAlpha: 0 }, { scale: 1.0, y: 0, autoAlpha: 1, duration: 0.42, ease: "back.out(1.8)" }, 2.145);
+      tl.to("#s1-sub", { autoAlpha: 1, y: 0, duration: 0.34, ease: "power3.out" }, 2.520);
+      tl.to("#s1-p1", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.7)" }, 2.820);
+      tl.to("#s1-p2", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.7)" }, 2.970);
+      tl.to("#s1-p3", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.7)" }, 3.120);
+      tl.to("#s1-center", { scale: 1.018, duration: 1.1, ease: "sine.inOut" }, 3.20);
+      tl.to("#s1", { autoAlpha: 0, duration: 0.14, ease: "power2.in" }, 4.265);
+
+      // ===================================================================
+      // SCENE 2: WHY FILMMAKERS NEED IT (4.385s - 13.365s)
+      // ===================================================================
+      tl.set("#s2", { autoAlpha: 1 }, 4.385);
+      tl.set(["#bad1", "#bad2", "#bad3", "#bad4"], { autoAlpha: 0, x: -28 }, 4.385);
+      tl.set(["#good1", "#good2", "#good3", "#good4"], { autoAlpha: 0.18, scale: 0.97 }, 4.385);
+      tl.set(["#tr1", "#tr2", "#tr3"], { autoAlpha: 0, y: 20 }, 4.385);
+
+      tl.fromTo("#s2-head", { y: -24, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.36, ease: "power3.out" }, 4.385);
+      tl.fromTo("#s2-left", { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.38, ease: "back.out(1.4)" }, 4.385);
+      tl.fromTo("#s2-right", { y: 30, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.38, ease: "back.out(1.4)" }, 4.525);
+
+      // Cryptic filenames slap in on 107 BPM beats
+      tl.to("#bad1", { autoAlpha: 1, x: 0, duration: 0.26, ease: "back.out(1.7)" }, 4.945);
+      tl.to("#bad2", { autoAlpha: 1, x: 0, duration: 0.26, ease: "back.out(1.7)" }, 5.505);
+      tl.to("#bad3", { autoAlpha: 1, x: 0, duration: 0.26, ease: "back.out(1.7)" }, 6.065);
+      tl.to("#bad4", { autoAlpha: 1, x: 0, duration: 0.26, ease: "back.out(1.7)" }, 6.625);
+      tl.to("#s2-cols", { y: -5, duration: 4.2, ease: "sine.inOut" }, 6.80);
+
+      // 8.720s -> 8.865s: Local CLAP audio scanner beam sweeps & illuminates what Search FX hears!
+      tl.set("#s2-beam", { x: -160 }, 0.0);
+      tl.fromTo("#s2-beam", { x: -160 }, { x: 940, duration: 0.78, ease: "power2.inOut", immediateRender: false }, 8.720);
+      tl.to("#good1", { autoAlpha: 1, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, 8.865);
+      tl.to("#good2", { autoAlpha: 1, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, 8.985);
+      tl.to("#good3", { autoAlpha: 1, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, 9.105);
+      tl.to("#good4", { autoAlpha: 1, scale: 1, duration: 0.24, ease: "back.out(1.6)" }, 9.225);
+
+      // 3 Hard Filmmaker Guarantees stamp in with ~1.35s readable hold before 11.115s query overlay
+      tl.to("#tr1", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.8)" }, 9.120);
+      tl.to("#tr2", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.8)" }, 9.300);
+      tl.to("#tr3", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.8)" }, 9.480);
+
+      // 11.115s -> 13.365s: Pre-Chorus Breath-Silence Coil — type the set description!
+      const queryStr = "old wooden door creak in a stone hall";
+      const typedEl = document.getElementById("s2-typed");
+      tl.to("#s2-query-spot", { autoAlpha: 1, duration: 0.22, ease: "power2.out" }, 11.115);
+      tl.fromTo("#s2-qbox", { scale: 0.90, y: 24 }, { scale: 1.0, y: 0, duration: 0.34, ease: "back.out(1.7)" }, 11.115);
+      const typeState = { n: 0 };
+      tl.to(typeState, {
+        n: queryStr.length,
+        duration: 1.62,
+        ease: "none",
+        onUpdate: () => { typedEl.textContent = queryStr.slice(0, Math.round(typeState.n)); }
+      }, 11.380);
+      tl.to("#s2-qbox", { scale: 1.028, duration: 0.32, ease: "sine.inOut" }, 13.020);
+      tl.to("#s2-qbtn", { scale: 0.93, backgroundColor: "#FFD23F", color: "#111111", duration: 0.10 }, 13.250);
+      tl.to("#s2", { autoAlpha: 0, duration: 0.11, ease: "power2.in" }, 13.275);
+
+      // ===================================================================
+      // SCENE 3: BIG CHORUS DROP — SEARCH BY EAR & LIVE WAVEFORM (13.365s - 22.345s)
+      // ===================================================================
+      tl.set("#s3", { autoAlpha: 1 }, 13.365);
+      tl.set(["#r1", "#r2", "#r3", "#r4"], { autoAlpha: 0, y: 18 }, 13.365);
+      tl.fromTo("#s3-win", { scale: 0.94, y: 28 }, { scale: 1.0, y: 0, duration: 0.42, ease: "back.out(1.6)" }, 13.365);
+      tl.to("#s3-win", { y: -5, duration: 8.8, ease: "sine.inOut" }, 13.85);
+
+      // Results pop in on consecutive Chorus drum kicks
+      tl.to("#r1", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.6)" }, 13.925);
+      tl.to("#r2", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.6)" }, 14.485);
+      tl.to("#r3", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.6)" }, 15.045);
+      tl.to("#r4", { autoAlpha: 1, y: 0, duration: 0.26, ease: "back.out(1.6)" }, 15.605);
+
+      // Cursor enters and clicks Play on Result #1 at 17.855s -> waveform plays synced to 2.6s wooden door creak!
+      tl.set("#cursor", { x: 1240, y: 680, autoAlpha: 1 }, 16.600);
+      tl.to("#cursor", { x: PT.r1Play.x, y: PT.r1Play.y, duration: 0.95, ease: "power3.inOut" }, 16.800);
+      clickPulse(17.855);
+      tl.set("#r1-play", { textContent: "❚❚", backgroundColor: "#F2483B", color: "#FFFFFF" }, 17.855);
+      tl.set("#p-big-play", { textContent: "❚❚" }, 17.855);
+
+      const waveProg = { f: 0 };
+      const timeEl = document.getElementById("p-now-time");
+      function paintBars(frac, color) {
+        document.getElementById("wave-head").style.left = (frac * 100) + "%";
+        for (let i = 0; i < bars.length; i++) {
+          bars[i].style.backgroundColor = ((i + 0.5) / bars.length <= frac) ? color : "#C9C2B3";
+        }
+      }
+      tl.to(waveProg, {
+        f: 0.31,
+        duration: 2.65,
+        ease: "none",
+        onUpdate: () => {
+          paintBars(waveProg.f, "#3B7BFF");
+          const cur = (waveProg.f * 8.4).toFixed(1);
+          timeEl.textContent = `0:0${cur} / 0:08.4`;
+        }
+      }, 17.900);
+      tl.set("#r1-play", { textContent: "▶", backgroundColor: "#FFD23F", color: "#111111" }, 20.560);
+      tl.set("#p-big-play", { textContent: "▶" }, 20.560);
+
+      // ===================================================================
+      // SCENE 4: BREAKDOWN & RISER — MUSIC MODE, FILTERS & MORE LIKE THIS (22.345s - 29.085s)
+      // ===================================================================
+      tl.to("#cursor", { x: PT.tabMus.x, y: PT.tabMus.y, duration: 0.65, ease: "power3.inOut" }, 21.650);
+      clickPulse(22.345);
+      tl.call(() => {
+        document.getElementById("tab-sfx").className = "sfx-mode";
+        document.getElementById("tab-mus").className = "sfx-mode on-mus";
+        document.getElementById("s3-sbox").textContent = "tense strings building to a hit";
+        document.getElementById("s3-sbox").style.boxShadow = "3px 3px 0 #FF8FB8";
+        document.getElementById("s3-modes").style.boxShadow = "3px 3px 0 #FF8FB8";
+        document.getElementById("s3-chap").innerHTML = '<span class="dot" style="background:#FF8FB8"></span>03 · Switch to Music Mode, Filter &amp; More Like This';
+        document.getElementById("s3-step-note").textContent = "Mood Tags by Ear · Acoustic Similarity Search";
+        document.getElementById("p-now-title").textContent = "BN_Intensity_by_Design_017_Tension_Strings_Build_To_Hit · Score Cues";
+        document.getElementById("p-big-play").textContent = "❚❚";
+      }, null, 22.345);
+      tl.to("#s3-sfx-results", { autoAlpha: 0, duration: 0.18 }, 22.345);
+      tl.to("#s3-mus-results", { autoAlpha: 1, duration: 0.26, ease: "power2.out" }, 22.385);
+
+      // Live pink waveform scrub across Music Mode (0:32 -> 0:46 of 1:48 cue)!
+      const musProg = { f: 0.30 };
+      tl.to(musProg, {
+        f: 0.43,
+        duration: 6.55,
+        ease: "none",
+        onUpdate: () => {
+          paintBars(musProg.f, "#F0599C");
+          const sec = Math.floor(musProg.f * 108);
+          timeEl.textContent = `0:${String(sec).padStart(2, "0")} / 1:48`;
+        }
+      }, 22.385);
+
+      // Click Length 1-3m & Stereo filters at 24.585s & 25.145s (exact measured button centers!)
+      tl.to("#cursor", { x: PT.fpMusLen.x, y: PT.fpMusLen.y, duration: 0.72, ease: "power2.inOut" }, 23.750);
+      clickPulse(24.585);
+      tl.call(() => {
+        document.getElementById("fp-any").className = "f-pill";
+        document.getElementById("fp-muslen").className = "f-pill on-pink";
+      }, null, 24.585);
+
+      tl.to("#cursor", { x: PT.fpStereo.x, y: PT.fpStereo.y, duration: 0.44, ease: "power2.inOut" }, 24.680);
+      clickPulse(25.145);
+      tl.call(() => {
+        document.getElementById("fp-cany").className = "f-pill";
+        document.getElementById("fp-stereo").className = "f-pill on-pink";
+      }, null, 25.145);
+
+      // Click "More like this" on Row 1 at 26.825s -> visibly refreshes results list!
+      tl.to("#cursor", { x: PT.btnSimilar.x, y: PT.btnSimilar.y, duration: 0.85, ease: "power3.inOut" }, 25.880);
+      clickPulse(26.825);
+      tl.call(() => {
+        document.getElementById("mus-hdr-title").textContent = "More like this";
+        document.getElementById("mus-hdr-cnt").textContent = "24";
+        document.getElementById("mus-like-pill").style.display = "inline-block";
+        document.getElementById("mr2-name").textContent = "BN_Intensity_by_Design_022_High_Tremolo_Strings_Riser_Hit";
+        document.getElementById("mr2-dur").textContent = "1:54";
+        document.getElementById("mr2-meta").textContent = "BeautifulNoise · Score Cues · 97% acoustic match";
+        document.getElementById("mr3-name").textContent = "Orchestral_Dark_Suspense_Violin_Cluster_Swelling_Impact";
+        document.getElementById("mr3-dur").textContent = "1:39";
+        document.getElementById("mr3-meta").textContent = "Studio Score Vault · 94% acoustic match";
+      }, null, 26.825);
+      tl.fromTo(["#mr1", "#mr2", "#mr3"], { y: 12, autoAlpha: 0.3 }, { y: 0, autoAlpha: 1, duration: 0.28, stagger: 0.06, ease: "back.out(1.5)", immediateRender: false }, 26.835);
+      tl.to("#s3-win", { scale: 1.016, duration: 2.05, ease: "power1.in" }, 26.900);
+      tl.to("#s3", { autoAlpha: 0, duration: 0.14, ease: "power2.in" }, 28.960);
+
+      // ===================================================================
+      // SCENE 5: FINAL CLIMAX DROP — STARRED PULLS ★ & DRAG TO TIMELINE (29.085s - 38.045s)
+      // ===================================================================
+      tl.set("#s5", { autoAlpha: 1 }, 29.085);
+      tl.fromTo("#s5-grid", { scale: 0.96, y: 18 }, { scale: 1.0, y: 0, duration: 0.36, ease: "back.out(1.6)" }, 29.085);
+      tl.to("#s5-grid", { y: -3, duration: 8.80, ease: "sine.inOut" }, 29.50);
+
+      // Beats 29.645, 30.205, 30.765: Three gold ★ stars snap on at exact measured button centers!
+      tl.set("#nle-dropped-clip", { scale: 0.9, autoAlpha: 0 }, 29.085);
+      tl.to("#cursor", { x: PT.st1.x, y: PT.st1.y, duration: 0.40, ease: "power2.out" }, 29.180);
+      clickPulse(29.645);
+      tl.call(() => {
+        document.getElementById("st1").classList.add("on");
+        document.getElementById("s5-pull-badge").textContent = "★ Pulls (1)";
+      }, null, 29.645);
+
+      tl.to("#cursor", { x: PT.st2.x, y: PT.st2.y, duration: 0.42, ease: "power2.inOut" }, 29.740);
+      clickPulse(30.205);
+      tl.call(() => {
+        document.getElementById("st2").classList.add("on");
+        document.getElementById("s5-pull-badge").textContent = "★ Pulls (2)";
+      }, null, 30.205);
+
+      tl.to("#cursor", { x: PT.st3.x, y: PT.st3.y, duration: 0.42, ease: "power2.inOut" }, 30.300);
+      clickPulse(30.765);
+      tl.call(() => {
+        document.getElementById("st3").classList.add("on");
+        document.getElementById("s5-pull-badge").textContent = "★ Pulls (3)";
+      }, null, 30.765);
+
+      // 31.325s: Click "Copy to folder..." -> confirmation banner pops
+      tl.to("#cursor", { x: PT.copyBtn.x, y: PT.copyBtn.y, duration: 0.44, ease: "power2.inOut" }, 30.850);
+      clickPulse(31.325);
+      tl.fromTo("#s5-toast", { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.32, ease: "back.out(1.7)" }, 31.345);
+
+      // 33.565s -> 35.245s: Grab Row 1 "⤢ Drag" and drop dead-center onto NLE Timeline Track A2!
+      tl.to("#cursor", { x: PT.dragBtn.x, y: PT.dragBtn.y, duration: 0.72, ease: "power3.inOut" }, 32.700);
+      clickPulse(33.565);
+      tl.set("#floating-drag", { x: PT.dragBtn.x - 150, y: PT.dragBtn.y - 18, autoAlpha: 1, scale: 0.92 }, 33.565);
+      tl.to("#floating-drag", { scale: 1.04, duration: 0.18, ease: "back.out(2)" }, 33.565);
+
+      tl.to("#cursor", { x: PT.dropZone.x, y: PT.dropZone.y, duration: 1.58, ease: "power2.inOut" }, 33.640);
+      tl.to("#floating-drag", { x: PT.dropZone.x - 165, y: PT.dropZone.y - 22, rotation: 2.0, duration: 1.58, ease: "power2.inOut" }, 33.640);
+
+      // 35.245s: Drop onto Track A2!
+      clickPulse(35.245);
+      tl.to("#floating-drag", { scale: 0.7, autoAlpha: 0, duration: 0.16, ease: "power2.in" }, 35.245);
+      tl.to("#nle-drop-zone", { autoAlpha: 0, duration: 0.14 }, 35.245);
+      tl.fromTo("#nle-dropped-clip", { scale: 0.90, autoAlpha: 0 }, { autoAlpha: 1, scale: 1.0, duration: 0.34, ease: "back.out(1.9)", immediateRender: false }, 35.245);
+
+      // Timeline playhead rolls across the newly dropped SFX clip (35.30s -> 37.90s)
+      const nleState = { p: 38, f: 8 };
+      const tcEl = document.getElementById("nle-tc");
+      tl.to(nleState, {
+        p: 82,
+        f: 68,
+        duration: 2.60,
+        ease: "none",
+        onUpdate: () => {
+          document.getElementById("nle-playhead").style.left = nleState.p + "%";
+          const tot = Math.floor(nleState.f);
+          const sec = 12 + Math.floor(tot / 24);
+          const frm = String(tot % 24).padStart(2, "0");
+          tcEl.textContent = `01:04:${String(sec).padStart(2, "0")}:${frm}`;
+        }
+      }, 35.320);
+
+      tl.to("#cursor", { autoAlpha: 0, duration: 0.18 }, 37.750);
+      tl.to("#s5", { autoAlpha: 0, duration: 0.14, ease: "power2.in" }, 37.920);
+
+      // ===================================================================
+      // SCENE 6: END SLATE (38.045s) & 40.215s HARD-STOP BUTTON HIT -> 43.500s
+      // ===================================================================
+      tl.set("#s6", { autoAlpha: 1 }, 38.045);
+      tl.set(["#s6-logo", "#s6-wordmark", "#s6-tagline", "#s6-cta", "#s6-specs", "#s6-neomyth"], { y: 26, autoAlpha: 0 }, 38.020);
+
+      tl.fromTo("#s6-logo", { scale: 0.42, y: 32, autoAlpha: 0 }, { scale: 1.0, y: 0, autoAlpha: 1, duration: 0.46, ease: "back.out(1.85)" }, 38.045);
+      tl.fromTo("#s6-wordmark", { scale: 0.88, y: 24, autoAlpha: 0 }, { scale: 1.0, y: 0, autoAlpha: 1, duration: 0.40, ease: "expo.out" }, 38.140);
+      tl.to("#s6-tagline", { y: 0, autoAlpha: 1, duration: 0.34, ease: "power3.out" }, 38.585);
+      tl.fromTo("#s6-cta", { scale: 0.90, y: 20, autoAlpha: 0 }, { scale: 1.0, y: 0, autoAlpha: 1, duration: 0.36, ease: "back.out(1.8)" }, 39.125);
+      tl.to("#s6-specs", { y: 0, autoAlpha: 1, duration: 0.34, ease: "power2.out" }, 39.480);
+      tl.fromTo("#s6-neomyth", { scale: 0.88, y: 16, autoAlpha: 0 }, { scale: 1.0, y: 0, autoAlpha: 1, duration: 0.34, ease: "back.out(1.8)" }, 39.760);
+
+      // Pre-button coil lift (39.75s -> 40.21s)
+      tl.to("#s6-logo", { y: -6, duration: 0.46, ease: "sine.inOut" }, 39.750);
+
+      // 40.215s: TRACK'S HARD-STOP BAR-44 BUTTON HIT!!
+      shock("#s6-ring", 40.215);
+      tl.fromTo("#s6-logo",
+        { scale: 1.15, y: -12 },
+        { scale: 1.0, y: 0, duration: 0.65, ease: "elastic.out(1.15, 0.45)", immediateRender: false },
+        40.215
+      );
+      tl.fromTo("#s6-cta",
+        { scale: 1.055 },
+        { scale: 1.0, duration: 0.45, ease: "back.out(2)", immediateRender: false },
+        40.215
+      );
+
+      // Continuous natural reverb ring-out float right through frame 1,305 (43.500s)!
+      tl.to("#s6-logo", { y: -10, scale: 1.018, duration: 2.62, ease: "sine.inOut" }, 40.880);
+      tl.to("#s6-cta", { y: -5, duration: 2.62, ease: "sine.inOut" }, 40.880);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    });
+  </script>
+</body>
+</html>

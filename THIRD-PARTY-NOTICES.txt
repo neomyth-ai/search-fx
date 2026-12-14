@@ -1,0 +1,24 @@
+Search FX includes open-source software. Each package's own license text ships inside the app, in
+Contents/Resources/python/lib/python3.12/site-packages/<package>.dist-info/ (and LICENSE files next to
+the package code). Thank you to everyone who made these.
+
+Python 3.12 ............ Python Software Foundation License. Built by python-build-standalone (BSD-3-Clause),
+                         with its libraries: OpenSSL (Apache-2.0), SQLite (public domain), libffi (MIT),
+                         zlib (zlib), bzip2 (bzip2), xz/liblzma (0BSD), mpdecimal (BSD-2-Clause), libedit
+                         and ncurses (BSD/MIT-style).
+numpy .................. BSD-3-Clause. Its Mac wheel bundles OpenBLAS (BSD-3-Clause) and the GCC Fortran
+                         runtime (GPL-3.0 with the GCC Runtime Library Exception).
+onnxruntime ............ MIT (its ThirdPartyNotices.txt lists what it builds in).
+tokenizers ............. Apache-2.0.
+soundfile .............. BSD-3-Clause. Bundles libsndfile (LGPL-2.1-or-later) with its codecs (FLAC, Ogg,
+                         Vorbis, Opus: BSD-style; mpg123 and LAME: LGPL). libsndfile is a separate library
+                         (_soundfile_data/libsndfile_*.dylib) that can be replaced with another build.
+cffi ................... MIT.   pycparser ... BSD-3-Clause.
+pywebview .............. BSD-3-Clause.   proxy_tools ... MIT.   bottle ... MIT.
+PyObjC (core, Cocoa, Quartz, Security, UniformTypeIdentifiers, WebKit) ... MIT.
+typing_extensions ...... Python Software Foundation License.
+Fonts (Anton, Archivo, Inter, Space Mono) ... SIL Open Font License 1.1 (engine/ui/fonts/LICENSE.txt).
+
+The listening model is not part of the app. It is copied from a Search FX library drive or downloaded on
+first use from Hugging Face (Xenova/larger_clap_general, an ONNX conversion of laion/larger_clap_general);
+its terms are on its model card.
