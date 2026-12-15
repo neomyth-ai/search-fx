@@ -31,6 +31,7 @@ locations at once by giving Index a list of sources; see appdata.py.
 
 import bisect
 import csv
+import gc
 import hashlib
 import html
 import io
@@ -227,13 +228,63 @@ SILENT_PEAK = 1e-6
 _PROMPT_CACHE = {}
 
 
+def _prompt_sig(mdir):
+    h = hashlib.sha1()
+    for grp in (MUSIC_PROMPTS, SFX_PROMPTS, MUSIC_TAGS):
+        h.update("\n".join(grp).encode("utf-8"))
+    try:
+        st = os.stat(os.path.join(mdir, Clap.TEXT))
+        h.update(("%d:%d" % (st.st_size, int(st.st_mtime))).encode("utf-8"))
+    except OSError:
+        pass
+    return h.hexdigest()[:16]
+
+
 def _prompt_vectors(clap):
-    key = getattr(clap, "mdir", "")
-    if key not in _PROMPT_CACHE:
-        _PROMPT_CACHE[key] = {
-            "music": clap.embed_text(MUSIC_PROMPTS), "sfx": clap.embed_text(SFX_PROMPTS),
-            "tags": clap.embed_text([t + " music" for t in MUSIC_TAGS])}
-    return _PROMPT_CACHE[key]
+    mdir = getattr(clap, "mdir", "")
+    if mdir in _PROMPT_CACHE:
+        return _PROMPT_CACHE[mdir]
+    sig = _prompt_sig(mdir) if mdir else ""
+    cache_path = os.path.join(mdir, "prompt_vectors.npz") if mdir else ""
+    if cache_path and os.path.isfile(cache_path) and np is not None:
+        try:
+            with np.load(cache_path) as z:
+                if str(z["sig"][0]) == sig:
+                    _PROMPT_CACHE[mdir] = {
+                        "music": z["music"].astype(np.float32),
+                        "sfx": z["sfx"].astype(np.float32),
+                        "tags": z["tags"].astype(np.float32),
+                    }
+                    return _PROMPT_CACHE[mdir]
+        except Exception:
+            pass
+    had_text = getattr(clap, "_text", None) is not None
+    vecs = {
+        "music": clap.embed_text(MUSIC_PROMPTS),
+        "sfx": clap.embed_text(SFX_PROMPTS),
+        "tags": clap.embed_text([t + " music" for t in MUSIC_TAGS]),
+    }
+    _PROMPT_CACHE[mdir] = vecs
+    if cache_path and np is not None:
+        tmp = "%s.%d.tmp.npz" % (cache_path, os.getpid())
+        try:
+            np.savez(
+                tmp,
+                sig=np.array([sig]),
+                music=vecs["music"].astype(np.float16),
+                sfx=vecs["sfx"].astype(np.float16),
+                tags=vecs["tags"].astype(np.float16),
+            )
+            os.replace(tmp, cache_path)
+        except OSError:
+            try:
+                if os.path.exists(tmp):
+                    os.remove(tmp)
+            except OSError:
+                pass
+    if not had_text and hasattr(clap, "release_text"):
+        clap.release_text()
+    return _PROMPT_CACHE[mdir]
 
 
 def _mount_of(p):
@@ -1365,9 +1416,8 @@ class Clap:
     AUDIO = "onnx/audio_model.onnx"
 
     def __init__(self, mdir=None, threads=0, mel_mode=None):
-        import onnxruntime as ort
         from tokenizers import Tokenizer
-        self.ort = ort
+        self.ort = None
         self.mdir = mdir or model_dir()
         self.threads = threads
         self._text = self._audio = None
@@ -1382,6 +1432,10 @@ class Clap:
         cal = read_json(os.path.join(self.mdir, "calibration.json"), {}) or {}
         self.mel_mode = mel_mode or cal.get("mel_mode") or ("htk" if self.cfg.get("truncation") == "fusion" else "slaney")
         self._fb = {}
+        self._qcache = {}
+        self._qorder = []
+        self._last_text_at = 0.0
+        self._sess_lock = threading.RLock()
 
     @staticmethod
     def available(mdir=None):
@@ -1403,17 +1457,38 @@ class Clap:
         return Clap.available(mdir) and os.path.exists(os.path.join(mdir or model_dir(), Clap.AUDIO))
 
     def _session(self, rel):
+        if self.ort is None:
+            import onnxruntime as ort
+            self.ort = ort
         so = self.ort.SessionOptions()
-        if self.threads:
-            so.intra_op_num_threads = self.threads
+        so.intra_op_num_threads = self.threads if self.threads else min(2, os.cpu_count() or 2)
+        so.inter_op_num_threads = 1
+        so.enable_cpu_mem_arena = False
+        so.enable_mem_pattern = False
         so.graph_optimization_level = self.ort.GraphOptimizationLevel.ORT_ENABLE_ALL
         return self.ort.InferenceSession(os.path.join(self.mdir, rel), so, providers=["CPUExecutionProvider"])
 
     @property
     def text_sess(self):
-        if self._text is None:
-            self._text = self._session(self.TEXT)
-        return self._text
+        with self._sess_lock:
+            if self._text is None:
+                self._text = self._session(self.TEXT)
+            self._last_text_at = time.time()
+            return self._text
+
+    def release_text(self):
+        with self._sess_lock:
+            if self._text is not None:
+                self._text = None
+                gc.collect()
+
+    def release_idle(self, max_idle=180.0):
+        with self._sess_lock:
+            if self._text is not None and self._last_text_at and (time.time() - self._last_text_at) >= max_idle:
+                self._text = None
+                gc.collect()
+                return True
+        return False
 
     @property
     def audio_sess(self):
@@ -1433,23 +1508,41 @@ class Clap:
         return outs[0]
 
     def embed_text(self, texts, batch=32):
+        if len(texts) == 1:
+            q0 = texts[0] or ""
+            with self._sess_lock:
+                hit = self._qcache.get(q0)
+                if hit is not None:
+                    self._last_text_at = time.time()
+                    return hit
         res = []
-        sess = self.text_sess
-        inputs = {i.name for i in sess.get_inputs()}
-        for i in range(0, len(texts), batch):
-            encs = self.tok.encode_batch([t or "" for t in texts[i:i + batch]])
-            L = max(1, max(len(e.ids) for e in encs))
-            ids = np.full((len(encs), L), self.pad_id, np.int64)
-            mask = np.zeros((len(encs), L), np.int64)
-            for j, e in enumerate(encs):
-                ids[j, :len(e.ids)] = e.ids
-                mask[j, :len(e.ids)] = 1
-            feeds = {"input_ids": ids, "attention_mask": mask}
-            feeds = {k: v for k, v in feeds.items() if k in inputs}
-            outs = sess.run(None, feeds)
-            res.append(self._pick(sess, outs, "text_embeds"))
+        with self._sess_lock:
+            sess = self.text_sess
+            inputs = {i.name for i in sess.get_inputs()}
+            for i in range(0, len(texts), batch):
+                encs = self.tok.encode_batch([t or "" for t in texts[i:i + batch]])
+                L = max(1, max(len(e.ids) for e in encs))
+                ids = np.full((len(encs), L), self.pad_id, np.int64)
+                mask = np.zeros((len(encs), L), np.int64)
+                for j, e in enumerate(encs):
+                    ids[j, :len(e.ids)] = e.ids
+                    mask[j, :len(e.ids)] = 1
+                feeds = {"input_ids": ids, "attention_mask": mask}
+                feeds = {k: v for k, v in feeds.items() if k in inputs}
+                outs = sess.run(None, feeds)
+                res.append(self._pick(sess, outs, "text_embeds"))
         E = np.concatenate(res).astype(np.float32)
-        return E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-9)
+        E = E / (np.linalg.norm(E, axis=1, keepdims=True) + 1e-9)
+        if len(texts) == 1:
+            q0 = texts[0] or ""
+            with self._sess_lock:
+                if q0 not in self._qcache:
+                    self._qcache[q0] = E
+                    self._qorder.append(q0)
+                    if len(self._qorder) > 128:
+                        old = self._qorder.pop(0)
+                        self._qcache.pop(old, None)
+        return E
 
     def audio_channels(self):
         if getattr(self, "_chans", None):
@@ -1562,8 +1655,9 @@ class BM25(object):
             tf = {}
             for t in d:
                 tf[t] = tf.get(t, 0) + 1
+            hi = i << 8
             for t, c in tf.items():
-                self.post.setdefault(t, []).append((i, c))
+                self.post.setdefault(t, []).append(hi | (c if c < 255 else 255))
         self.idf = {t: max(0.05, math.log(1 + (self.N - len(p) + 0.5) / (len(p) + 0.5)))
                     for t, p in self.post.items()}
         self.vocab = sorted(self.post)
@@ -1582,12 +1676,18 @@ class BM25(object):
 
     def score(self, qterms):
         sc = {}
+        k1, b, avgdl, dl = self.k1, self.b, self.avgdl, self.dl
+        k1_p1 = k1 + 1.0
+        one_m_b = 1.0 - b
+        b_inv = b / avgdl
         for qt in qterms:
             for t in self.expand(qt):
                 idf = self.idf[t] * (1.0 if t == qt else 0.6)
-                for i, c in self.post[t]:
-                    den = c + self.k1 * (1 - self.b + self.b * self.dl[i] / self.avgdl)
-                    sc[i] = sc.get(i, 0.0) + idf * c * (self.k1 + 1) / den
+                for packed in self.post[t]:
+                    i = packed >> 8
+                    c = packed & 255
+                    den = c + k1 * (one_m_b + dl[i] * b_inv)
+                    sc[i] = sc.get(i, 0.0) + idf * c * k1_p1 / den
         return sc
 
 

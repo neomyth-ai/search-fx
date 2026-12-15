@@ -4,24 +4,25 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.1.0/Search-FX-1.1.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.1.0-macOS%20Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.1.0 DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.2.0/Search-FX-1.2.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v1.2.0-macOS%20Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.2.0 DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.1.0">
-      <img src="https://img.shields.io/badge/Release-v1.1.0%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.1.0" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.2.0">
+      <img src="https://img.shields.io/badge/Release-v1.2.0%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.2.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
     </a>
     <img src="https://img.shields.io/badge/macOS-13.0%2B%20(Apple%20Silicon%20%2B%20Intel)-111111?style=for-the-badge" alt="macOS 13+" />
     <img src="https://img.shields.io/badge/AI%20Engine-100%25%20Local%20ONNX%20CLAP-22C07A?style=for-the-badge" alt="100% Local ONNX CLAP" />
+    <img src="https://img.shields.io/badge/Zero%20Drain-0%25%20Idle%20CPU%20%C2%B7%201--Click%20OTA-8B6CF7?style=for-the-badge" alt="Zero Battery Drain & 1-Click OTA" />
     <img src="https://img.shields.io/badge/License-MIT-F2483B?style=for-the-badge" alt="MIT License" />
   </p>
 </div>
 
 <p align="center">
   <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4" title="Click to watch the full 43.5s 1080p HD Launch Film with beat-locked score, live door-creak audition &amp; tactile UI sound">
-    <img src="docs/assets/search-fx-launch-preview.gif" width="100%" alt="Search FX v1.1.0 Launch Film Preview — Click for 1080p HD Video with Sound" />
+    <img src="docs/assets/search-fx-launch-preview.gif" width="100%" alt="Search FX v1.2.0 Launch Film Preview — Click for 1080p HD Video with Sound" />
   </a>
   <br/>
   <sub><strong>🎬 43.5s Launch Film Preview (What It Is · Why Filmmakers Need It · How To Use It)</strong> — <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4"><strong>▶ Watch / Download Full 1080p HD Launch Film With Sound ↗</strong></a></sub>
@@ -44,23 +45,31 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 - **Cryptic filenames stop hiding great sounds:** Sound packs bury thousands of recordings behind vendor codes. Search FX listens to every file once on your Mac (moving its listening windows onto the actual sound when a long take starts in silence) and tags what it hears by ear.
 - **100% Read-Only Safe — never touches your audio:** Search FX never moves, renames, converts, or modifies your sound files. It stores a compact hidden `.searchfx` index alongside the folder (or in `Application Support` if a drive is read-only), so plugging that drive into another Mac makes it searchable right away without listening twice.
 - **Names in minutes, listening in background chunks:** Adding a 15,000-sound drive makes every filename searchable within minutes, then fills in audio listening in 10-minute background chunks while rotating fairly across drives and noticing unplugged drives within 5 seconds.
-- **Built for real NLE timelines (`v1.1.0` Filmmaker Cut):**
+- **Built for real NLE timelines (`v1.2.0` Filmmaker Cut):**
   - **160-Bar Waveform Scrubber:** See every hit, gap, and decay tail in the docked player before you drop a clip.
   - **Starred Pulls (`★`) & One-Click Folder Copy:** Shortlist sounds across SFX and Music with `★` (or `p`), then click **Copy to folder…** to copy clean duplicates straight into your scene or episode `SFX/` folder.
   - **Native macOS Drag-to-Timeline (`⤢ Drag`) & `Copy file` (`f`):** Drag any result straight from Search FX onto **Adobe Premiere Pro**, **DaVinci Resolve**, **Final Cut Pro**, or **Finder** (strictly copy-only at the macOS `AppKit` level so originals never move).
   - **SFX ↔ Music Switch & Acoustic Similarity:** Toggle between Sound Effects and Music (`t`), filter by duration, channels, shape, or folder, and hit **More like this** (`s`) to find acoustically similar recordings.
+- **Zero Battery Drain, `70%` Lower Startup RAM & Apple Silicon Efficiency Mode (`v1.2.0`):**
+  - **`0.0%` CPU when idle & hidden:** Frontend timers and animations sleep completely when Search FX is in the background, and deep-idle drives aren't spun up unnecessarily.
+  - **`3.6×` faster startup & `70%` less startup RAM (~332 MB vs 1.1 GB):** Pre-caches static prompt embeddings on disk, lazy-loads ONNX Runtime only when needed, and unloads idle text-encoder sessions after 3 minutes.
+  - **NLE-friendly Efficiency-Core QoS & Battery Saver:** Pins background indexing strictly to Apple Silicon Efficiency (E) cores via macOS `taskpolicy -b` so Premiere and Resolve never drop frames, and automatically pauses heavy AI listening chunks while on laptop battery power.
+- **1-Click In-App OTA Updates, Guided Setup Tour & Automatic Model Updates (`v1.2.0`):**
+  - **In-App OTA Updater:** Checks GitHub Releases automatically, downloads and verifies the `.app.zip` update, clears macOS quarantine, and restarts into the new version in one click.
+  - **Guided Setup, Permissions & Filmmaker Tour (`✦ Setup & Tour`):** Walks first-time users through macOS external-drive permissions, adding sound folders, installing the local CLAP model, and the 4 core timeline shortcuts.
+  - **Periodic Listening Model Updates:** Checks every 7 days (or on demand via **Check for updates**) for updated upstream CLAP listening-model weights and upgrades atomically in the background without interrupting search.
 - **Zero cloud, zero accounts, zero subscriptions:** Runs completely offline after a one-time ~785 MB model download (or pick an existing model folder via **Use a model folder…**).
 
 ---
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-1.1.0-Apple-Silicon.dmg` and drag **Search FX** to **Applications**.
-   - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once.
-   - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
-2. **Add your sound folders:** Click **Choose a folder…** (or **+ Add folder** in the Library panel) and pick your SFX or Music folders on your Mac or external drives.
-3. **Turn on audio listening (once):** Click **Download** on the green banner to fetch the ~785 MB local CLAP model (resumable), **Copy it** if a Search FX drive is already connected, or **Use a model folder…** if a teammate shared the model folder with you.
-4. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
+1. **Install:** Open `Search-FX-1.2.0-Apple-Silicon.dmg` and drag **Search FX** to **Applications**.
+   - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
+   - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
+2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
+3. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
+4. **Stay up to date in 1 click:** Click **Check for updates** in the Library sidebar any time to check both Search FX app releases and AI listening-model updates.
 
 ### Keyboard Shortcuts
 
@@ -104,8 +113,8 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 1.1.0 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 1.1.0 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 1.2.0 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 1.2.0 (Intel).dmg
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.

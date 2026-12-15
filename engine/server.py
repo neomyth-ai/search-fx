@@ -75,6 +75,7 @@ def code_version():
 
 CODE_VERSION = code_version()
 SRV = None
+QUIT_HOOK = None
 LOCK = threading.Lock()
 STATE = {
     "ix": None,
@@ -87,8 +88,53 @@ STATE = {
     "queue": [],              # app: locations waiting for an update, in order
     "proc": None,             # the running update, so quitting can stop it cleanly
     "src_sig": None,          # app: which locations the loaded index covers
+    "last_active": time.time(),
+    "battery_paused": False,
 }
 MODEL = A.ModelInstall() if APP_MODE else None
+OTA = A.AppUpdater() if APP_MODE else None
+MODEL_UPD = A.ModelUpdater() if APP_MODE else None
+_BATT_CACHE = {"at": 0.0, "val": False}
+
+
+def touch_active():
+    STATE["last_active"] = time.time()
+
+
+def on_battery():
+    """True when running on Mac battery power (cached for 30s so zero subprocess churn)."""
+    ov = os.environ.get("SFX_ON_BATTERY")
+    if ov in ("0", "1"):
+        return ov == "1"
+    if sys.platform != "darwin" or not os.path.exists("/usr/bin/pmset"):
+        return False
+    now = time.time()
+    if now - _BATT_CACHE["at"] < 30.0:
+        return _BATT_CACHE["val"]
+    val = False
+    try:
+        out = subprocess.run(["/usr/bin/pmset", "-g", "batt"], capture_output=True, text=True, timeout=3).stdout or ""
+        val = "Battery Power" in out
+    except Exception:
+        val = False
+    _BATT_CACHE["at"] = now
+    _BATT_CACHE["val"] = val
+    return val
+
+
+def _trigger_ota_quit():
+    """Stop background work cleanly and exit so the detached OTA swap script can replace and relaunch Search FX.app."""
+    threading.Timer(1.5, lambda: os._exit(0)).start()
+    try:
+        shutdown()
+    except Exception:
+        pass
+    if QUIT_HOOK:
+        try:
+            QUIT_HOOK()
+        except Exception:
+            pass
+    os._exit(0)
 
 
 def ix():
@@ -201,8 +247,18 @@ def tick_app():
     if ix() is None or busy:
         return
     chs = check_changes_app()
-    go = [sid for sid, ch in chs.items()
-          if STATE["auto"] and needs_sync(ch) and ch["stable"] and not ch["lock"] and safe_for_auto(ch)]
+    batt_save = on_battery() and os.environ.get("SFX_BATTERY_SAVER", "1") != "0" and CHECK_EVERY >= 10
+    go = []
+    paused_listen = False
+    for sid, ch in chs.items():
+        if not (STATE["auto"] and needs_sync(ch) and ch["stable"] and not ch["lock"] and safe_for_auto(ch)):
+            continue
+        has_file_changes = bool(ch.get("new") or ch.get("changed") or ch.get("removed"))
+        if batt_save and not has_file_changes and ch.get("unlistened"):
+            paused_listen = True
+            continue
+        go.append(sid)
+    STATE["battery_paused"] = paused_listen
     if go:
         start_sync(manual=False, loc_ids=go)
 
@@ -210,21 +266,55 @@ def tick_app():
 def watcher():
     first = True
     if APP_MODE:
+        booted_at = time.time()
         time.sleep(FIRST_CHECK_GAP)
         last_full = 0.0
+        last_src = 0.0
+        last_ota_check = 0.0
+        last_model_check = 0.0
+        auto_net = (CHECK_EVERY >= 10 and os.environ.get("SFX_NO_AUTO_CHECK") != "1")
         while not STATE.get("stopping"):
+            now = time.time()
             try:
-                if time.time() - last_full >= CHECK_EVERY:
-                    last_full = time.time()
+                index = ix()
+                if index is not None and index.clap is not None:
+                    index.clap.release_idle(180.0)
+
+                if auto_net and OTA and not OTA.running() and (now - last_ota_check >= A.OTA_CHECK_INTERVAL):
+                    if now - booted_at >= 6.0:
+                        last_ota_check = now
+                        threading.Thread(target=lambda: OTA.check(force=False), daemon=True).start()
+
+                if auto_net and MODEL_UPD and (not MODEL or not MODEL.running()) and (now - last_model_check >= 3600.0):
+                    if now - booted_at >= 12.0 and A.model_ready():
+                        last_model_check = now
+                        threading.Thread(target=lambda: MODEL_UPD.check(force=False), daemon=True).start()
+
+                idle_secs = now - STATE.get("last_active", booted_at)
+                busy = bool(STATE["sync"]["running"] or STATE["queue"]
+                            or (MODEL and MODEL.running()) or (OTA and OTA.running()))
+                deep_idle = (CHECK_EVERY >= 10 and not busy and idle_secs >= 180.0)
+
+                if not deep_idle and (now - last_full >= CHECK_EVERY):
+                    last_full = now
+                    last_src = now
                     tick_app()
-                else:
+                elif (not deep_idle) or (now - last_src >= 30.0):
+                    last_src = now
                     sources_tick()
             except Exception as e:
                 print("watch error: %s" % e, flush=True)
-            time.sleep(min(5.0, CHECK_EVERY))
+            if CHECK_EVERY < 10:
+                time.sleep(min(5.0, CHECK_EVERY))
+            else:
+                idle_now = (time.time() - STATE.get("last_active", booted_at)) >= 180.0
+                time.sleep(15.0 if (idle_now and not STATE["sync"]["running"] and not STATE["queue"]) else min(5.0, CHECK_EVERY))
         return
     while True:
         try:
+            index = ix()
+            if index is not None and index.clap is not None:
+                index.clap.release_idle(180.0)
             STATE["code_on_disk"] = code_version()
             lib = L.resolve_library()
             if lib["missing"] and os.path.isdir(lib["missing"]) and not STATE["sync"]["running"]:
@@ -261,17 +351,21 @@ LISTEN_CHUNK = int(os.environ.get("SFX_LISTEN_CHUNK", "600"))
 
 
 def _sync_cmd(*extra):
-    threads = str(max(2, (os.cpu_count() or 4) // 2))
-    return worker_cmd("build_index", ["sync", "--threads", threads] + list(extra))
+    cpu = os.cpu_count() or 4
+    n_threads = 2 if on_battery() else min(4, max(2, cpu // 2))
+    return worker_cmd("build_index", ["sync", "--threads", str(n_threads)] + list(extra))
 
 
 def _run_build(cmd, env):
-    """Run one update, following its progress lines. Keeps the Mac awake while it runs."""
+    """Run one update on Apple Silicon Efficiency cores (background QoS), keeping the Mac awake only on AC or manual sync."""
     st = STATE["sync"]
+    run_cmd = list(cmd)
+    if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
+        run_cmd = ["/usr/sbin/taskpolicy", "-b"] + run_cmd
     try:
-        p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+        p = subprocess.Popen(run_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
         STATE["proc"] = p
-        if sys.platform == "darwin" and os.path.exists("/usr/bin/caffeinate"):
+        if sys.platform == "darwin" and os.path.exists("/usr/bin/caffeinate") and (not on_battery() or st.get("manual")):
             try:
                 subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(p.pid)], stdout=subprocess.DEVNULL,
                                  stderr=subprocess.DEVNULL)
@@ -343,16 +437,22 @@ def run_queue():
         env = dict(os.environ, SFX_LIBRARY=src["root"], SFX_INDEX=idx, SFX_REPORTS=reports,
                    SFX_MODELS=os.environ.get("SFX_MODELS") or A.model_dir())
         index = ix()
-        if index is None or not index.rows_of.get(src["key"]):
-            # a new location: names and details first, so it's searchable in minutes, not after hours of listening
+        batt_auto_pause = (not st.get("manual") and on_battery()
+                           and os.environ.get("SFX_BATTERY_SAVER", "1") != "0" and CHECK_EVERY >= 10)
+        if index is None or not index.rows_of.get(src["key"]) or batt_auto_pause:
+            # a new location (or battery-saver auto scan): names and details first, so it's searchable in seconds
             _run_build(_sync_cmd("--no-listen"), env)
             try:
                 load_index()
             except Exception as e:
                 st["log"].append("Reload failed: %s" % e)
-            if STATE.get("stopping"):
+            if STATE.get("stopping") or batt_auto_pause:
+                if batt_auto_pause:
+                    STATE["battery_paused"] = True
+                    continue
                 break
         # listening in chunks: each publishes what it heard; other locations get their turn in between
+        STATE["battery_paused"] = False
         _run_build(_sync_cmd("--budget", str(LISTEN_CHUNK)), env)
         if st.get("code") == 3 and not STATE.get("stopping"):
             with LOCK:
@@ -590,7 +690,13 @@ def status_payload(index):
     s = index.stats()
     s["pulls"] = len(_starred_indices(index))
     if APP_MODE:
+        cfg = A.load_settings()
+        batt = on_battery()
         s["app"] = True
+        s["app_version"] = A.app_version()
+        s["onboarding_done"] = bool(cfg.get("onboarding_done"))
+        s["on_battery"] = batt
+        s["battery_paused"] = bool(STATE.get("battery_paused") and batt)
         s["locations"] = locations_payload(index)
         s["code_version"] = CODE_VERSION
         s["update_ready"] = False
@@ -598,7 +704,9 @@ def status_payload(index):
         s["auto"] = STATE["auto"]
         s["model"] = L.Clap.audio_available()
         s["model_install"] = dict(MODEL.state) if MODEL else None
-        s["model_from_drive"] = bool(not s["model"] and A.drive_model(A.load_settings()["locations"]))
+        s["model_from_drive"] = bool(not s["model"] and A.drive_model(cfg["locations"]))
+        s["model_update"] = MODEL_UPD.refresh_local() if MODEL_UPD else None
+        s["ota"] = OTA.snapshot() if OTA else None
         s["report"] = any(x["report"] for x in s["locations"])
         s["paths_ok"] = 1.0
         sy = dict(STATE["sync"])
@@ -724,6 +832,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/favicon.ico":
             return self._send(204, b"", "image/x-icon")
         if u.path == "/":
+            touch_active()
             with open(UI, "rb") as f:
                 return self._send(200, f.read(), "text/html; charset=utf-8")
         if u.path.startswith("/fonts/"):
@@ -733,9 +842,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with open(p, "rb") as f:
                     return self._send(200, f.read(), "font/woff2")
             return self._send(404, {"error": "not found"})
+        if u.path == "/api/ota" and APP_MODE:
+            return self._send(200, OTA.snapshot())
+        if u.path == "/api/permissions" and APP_MODE:
+            return self._send(200, A.permissions_status())
         if index is None:
             return self._send(503, {"error": "loading"})
         if u.path == "/api/status":
+            if q.get("active", [""])[0] == "1":
+                touch_active()
             return self._send(200, status_payload(index))
         if u.path == "/api/facets":
             mode = q.get("mode", [""])[0] or None
@@ -747,12 +862,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(404, {"error": "only in the Mac app"})
             return self._send(200, {"locations": locations_payload(index)})
         if u.path == "/api/search":
+            touch_active()
             qq = q.get("q", [""])[0]
             k = min(200, int(q.get("k", ["60"])[0]))
             hits = index.search(qq, k, parse_filters(q), explain=True) if qq.strip() else []
             pset = _pull_keys_set()
             return self._send(200, {"q": qq, "results": [item(index, h, pset) for h in hits]})
         if u.path == "/api/similar":
+            touch_active()
             index, i, r = self._rec(q)
             if r is None:
                 return self._send(404, {"error": "not found"})
@@ -760,20 +877,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pset = _pull_keys_set()
             return self._send(200, {"like": item(index, {"i": i}, pset), "results": [item(index, h, pset) for h in hits]})
         if u.path == "/api/pulls":
+            touch_active()
             pset = _pull_keys_set()
             idxs = _starred_indices(index)
             return self._send(200, {"results": [item(index, {"i": i}, pset) for i in idxs], "pulls": len(idxs)})
         if u.path == "/api/peaks":
+            touch_active()
             index, i, r = self._rec(q)
             if r is None or not os.path.exists(index.path(r)):
                 return self._send(404, {"error": "file not found"})
             return self._send(200, {"peaks": peaks_for(index, r)})
         if u.path == "/audio":
+            touch_active()
             index, i, r = self._rec(q)
             if r is None or not os.path.exists(index.path(r)):
                 return self._send(404, {"error": "file not found"})
             return self._file(index.path(r), L.MIME.get(r.get("ext", "wav"), "application/octet-stream"))
         if u.path == "/preview":
+            touch_active()
             index, i, r = self._rec(q)
             if r is None:
                 return self._send(404, {"error": "not found"})
@@ -799,12 +920,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local(post=True):
             return self._send(403, {"error": "local only"})
+        touch_active()
         u = urllib.parse.urlparse(self.path)
         n = int(self.headers.get("Content-Length") or 0)
         try:
             body = json.loads(self.rfile.read(n) or b"{}")
         except ValueError:
             body = {}
+        if u.path == "/api/ota" and APP_MODE:
+            act = body.get("action") or "check"
+            if act == "check":
+                res = OTA.check(force=bool(body.get("force", True)))
+                return self._send(200, {"ok": True, "ota": res})
+            if act == "install":
+                try:
+                    started = OTA.start_install(on_ready_to_quit=_trigger_ota_quit)
+                except ValueError as e:
+                    return self._send(400, {"ok": False, "error": str(e), "ota": OTA.snapshot()})
+                return self._send(200, {"ok": True, "started": started, "ota": OTA.snapshot()})
+            return self._send(400, {"error": "unknown ota action"})
+        if u.path == "/api/permissions" and APP_MODE:
+            act = body.get("action") or "status"
+            if act == "onboarding_done":
+                done = A.set_onboarding_done(bool(body.get("done", True)))
+                return self._send(200, {"ok": True, "onboarding_done": done, "permissions": A.permissions_status()})
+            if act == "open_privacy":
+                if sys.platform == "darwin":
+                    subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"])
+                return self._send(200, {"ok": True})
+            if act == "grant_drive":
+                if sys.platform != "darwin":
+                    return self._send(200, {"ok": False, "can_choose": False})
+                p, err = choose_folder("/Volumes", "Select an external drive or sound folder so macOS grants Search FX read access")
+                if err:
+                    return self._send(200, {"ok": False, "error": err, "permissions": A.permissions_status()})
+                return self._send(200, {"ok": True, "chosen": p, "cancelled": not p, "permissions": A.permissions_status()})
+            return self._send(200, {"ok": True, "permissions": A.permissions_status()})
         index = ix()
         if index is None:
             return self._send(503, {"error": "loading"})
@@ -949,6 +1100,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/locations" and APP_MODE:
             return self.locations_action(body)
         if u.path == "/api/model" and APP_MODE:
+            act = body.get("action")
+            if act == "check_update":
+                res = MODEL_UPD.check(force=bool(body.get("force", True)))
+                return self._send(200, {"ok": True, "model_update": res})
+            if act == "update":
+                try:
+                    started = MODEL.start(A.load_settings()["locations"], on_done=model_updated,
+                                          update=True, remote_meta=MODEL_UPD.remote_meta)
+                except ValueError as e:
+                    return self._send(400, {"ok": False, "error": str(e)})
+                return self._send(200, {"ok": True, "started": started, "state": MODEL.state})
             folder = body.get("folder")
             if body.get("choose"):
                 if sys.platform != "darwin":
@@ -1086,6 +1248,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if sys.platform == "darwin" and os.path.isdir(loc["path"]):
                 subprocess.Popen(["open", loc["path"]])
             return self._send(200, {"ok": True, "path": loc["path"]})
+        if what == "release" and APP_MODE:
+            url = (OTA.snapshot().get("release_url") if OTA else None) or ("https://github.com/%s/releases" % A.GITHUB_REPO)
+            webbrowser.open(url)
+            return self._send(200, {"ok": True, "url": url})
         return self._send(400, {"error": "unknown"})
 
 
@@ -1109,9 +1275,19 @@ def locations_changed(sync_ids):
 
 def model_installed():
     """The listening model just arrived: reload with it, then listen to everything."""
+    if MODEL_UPD:
+        MODEL_UPD.mark_updated()
     load_index()
     STATE["changes"] = {}
     start_sync(manual=True)
+
+
+def model_updated():
+    """Updated listening-model weights were swapped in atomically: refresh text/prompt sessions and calibration."""
+    if MODEL_UPD:
+        MODEL_UPD.mark_updated()
+    load_index()
+    STATE["changes"] = {}
 
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):

@@ -55,10 +55,24 @@ def version():
     return "dev"
 
 
+def app_bundle_path():
+    """Find the enclosing Search FX.app bundle when running packaged."""
+    for start in (os.path.abspath(__file__), os.path.abspath(sys.executable)):
+        cur = os.path.realpath(start)
+        while cur and cur != os.path.dirname(cur):
+            if cur.endswith(".app") and os.path.isdir(os.path.join(cur, "Contents")):
+                return cur
+            cur = os.path.dirname(cur)
+    return None
+
+
 def prepare_env():
     """App mode for the engine, and the listening model built into the app when there is one."""
     os.environ["SFX_APP"] = "1"
     os.environ.setdefault("SFX_VERSION", version())
+    b = app_bundle_path()
+    if b:
+        os.environ.setdefault("SFX_BUNDLE_APP", b)
     if engine_dir() not in sys.path:
         sys.path.insert(0, engine_dir())
     built_in = os.path.join(bundle_root(), "models", "clap")
@@ -195,6 +209,13 @@ class Bridge(object):
     def app_version(self):
         return version()
 
+    def open_external(self, url):
+        u = str(url or "").strip()
+        if u.startswith("https://") or u.startswith("http://127.0.0.1:"):
+            webbrowser.open(u)
+            return True
+        return False
+
 
 # ------------------------------------------------------------------ self test (used by the build)
 def _tone_wav(path, freq, secs=2.0, sr=44100):
@@ -311,6 +332,14 @@ def main():
     win = webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1080, 680), js_api=bridge,
                                 background_color="#F2ECE1", text_select=True)
     bridge.window = win
+
+    def _quit_for_ota():
+        try:
+            win.destroy()
+        except Exception:
+            pass
+
+    server.QUIT_HOOK = _quit_for_ota
     try:
         webview.start(private_mode=False, storage_path=os.path.join(A.data_dir(), "webview"))
     finally:

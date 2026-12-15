@@ -54,6 +54,10 @@
   .home svg{width:20px;height:20px}
   .home:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--blue)}
   .home:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--blue)}
+  .home.tourbtn{box-shadow:4px 4px 0 var(--green);padding:0 14px;font-size:13px;white-space:nowrap}
+  .home.tourbtn:hover{box-shadow:5px 5px 0 var(--green)}
+  .home.tourbtn:active{box-shadow:0 0 0 var(--green)}
+  body.bg-idle *,body.bg-idle *::before,body.bg-idle *::after{animation-play-state:paused!important;transition:none!important}
   .searchbox{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border:3px solid #fff;border-radius:14px;box-shadow:4px 4px 0 var(--yellow);padding:0 16px;cursor:text;transition:box-shadow .08s}
   .searchbox:focus-within{box-shadow:6px 6px 0 var(--yellow)}
   .searchbox svg{width:22px;height:22px;flex:0 0 22px}
@@ -151,7 +155,11 @@
   .pullsbox .btn.on{background:var(--yellow)}
   .dragh{cursor:grab;user-select:none;-webkit-user-select:none}
   .dragh:active{cursor:grabbing}
-  #modelAct{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #modelAct,.bacts{display:inline-flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .appmeta{margin-top:12px;border-top:2px dashed #cfc8b9;padding-top:10px;display:flex;flex-direction:column;gap:6px}
+  .am-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .am-ver{font:700 11.5px/1.2 var(--mono);color:var(--ink)}
+  .am-sub{font:600 11px/1.35 var(--body);color:var(--mute)}
   .t{font:700 11px/1 var(--mono);border:2px solid var(--ink);border-radius:7px;padding:4px 6px;background:#fff;white-space:nowrap}
   .t.d{background:var(--ink);color:#fff}
   .t.k-one-shot{background:var(--red-2)}.t.k-steady{background:var(--blue-2)}.t.k-evolving{background:var(--green-2)}.t.k-short{background:var(--yellow-2)}
@@ -242,8 +250,32 @@
   .wsteps span:nth-child(1){background:var(--yellow-2)}.wsteps span:nth-child(2){background:var(--blue-2)}.wsteps span:nth-child(3){background:var(--green-2)}
 
   /* ---- dialogs (WebKit windows have no prompt/confirm worth using) */
-  .modal{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:30;padding:20px}
+  .modal{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:20px}
+  .modal.tourm{z-index:30}
   .dlg{width:min(560px,100%);background:var(--paper);border:3px solid var(--ink);border-radius:18px;box-shadow:8px 8px 0 var(--ink);padding:22px 24px 20px}
+  .tourdlg{width:min(820px,100%);max-height:min(88vh,760px);display:flex;flex-direction:column;background:var(--paper);border:3px solid var(--ink);border-radius:22px;box-shadow:9px 9px 0 var(--ink);padding:24px 28px 20px;overflow:hidden}
+  .tour-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+  .tour-top h2{font:400 32px/0.95 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+  .tour-top h2 span{background:var(--yellow);padding:0 7px;border:2.5px solid var(--ink);border-radius:8px;box-shadow:3px 3px 0 var(--red);display:inline-block}
+  .tour-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:16px}
+  .tour-tab{font:800 12px/1.2 var(--body);text-align:left;background:#fff;border:2px solid var(--ink);border-radius:11px;padding:9px 11px;cursor:pointer;box-shadow:2px 2px 0 var(--ink);transition:transform .08s,background .1s}
+  .tour-tab .tn{display:block;font:700 10px/1 var(--mono);color:var(--mute);margin-bottom:3px;text-transform:uppercase}
+  .tour-tab.on{background:var(--yellow);transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+  .tour-tab.done:not(.on){background:var(--green-2)}
+  .tour-body{flex:1;min-height:0;overflow:auto;padding-right:4px}
+  .tour-lead{font:600 14.5px/1.5 var(--body);color:#2d2a25;margin:0 0 14px}
+  .pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .pcard{background:#fff;border:2px solid var(--ink);border-radius:14px;box-shadow:3px 3px 0 var(--ink);padding:13px 15px;display:flex;flex-direction:column;gap:7px}
+  .pcard .ptop{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .pcard b{font:800 14px/1.25 var(--body)}
+  .pcard p{font:600 12.5px/1.45 var(--body);color:var(--mute);margin:0}
+  .pbadge{font:700 10.5px/1 var(--mono);border:2px solid var(--ink);border-radius:999px;padding:3px 8px;background:var(--green-2);white-space:nowrap}
+  .pbadge.warn{background:var(--yellow-2)}
+  .pcard .pacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:4px}
+  .tour-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:2px dashed #cfc8b9;padding-top:14px;margin-top:16px}
+  .tour-foot .right{display:flex;gap:10px;align-items:center}
+  .wbtns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  @media (max-width:720px){.tour-tabs,.pgrid{grid-template-columns:1fr 1fr}}
   .dlg h3{font:900 italic 24px/1.1 var(--head);margin:0 0 8px}
   .dlg p{font:600 14px/1.5 var(--body);color:#3a362f;margin:0 0 14px;word-break:break-word}
   .dlg .mono{font:12px/1.5 var(--mono);color:var(--mute);word-break:break-all}
@@ -297,6 +329,7 @@
     </a>
     <div class="toolbar">
       <button class="home" id="home" title="Home: clear the search and filters (h)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2L12 3.5l9 7.7" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v10h5v-6h3v6h5V10" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/></svg>Home</button>
+      <button class="home tourbtn" id="tourBtn" title="Guided setup, macOS permissions & quick filmmaker tour" hidden>✦ Setup &amp; Tour</button>
       <div class="modes" id="modes" role="tablist" aria-label="Search sound effects or music">
         <button class="mode on" data-kind="sfx" role="tab" aria-selected="true" title="Sound effects (t)"><span class="ml">SFX</span><span class="mc" id="cSfx">…</span></button>
         <button class="mode" data-kind="music" role="tab" aria-selected="false" title="Music (t)"><span class="ml">Music</span><span class="mc" id="cMusic">…</span></button>
@@ -334,6 +367,13 @@
         <div class="lochead"><span class="flabel">Locations</span><button class="btn sm y" id="addLoc" title="Add a folder of sounds: on this Mac, an external drive or a network share">+ Add folder</button></div>
         <div class="loclist" id="locList"></div>
       </div>
+      <div class="appmeta" id="appMeta" hidden>
+        <div class="am-row">
+          <span class="am-ver" id="appVerLbl">Search FX</span>
+          <button class="btn sm" id="checkUpdBtn" title="Check for Search FX app updates and listening model updates">Check for updates</button>
+        </div>
+        <div class="am-sub" id="appEcoLbl">0% idle CPU · Apple Silicon E-core background indexing</div>
+      </div>
     </section>
     <section class="panel">
       <div class="ph">Filters</div>
@@ -353,6 +393,7 @@
   </aside>
 
   <main class="main">
+    <div class="banner upd" id="otaBanner" hidden><span class="msg" id="otaMsg"></span><span class="bacts" id="otaAct"></span><div class="progress" id="otaBar" hidden><div id="otaFill"></div></div></div>
     <div class="banner model" id="modelBanner" hidden><span class="msg" id="modelMsg"></span><span id="modelAct"></span><div class="progress" id="modelBar" hidden><div id="modelFill"></div></div></div>
     <div class="banner upd" id="upd" hidden><span class="msg">A newer version of Search FX is on the drive.</span><button class="btn sm k" id="restartBtn">Restart now</button></div>
     <div class="banner warn" id="note" hidden></div>
@@ -364,7 +405,10 @@
         <h1>Welcome to <span>Search FX</span></h1>
         <p>Find any sound in your library by describing it, the way you'd say it on set. Start by showing Search FX where your sounds are: a folder on this Mac, an external drive, or both.</p>
         <div class="wsteps"><span>1 · Pick your folders</span><span>2 · Search FX reads them</span><span>3 · Search by name or by sound</span></div>
-        <button class="btn y big" id="welcomeAdd">Choose a folder…</button>
+        <div class="wbtns">
+          <button class="btn y big" id="welcomeAdd">Choose a folder…</button>
+          <button class="btn w big" id="welcomeTour">✦ Guided Setup &amp; Permissions…</button>
+        </div>
         <p class="fine">You can add more folders, on any drive, at any time. Everything stays on this Mac: Search FX never moves or changes your sounds. It keeps a small index beside them, so another Mac with Search FX can search the same drive without starting over.</p>
       </div>
     </section>
@@ -404,6 +448,23 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="modal tourm" id="tourModal" hidden>
+  <div class="tourdlg" role="dialog" aria-modal="true" aria-label="Search FX Setup and Tour">
+    <div class="tour-top">
+      <h2>Search <span>FX</span> · Setup &amp; Tour</h2>
+      <button class="btn sm" id="tourClose" title="Close setup & tour">Close ✕</button>
+    </div>
+    <div class="tour-tabs" id="tourTabs"></div>
+    <div class="tour-body" id="tourBody"></div>
+    <div class="tour-foot">
+      <button class="btn" id="tourBack">← Back</button>
+      <div class="right">
+        <button class="btn" id="tourSkip">Close</button>
+        <button class="btn y" id="tourNext">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="modal" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 
 <script>
@@ -411,7 +472,7 @@ const $ = s => document.querySelector(s);
 // the engine only takes changes from its own page: every POST carries the app's header
 { const _fetch = window.fetch.bind(window);
   window.fetch = (u, o) => { o = o || {}; if (String(o.method || 'GET').toUpperCase() === 'POST') o.headers = Object.assign({'X-SFX': '1'}, o.headers || {}); return _fetch(u, o); }; }
-const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: []};
+const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: [], lastStatus: null, perms: null, tourStep: 0, tourAutoShown: false, dismissedOta: '', dismissedModelRev: ''};
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 const audio = new Audio(); audio.preload = 'auto';
 const ICON = {
@@ -486,12 +547,15 @@ function loadPlayer(){ try { const p = JSON.parse(localStorage.getItem('searchfx
 function savePlayer(){ try { localStorage.setItem('searchfx.player', JSON.stringify({vol: audio.volume, muted: audio.muted, loop: audio.loop, auto: $('#auto').checked})); } catch (e) {} }
 
 let pollT;
-async function status(){
+async function status(markActive){
   clearTimeout(pollT);
-  let next = 10000;
+  if (document.hidden && !markActive) return;
+  let next = 30000;
   try {
-    const r = await fetch('/api/status'); if (r.status === 503) { pollT = setTimeout(status, 700); return; }
+    const r = await fetch(markActive ? '/api/status?active=1' : '/api/status');
+    if (r.status === 503) { if (!document.hidden) pollT = setTimeout(() => status(false), 700); return; }
     const s = await r.json();
+    S.lastStatus = s;
     if (S.code && s.code_version !== S.code) { location.reload(); return; }
     S.code = s.code_version;
     const upd = s.updated_at ? new Date(s.updated_at * 1000) : null;
@@ -506,8 +570,20 @@ async function status(){
     $('#upd').hidden = !s.update_ready || s.sync.running;
     paintPullsCount(s.pulls || 0);
     S.app = !!s.app;
-    if (S.app) { renderApp(s); renderSync(s); next = 4000; if (s.sync.running || (s.sync.queue && s.sync.queue.length) || !S.locs.length || (s.model_install && /copying|downloading|starting/.test(s.model_install.state))) next = 1500;
-      if (S.ver && s.version !== S.ver) refreshAfterUpdate(); S.ver = s.version; pollT = setTimeout(status, next); return; }
+    if (S.app) {
+      renderApp(s);
+      renderSync(s);
+      if (!$('#tourModal').hidden) paintTour();
+      const mi = s.model_install || {}, ota = s.ota || {};
+      const modelBusy = /copying|downloading|starting|updating/.test(mi.state || '');
+      const otaBusy = /checking|downloading|installing|restarting/.test(ota.state || '');
+      const syncBusy = !!(s.sync.running || (s.sync.queue && s.sync.queue.length));
+      next = (syncBusy || modelBusy || otaBusy) ? 1200 : (!S.locs.length ? 8000 : 30000);
+      if (S.ver && s.version !== S.ver) refreshAfterUpdate();
+      S.ver = s.version;
+      if (!document.hidden || syncBusy || modelBusy || otaBusy) pollT = setTimeout(() => status(false), next);
+      return;
+    }
     const lb = s.library || {};
     S.lib = s.library_root;
     $('#lib').textContent = s.library_root;
@@ -525,9 +601,15 @@ async function status(){
     if (s.sync.running) next = 2000;
     if (S.ver && s.version !== S.ver) refreshAfterUpdate();
     S.ver = s.version;
-  } catch (e) { next = 3000; }
-  pollT = setTimeout(status, next);
+  } catch (e) { next = 6000; }
+  if (!document.hidden) pollT = setTimeout(() => status(false), next);
 }
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('bg-idle', document.hidden);
+  if (document.hidden) clearTimeout(pollT);
+  else status(true);
+});
+window.addEventListener('focus', () => { if (!document.hidden) status(true); });
 function plural(n, w){ return n.toLocaleString() + ' ' + w + (n === 1 ? '' : 's'); }
 // ---- Mac app: locations, first run, the listening model
 function locLine(l){
@@ -541,12 +623,65 @@ function locLine(l){
   if (l.files && l.with_audio < l.files) return S.model ? `Listened to ${l.with_audio.toLocaleString()} of ${l.files.toLocaleString()}` : 'Searchable by name (listening not set up yet)';
   return l.files ? 'Up to date' : 'Not read yet';
 }
+function renderOta(s){
+  const ob = $('#otaBanner'), ota = s.ota || {};
+  if (!s.app) { ob.hidden = true; return; }
+  const st = ota.state || 'idle';
+  const busy = /downloading|installing|restarting/.test(st);
+  const showAvail = ota.available && S.dismissedOta !== ota.latest;
+  if (!busy && st !== 'error' && st !== 'ready_dry_run' && !showAvail) { ob.hidden = true; return; }
+  ob.hidden = false;
+  const mb_ = x => (x / 1e6).toFixed(1);
+  let msg = '', act = '', pct = null;
+  if (st === 'downloading') {
+    msg = `Downloading Search FX v${ota.latest || ''} · ${mb_(ota.done || 0)} of ${mb_(ota.total || 0)} MB…`;
+    pct = ota.total ? ota.done / ota.total : 0.05;
+  } else if (st === 'installing') {
+    msg = `Unpacking and verifying Search FX v${ota.latest || ''}…`;
+    pct = 1;
+  } else if (st === 'restarting') {
+    msg = `Restarting into Search FX v${ota.latest || ''}…`;
+    pct = 1;
+  } else if (st === 'ready_dry_run') {
+    msg = `Search FX v${ota.latest || ''} unpacked and verified.`;
+  } else if (st === 'error') {
+    msg = `App update didn't finish: ${ota.error || 'unknown error'}`;
+    act = `${ota.can_self_update ? '<button class="btn sm k" id="otaInstallBtn">Try again</button>' : ''}<button class="btn sm" id="otaNotesBtn">Open GitHub Release</button><button class="btn sm" id="otaLaterBtn">Dismiss</button>`;
+  } else {
+    const firstLine = String(ota.notes || '').split('\n').map(x => x.replace(/^[#*\-\s]+/, '').trim()).find(Boolean);
+    msg = `Search FX v${ota.latest} is available${firstLine ? ' — ' + firstLine.slice(0, 110) : '.'}`;
+    act = `${ota.can_self_update ? '<button class="btn sm k" id="otaInstallBtn">Update &amp; Restart</button>' : '<button class="btn sm k" id="otaNotesBtn">Download Release</button>'}${ota.can_self_update ? '<button class="btn sm" id="otaNotesBtn">Release notes</button>' : ''}<button class="btn sm" id="otaLaterBtn">Later</button>`;
+  }
+  $('#otaMsg').textContent = msg;
+  $('#otaAct').innerHTML = act;
+  $('#otaBar').hidden = pct === null;
+  $('#otaFill').style.width = (pct === null ? 0 : Math.min(100, Math.round(100 * pct))) + '%';
+  const ib = $('#otaInstallBtn');
+  if (ib) ib.onclick = async () => {
+    ib.disabled = true;
+    const d = await (await fetch('/api/ota', {method: 'POST', body: JSON.stringify({action: 'install'})})).json();
+    if (!d.ok) infoBox("Couldn't start update", d.error || 'Open the GitHub Release page to update manually.');
+    setTimeout(() => status(true), 300);
+  };
+  const nb = $('#otaNotesBtn');
+  if (nb) nb.onclick = () => fetch('/api/open', {method: 'POST', body: JSON.stringify({what: 'release'})});
+  const lb = $('#otaLaterBtn');
+  if (lb) lb.onclick = () => { S.dismissedOta = ota.latest || 'dismissed'; ob.hidden = true; };
+}
+
 function renderApp(s){
   S.locs = s.locations || []; S.model = !!s.model;
-  $('#driveLib').hidden = true; $('#locs').hidden = false;
+  $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = false; $('#appMeta').hidden = false;
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '1.2.0');
+  $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
+  renderOta(s);
   const none = !S.locs.length;
   $('#welcome').hidden = !none;
   if (none) { $('#empty').hidden = true; $('#list').innerHTML = ''; $('#bar').innerHTML = ''; }
+  if (none && !s.onboarding_done && !S.tourAutoShown) {
+    S.tourAutoShown = true;
+    openTour(0);
+  }
   $('#locList').innerHTML = S.locs.map(l => {
     const cls = !l.enabled ? 'off' : !l.online ? 'offline' : (l.syncing || l.queued) ? 'busy' : '';
     return `<div class="loc ${cls}" data-id="${esc(l.id)}"><span class="dot"></span><div class="ln"><div class="lt"><b title="${esc(l.name)}">${esc(l.name)}</b><span class="lc">${l.loaded ? l.files.toLocaleString() : '—'}</span></div><div class="lp">${esc(l.path)}</div><div class="ls">${esc(locLine(l))}</div></div><button class="lmenu" title="Options for ${esc(l.name)}" aria-label="Options">⋯</button></div>`;
@@ -560,21 +695,28 @@ function renderApp(s){
     $('#locOpts').dataset.names = want;
     $('#locOpts').innerHTML = [['', 'All'], ...names.map(n => [n, n])].map(([v, l]) => `<button data-v="${esc(v)}" class="${S.f.loc === v ? 'on' : ''}">${esc(l)}</button>`).join('');
   }
-  // the listening model
-  const mb = $('#modelBanner'), mi = s.model_install || {};
-  const installing = /copying|downloading|starting/.test(mi.state || '');
-  if (s.model || none) mb.hidden = true;
+  // the listening model (initial install OR periodic model accuracy update)
+  const mb = $('#modelBanner'), mi = s.model_install || {}, mu = s.model_update || {};
+  const installing = /copying|downloading|starting|updating/.test(mi.state || '');
+  const modelUpdAvail = !!(s.model && mu.available && S.dismissedModelRev !== (mu.latest_rev || 'upd'));
+  if ((s.model && !installing && !modelUpdAvail && !(mi.update && mi.state === 'error')) || (none && !installing)) mb.hidden = true;
   else {
     mb.hidden = false;
     let msg, act = '', pct = null;
     if (installing) {
       const mb_ = x => (x / 1e6).toFixed(0);
       msg = mi.state === 'copying' ? `Copying the listening model from your drive · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB`
+          : mi.state === 'updating' ? `Updating the AI listening model · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB. Search keeps working meanwhile.`
           : mi.state === 'downloading' ? `Downloading the listening model · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB. Search keeps working meanwhile.` : 'Getting the listening model ready…';
       pct = mi.total ? mi.done / mi.total : null;
     } else if (mi.state === 'error') {
-      msg = `The listening model didn't finish: ${mi.error}`;
-      act = '<button class="btn sm k" id="modelGo">Try again</button><button class="btn sm" id="modelPick">Use a model folder…</button>';
+      msg = `The listening model ${mi.update ? 'update ' : ''}didn't finish: ${mi.error}`;
+      act = mi.update
+          ? '<button class="btn sm k" id="modelUpdGo">Try update again</button><button class="btn sm" id="modelUpdLater">Dismiss</button>'
+          : '<button class="btn sm k" id="modelGo">Try again</button><button class="btn sm" id="modelPick">Use a model folder…</button>';
+    } else if (modelUpdAvail) {
+      msg = 'An updated AI listening model is available for sharper sound and music matching.';
+      act = '<button class="btn sm k" id="modelUpdGo">Update model</button><button class="btn sm" id="modelUpdLater">Later</button>';
     } else {
       msg = s.model_from_drive
           ? 'Search by how things sound: a Search FX drive here already has the listening model. Copy it to this Mac (no download).'
@@ -583,8 +725,10 @@ function renderApp(s){
     }
     $('#modelMsg').textContent = msg; $('#modelAct').innerHTML = act;
     $('#modelBar').hidden = pct === null; $('#modelFill').style.width = (pct === null ? 0 : Math.round(100 * pct)) + '%';
-    const g = $('#modelGo'); if (g) g.onclick = async () => { g.disabled = true; await fetch('/api/model', {method: 'POST', body: '{}'}); setTimeout(status, 400); };
+    const g = $('#modelGo'); if (g) g.onclick = async () => { g.disabled = true; await fetch('/api/model', {method: 'POST', body: '{}'}); setTimeout(() => status(true), 400); };
     const pk = $('#modelPick'); if (pk) pk.onclick = pickModelFolder;
+    const ug = $('#modelUpdGo'); if (ug) ug.onclick = async () => { ug.disabled = true; await fetch('/api/model', {method: 'POST', body: JSON.stringify({action: 'update'})}); setTimeout(() => status(true), 400); };
+    const ul = $('#modelUpdLater'); if (ul) ul.onclick = () => { S.dismissedModelRev = mu.latest_rev || 'upd'; mb.hidden = true; };
   }
   const n = $('#note'), off = S.locs.filter(l => l.enabled && !l.online);
   if (off.length) { n.hidden = false; n.textContent = `${off.map(l => l.name).join(', ')} ${off.length === 1 ? "isn't" : "aren't"} connected right now. ${off.length === 1 ? 'Its' : 'Their'} sounds come back when ${off.length === 1 ? "it's" : "they're"} connected. Moved it? Use ⋯ › Locate.`; }
@@ -761,6 +905,9 @@ function renderSync(s){
       text = 'Found ' + parts.join(', ') + '.' + (s.auto ? ' Adding them once the folder stops changing.' : '');
       action = '<button class="btn sm k" id="syncNow">' + (s.auto ? 'Add now' : 'Add them') + '</button>';
     }
+  } else if (s.battery_paused) {
+    text = 'On battery power — background listening is paused so Search FX never drains your battery.';
+    action = '<button class="btn sm k" id="syncNow">Listen now</button>';
   }
   $('#sync').hidden = !text;
   $('#syncMsg').innerHTML = esc(text) + (action ? ' ' + action : '');
@@ -1101,6 +1248,189 @@ $('#restartBtn').onclick = async () => {
   const poll = async () => { try { const r = await fetch('/api/status'); if (r.ok) { location.reload(); return; } } catch (e) {} if (Date.now() - t0 < 30000) setTimeout(poll, 700); };
   setTimeout(poll, 1200);
 };
+async function checkAllUpdates(){
+  const b = $('#checkUpdBtn');
+  if (b) { b.disabled = true; b.textContent = 'Checking…'; }
+  try {
+    S.dismissedOta = '';
+    S.dismissedModelRev = '';
+    const jobs = [fetch('/api/ota', {method: 'POST', body: JSON.stringify({action: 'check', force: true})}).then(r => r.json())];
+    if (S.model) jobs.push(fetch('/api/model', {method: 'POST', body: JSON.stringify({action: 'check_update', force: true})}).then(r => r.json()));
+    const [otaRes, modRes] = await Promise.all(jobs);
+    await status(true);
+    const ota = (otaRes && otaRes.ota) || {};
+    const mu = (modRes && modRes.model_update) || {};
+    if (ota.available) toast(`Search FX v${ota.latest} is ready to install!`, 3500);
+    else if (mu.available) toast('A newer AI listening model is available!', 3500);
+    else if (ota.state === 'error') toast('Could not reach GitHub updates right now', 3000);
+    else toast(S.model ? 'Search FX and listening model are up to date' : 'Search FX is on the latest version', 2800);
+  } catch (e) {
+    toast('Update check failed — check your internet connection', 3000);
+  }
+  if (b) { b.disabled = false; b.textContent = 'Check for updates'; }
+}
+
+const TOUR_STEPS = [
+  ['Step 1', 'Permissions & Mac Care'],
+  ['Step 2', 'Sound Folders'],
+  ['Step 3', 'Listening Model'],
+  ['Step 4', 'Filmmaker Tour'],
+];
+async function refreshPerms(){
+  try { S.perms = await (await fetch('/api/permissions')).json(); } catch (e) {}
+  if (!$('#tourModal').hidden) paintTour();
+}
+function openTour(step){
+  S.tourStep = typeof step === 'number' ? step : 0;
+  $('#tourModal').hidden = false;
+  paintTour();
+  refreshPerms();
+}
+async function closeTour(markDone){
+  $('#tourModal').hidden = true;
+  if (markDone) {
+    try { await fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'onboarding_done', done: true})}); } catch (e) {}
+    status(true);
+  }
+  $('#q').focus();
+}
+function paintTour(){
+  const s = S.lastStatus || {}, p = S.perms || {}, step = S.tourStep;
+  const locs = s.locations || [];
+  const mi = s.model_install || {}, mu = s.model_update || {};
+  const stepDone = [
+    p.volumes_ok !== false && p.storage_ok !== false,
+    locs.length > 0,
+    !!s.model,
+    !!s.onboarding_done,
+  ];
+  $('#tourTabs').innerHTML = TOUR_STEPS.map(([k, t], idx) =>
+    `<button class="tour-tab${idx === step ? ' on' : ''}${stepDone[idx] ? ' done' : ''}" data-step="${idx}"><span class="tn">${esc(k)}${stepDone[idx] ? ' · ✓' : ''}</span>${esc(t)}</button>`
+  ).join('');
+  $('#tourTabs').querySelectorAll('.tour-tab').forEach(b => b.onclick = () => { S.tourStep = +b.dataset.step; paintTour(); });
+  $('#tourBack').hidden = step === 0;
+  $('#tourNext').textContent = step === 3 ? 'Finish & Start Searching' : 'Next →';
+
+  const body = $('#tourBody');
+  if (step === 0) {
+    const extCount = p.external_drives || 0;
+    const volsBadge = p.volumes_ok === false ? '<span class="pbadge warn">Needs permission</span>' : `<span class="pbadge">✓ Ready${extCount ? ` · ${extCount} drive${extCount === 1 ? '' : 's'}` : ''}</span>`;
+    const diskBadge = p.storage_ok === false ? `<span class="pbadge warn">${p.free_gb || 0} GB free</span>` : `<span class="pbadge">✓ ${p.free_gb ? p.free_gb + ' GB free' : 'Ready'}</span>`;
+    body.innerHTML = `
+      <p class="tour-lead">Give Search FX clean read access to your sound drives once, so everything runs smoothly alongside Premiere Pro, DaVinci Resolve, and Final Cut.</p>
+      <div class="pgrid">
+        <div class="pcard">
+          <div class="ptop"><b>External Drives &amp; Folders</b>${volsBadge}</div>
+          <p>macOS asks permission the first time an app reads an external drive, Desktop, or Documents folder. Click below to grant read access to any sound drive.</p>
+          <div class="pacts">
+            <button class="btn sm y" id="tGrantDrive">Grant Drive Access…</button>
+            <button class="btn sm" id="tOpenPriv">macOS Privacy Settings…</button>
+          </div>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>Strictly Read-Only on Sounds</b><span class="pbadge">✓ Protected</span></div>
+          <p>Search FX never moves, renames, or modifies your audio files. It stores a compact portable <code>.searchfx</code> index so any Mac can search your drive right away.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>Zero Battery Drain &amp; Lean RAM</b><span class="pbadge">✓ ${p.efficiency_qos !== false ? 'E-Core QoS' : 'Active'}</span></div>
+          <p>Uses 0% CPU when idle, pins background indexing to Apple Silicon Efficiency cores, auto-pauses heavy listening on battery, and unloads idle AI memory after 3 minutes.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>Local AI Storage &amp; OTA Updates</b>${diskBadge}</div>
+          <p>Everything runs 100% locally on this Mac — no cloud uploads, no accounts. App updates and listening-model improvements install in 1 click inside Search FX.</p>
+        </div>
+      </div>`;
+    const gd = $('#tGrantDrive');
+    if (gd) gd.onclick = async () => {
+      const api = window.pywebview && window.pywebview.api;
+      if (api && api.choose_folders) {
+        const ps = await api.choose_folders(false);
+        if (ps && ps.length) toast('Drive access granted by macOS', 2500);
+      } else {
+        await fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'grant_drive'})});
+      }
+      refreshPerms();
+    };
+    const op = $('#tOpenPriv');
+    if (op) op.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy'})});
+  } else if (step === 1) {
+    body.innerHTML = `
+      <p class="tour-lead">Point Search FX at every folder where you keep sound effects or music — on this Mac, an external SSD, or a shared studio drive.</p>
+      <div style="margin-bottom:14px"><button class="btn y" id="tAddFolder">+ Add Sound Folders…</button></div>
+      ${locs.length ? `<div class="loclist">${locs.map(l => `<div class="loc"><span class="dot"></span><div class="ln"><div class="lt"><b>${esc(l.name)}</b><span class="lc">${l.loaded ? plural(l.files, 'sound') : 'Reading…'}</span></div><div class="lp">${esc(l.path)}</div><div class="ls">${esc(locLine(l))}</div></div></div>`).join('')}</div>`
+      : '<div class="pcard"><b>No sound folders added yet</b><p>Click <b>+ Add Sound Folders…</b> above to pick your first library folder. You can add or pause folders any time from the Library sidebar.</p></div>'}`;
+    const af = $('#tAddFolder');
+    if (af) af.onclick = async () => { await addLocations(); refreshPerms(); };
+  } else if (step === 2) {
+    const busy = /copying|downloading|starting|updating/.test(mi.state || '');
+    const mb_ = x => (x / 1e6).toFixed(0);
+    const pct = busy && mi.total ? Math.round(100 * (mi.done / mi.total)) : 0;
+    body.innerHTML = `
+      <p class="tour-lead">The local CLAP listening model (~785 MB, downloaded once) lets Search FX hear inside your files so you can search by description — like <i>"wet footsteps in a stone alley"</i> or <i>"slow tense cello pulse"</i>.</p>
+      <div class="pcard">
+        <div class="ptop">
+          <b>${s.model ? 'AI Listening Model Installed' : (busy ? 'Installing AI Listening Model…' : 'Install the AI Listening Model')}</b>
+          <span class="pbadge${s.model ? '' : ' warn'}">${s.model ? '✓ Ready' : (busy ? pct + '%' : 'Recommended')}</span>
+        </div>
+        <p>${s.model
+          ? `Installed on this Mac${mu.current_rev ? ' (rev ' + esc(mu.current_rev) + ')' : ''}. Search FX automatically checks every 7 days for listening-model updates so matching stays sharp.`
+          : (busy
+            ? `${mi.state === 'copying' ? 'Copying from drive' : 'Downloading'} · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB…`
+            : (s.model_from_drive
+              ? 'A connected Search FX drive already has the listening model — copy it in seconds with zero download!'
+              : 'Download once (~785 MB with automatic resume), or point Search FX to a folder if a teammate shared the model files.'))}</p>
+        ${busy ? `<div class="progress"><div style="width:${pct}%"></div></div>` : ''}
+        <div class="pacts">
+          ${s.model
+            ? `<button class="btn sm y" id="tCheckModelUpd">Check for model updates</button><button class="btn sm" id="tPickModel">Switch model folder…</button>`
+            : (busy ? '' : `<button class="btn sm y" id="tInstallModel">${s.model_from_drive ? 'Copy from drive' : 'Download (~785 MB)'}</button><button class="btn sm" id="tPickModel">Use a model folder…</button>`)}
+        </div>
+      </div>`;
+    const im = $('#tInstallModel');
+    if (im) im.onclick = async () => { im.disabled = true; await fetch('/api/model', {method: 'POST', body: '{}'}); setTimeout(() => status(true), 300); };
+    const pm = $('#tPickModel');
+    if (pm) pm.onclick = pickModelFolder;
+    const cm = $('#tCheckModelUpd');
+    if (cm) cm.onclick = async () => {
+      cm.disabled = true; cm.textContent = 'Checking…';
+      const d = await (await fetch('/api/model', {method: 'POST', body: JSON.stringify({action: 'check_update', force: true})})).json();
+      await status(true);
+      const u = (d && d.model_update) || {};
+      toast(u.available ? 'A newer listening model is ready — click Update model in the banner!' : 'Listening model is up to date', 3000);
+    };
+  } else {
+    body.innerHTML = `
+      <p class="tour-lead">Four filmmaker tools built to get the right sound onto your timeline in seconds:</p>
+      <div class="pgrid">
+        <div class="pcard">
+          <div class="ptop"><b>1 · Describe by Ear + SFX / Music</b><span class="pbadge"><kbd>t</kbd> switch</span></div>
+          <p>Describe how a moment sounds on set instead of guessing vendor filenames. Flip between <b>SFX</b> and <b>Music</b> at the top or press <kbd>t</kbd>.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>2 · 160-Bar Waveform Scrubber</b><span class="pbadge"><kbd>space</kbd> play</span></div>
+          <p>Step through hits with <kbd>↑</kbd> <kbd>↓</kbd> and click anywhere on the bottom waveform to jump straight to the impact, swell, or tail.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>3 · Starred Pulls Shortlist ★</b><span class="pbadge"><kbd>p</kbd> star · <kbd>v</kbd> view</span></div>
+          <p>Press <kbd>p</kbd> (or click ★) while auditioning, open <b>★ Pulls</b>, and click <b>Copy to folder…</b> to drop clean copies into your episode folder.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>4 · Drag or ⌘V into Premiere / Resolve</b><span class="pbadge"><kbd>f</kbd> copy file</span></div>
+          <p>Drag the <b>⤢ Drag</b> pill straight onto your NLE timeline, or press <kbd>f</kbd> and <kbd>⌘V</kbd> to paste the audio file directly into Premiere, Resolve, or Finder.</p>
+        </div>
+      </div>`;
+  }
+}
+
+$('#checkUpdBtn').onclick = checkAllUpdates;
+$('#tourBtn').onclick = () => openTour(0);
+$('#welcomeTour').onclick = () => openTour(0);
+$('#tourClose').onclick = () => closeTour(true);
+$('#tourSkip').onclick = () => closeTour(true);
+$('#tourBack').onclick = () => { if (S.tourStep > 0) { S.tourStep--; paintTour(); } };
+$('#tourNext').onclick = () => { if (S.tourStep < 3) { S.tourStep++; paintTour(); } else closeTour(true); };
+$('#tourModal').addEventListener('mousedown', e => { if (e.target.id === 'tourModal') closeTour(true); });
+
 $('#autoAdd').onchange = e => fetch('/api/auto', {method: 'POST', body: JSON.stringify({on: e.target.checked})});
 $('#libBtn').onclick = () => changeLibrary({choose: true});
 $('#addLoc').onclick = addLocations;
@@ -1111,6 +1441,7 @@ $('#locList').addEventListener('click', e => { const row = e.target.closest('.lo
 $('#libAuto').onclick = () => changeLibrary({auto: true});
 document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
+  if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   const inInput = document.activeElement === $('#q');
   if (e.target && (e.target.type === 'range' || (e.target.classList && e.target.classList.contains('kindsel')))) return;
   if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(S.res.length - 1, S.sel + 1), true); return; }
@@ -1135,7 +1466,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 't') setMode(S.kind === 'music' ? 'sfx' : 'music');
 });
 document.addEventListener('click', e => { if (!e.detail) return; setTimeout(() => { const a = document.activeElement; if (a && a !== $('#q') && (a.tagName === 'BUTTON' || a.tagName === 'INPUT')) a.blur(); }, 0); });
-loadPlayer(); renderPlayer(); status(); facets(); $('#q').focus();
+loadPlayer(); renderPlayer(); status(true); facets(); $('#q').focus();
 </script>
 </body>
 </html>

@@ -50,7 +50,7 @@ class Srv(object):
     def __init__(self, port, data, models=True, extra=None):
         self.url = "http://127.0.0.1:%d/" % port
         env = dict(os.environ, SFX_APP="1", SFX_DATA=data, SFX_PORT=str(port), SFX_CHECK_EVERY="1.5",
-                   SFX_FIRST_GAP="0.5", SFX_HOST="TestMac")
+                   SFX_FIRST_GAP="0.5", SFX_HOST="TestMac", SFX_NO_AUTO_CHECK="1")
         env.pop("SFX_MODELS", None)
         if models:
             env["SFX_MODELS"] = os.path.join(MODELS, "clap")
@@ -363,6 +363,193 @@ time.sleep(7)
 st = s5.get("api/status")
 check("plugged back in: back within seconds", st["files"] == N_BIG, st["files"])
 s5.stop()
+
+# ------------------------------------------------------------------ v1.2: permissions, setup tour, periodic model updates & in-app OTA
+import plistlib
+import zipfile
+
+upd_srv_dir = os.path.join(W, "upd_server")
+shutil.copytree(os.path.join(MODELS, "clap"), upd_srv_dir)
+
+
+def _model_req_sizes(d):
+    return {
+        f: os.path.getsize(os.path.join(d, f))
+        for f in ("tokenizer.json", "onnx/text_model.onnx", "onnx/audio_model.onnx")
+    }
+
+
+with open(os.path.join(upd_srv_dir, "model_manifest.json"), "w", encoding="utf-8") as f:
+    json.dump({"revision": "rev-001", "sizes": _model_req_sizes(upd_srv_dir)}, f)
+
+# Build a real valid .app bundle + .app.zip for OTA update test
+fake_installed_app = os.path.join(W, "Installed", "Search FX.app")
+os.makedirs(os.path.join(fake_installed_app, "Contents", "MacOS"), exist_ok=True)
+with open(os.path.join(fake_installed_app, "Contents", "Info.plist"), "wb") as f:
+    plistlib.dump({"CFBundleName": "Search FX", "CFBundleExecutable": "Search FX", "CFBundleShortVersionString": "1.2.0"}, f)
+exe_old = os.path.join(fake_installed_app, "Contents", "MacOS", "Search FX")
+with open(exe_old, "w", encoding="utf-8") as f:
+    f.write("#!/bin/sh\necho 1.2.0\n")
+os.chmod(exe_old, 0o755)
+
+ota_pkg_root = os.path.join(W, "ota_pkg")
+ota_new_app = os.path.join(ota_pkg_root, "Search FX.app")
+os.makedirs(os.path.join(ota_new_app, "Contents", "MacOS"), exist_ok=True)
+with open(os.path.join(ota_new_app, "Contents", "Info.plist"), "wb") as f:
+    plistlib.dump({"CFBundleName": "Search FX", "CFBundleExecutable": "Search FX", "CFBundleShortVersionString": "9.9.0"}, f)
+exe_new = os.path.join(ota_new_app, "Contents", "MacOS", "Search FX")
+with open(exe_new, "w", encoding="utf-8") as f:
+    f.write("#!/bin/sh\necho 9.9.0\n")
+os.chmod(exe_new, 0o755)
+
+zip_name = "Search_FX_9.9.0_universal.app.zip"
+zip_path = os.path.join(upd_srv_dir, zip_name)
+if os.path.exists("/usr/bin/ditto"):
+    subprocess.run(["/usr/bin/ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", ota_new_app, zip_path], check=True)
+else:
+    with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        for dp, _, fns in os.walk(ota_new_app):
+            for fn in fns:
+                ap = os.path.join(dp, fn)
+                info = zipfile.ZipInfo(os.path.relpath(ap, ota_pkg_root))
+                info.external_attr = (os.stat(ap).st_mode & 0xFFFF) << 16
+                with open(ap, "rb") as fh:
+                    zf.writestr(info, fh.read())
+
+
+class QuietUpd(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=upd_srv_dir, **k)
+
+    def log_message(self, *a):
+        pass
+
+
+upd_httpd = socketserver.TCPServer(("127.0.0.1", 0), QuietUpd)
+threading.Thread(target=upd_httpd.serve_forever, daemon=True).start()
+upd_base = "http://127.0.0.1:%d" % upd_httpd.server_address[1]
+
+with open(os.path.join(upd_srv_dir, "latest_release.json"), "w", encoding="utf-8") as f:
+    json.dump({
+        "tag_name": "v9.9.0",
+        "html_url": "https://github.com/neomyth-ai/search-fx/releases/tag/v9.9.0",
+        "body": "## What's New\n- Faster listening and 1-click updates",
+        "assets": [{
+            "name": zip_name,
+            "size": os.path.getsize(zip_path),
+            "browser_download_url": "%s/%s" % (upd_base, zip_name),
+        }],
+    }, f)
+
+data6 = os.path.join(W, "data6")
+s6 = Srv(8936, data6, models=False, extra={
+    "SFX_MODEL_URL": upd_base,
+    "SFX_OTA_URL": "%s/latest_release.json" % upd_base,
+    "SFX_VERSION": "1.2.0",
+    "SFX_BUNDLE_APP": fake_installed_app,
+    "SFX_OTA_DRY_RUN": "1",
+})
+
+ui_html = urllib.request.urlopen(s6.url, timeout=10).read().decode("utf-8", "replace")
+check("UI serves guided tour modal, OTA banner, and visibility-aware zero-drain polling",
+      all(tok in ui_html for tok in ("id=\"tourModal\"", "id=\"otaBanner\"", "id=\"checkUpdBtn\"", "visibilitychange")),
+      len(ui_html))
+
+perms0 = s6.get("api/permissions")
+check("permissions endpoint reports live storage & onboarding state",
+      "volumes_ok" in perms0 and "storage_ok" in perms0 and perms0.get("onboarding_done") is False, perms0)
+ob_set = s6.get("api/permissions", {"action": "onboarding_done", "done": True})
+check("completing guided setup persists onboarding_done in status",
+      ob_set.get("ok") and ob_set.get("onboarding_done") is True and s6.get("api/status").get("onboarding_done") is True,
+      ob_set)
+
+# Install model from local server, verify rev-001 is up to date, then bump to rev-002 and test atomic model upgrade
+s6.get("api/locations", {"action": "add", "path": moved})
+s6.idle()
+s6.get("api/model", {"download": True})
+t0 = time.time()
+while time.time() - t0 < 60:
+    st6 = s6.get("api/status")
+    if (st6.get("model_install") or {}).get("state") in ("done", "error"):
+        break
+    time.sleep(0.25)
+s6.idle()
+mchk1 = s6.get("api/model", {"action": "check_update", "force": True})
+check("model update check reports up_to_date when local revision matches upstream",
+      mchk1.get("ok") and mchk1.get("model_update", {}).get("available") is False
+      and mchk1.get("model_update", {}).get("state") == "up_to_date", mchk1)
+
+# Simulate pre-existing install without model_meta.json and verify smart adoption without re-download
+meta_file = os.path.join(data6, "models", "clap", "model_meta.json")
+if os.path.exists(meta_file):
+    os.remove(meta_file)
+mchk_adopt = s6.get("api/model", {"action": "check_update", "force": True})
+check("existing byte-identical model is adopted without redundant download",
+      mchk_adopt.get("model_update", {}).get("available") is False and os.path.isfile(meta_file), mchk_adopt)
+
+# Publish rev-002 upstream and verify check_update + atomic update swap
+with open(os.path.join(upd_srv_dir, "model_manifest.json"), "w", encoding="utf-8") as f:
+    json.dump({"revision": "rev-002", "sizes": _model_req_sizes(upd_srv_dir)}, f)
+mchk2 = s6.get("api/model", {"action": "check_update", "force": True})
+check("model update check detects new upstream model revision",
+      mchk2.get("ok") and mchk2.get("model_update", {}).get("available") is True
+      and mchk2.get("model_update", {}).get("latest_rev") == "rev-002", mchk2)
+
+mupd_start = s6.get("api/model", {"action": "update"})
+t0 = time.time()
+while time.time() - t0 < 60:
+    st6 = s6.get("api/status")
+    if (st6.get("model_install") or {}).get("state") in ("done", "error"):
+        break
+    time.sleep(0.25)
+new_meta = json.load(open(meta_file, encoding="utf-8"))
+res_after_upd = s6.get("api/search?q=door+creak&mode=sfx").get("results") or []
+check("atomic listening model update swaps weights, updates revision, and keeps search live",
+      mupd_start.get("ok") and st6["model_install"]["state"] == "done" and new_meta.get("revision") == "rev-002"
+      and s6.get("api/status").get("model_update", {}).get("available") is False and len(res_after_upd) >= 1,
+      (st6.get("model_install"), new_meta))
+
+# Test 1-click In-App OTA check + download + unpack + verification + rollback-safe swap script
+ota_chk = s6.get("api/ota", {"action": "check", "force": True})
+check("in-app OTA check detects newer GitHub release v9.9.0",
+      ota_chk.get("ok") and ota_chk.get("ota", {}).get("available") is True
+      and ota_chk.get("ota", {}).get("latest") == "9.9.0"
+      and ota_chk.get("ota", {}).get("can_self_update") is True, ota_chk)
+
+ota_go = s6.get("api/ota", {"action": "install"})
+t0 = time.time()
+ota_st = {}
+while time.time() - t0 < 60:
+    ota_st = s6.get("api/ota")
+    if ota_st.get("state") in ("ready_dry_run", "error"):
+        break
+    time.sleep(0.25)
+staged_app = ota_st.get("staged_app") or ""
+swap_script = ota_st.get("script_path") or ""
+check("in-app OTA downloads zip, unpacks & verifies Search FX.app, and prepares rollback-safe swap script",
+      ota_go.get("ok") and ota_st.get("state") == "ready_dry_run"
+      and os.path.isfile(os.path.join(staged_app, "Contents", "Info.plist"))
+      and os.access(os.path.join(staged_app, "Contents", "MacOS", "Search FX"), os.X_OK)
+      and os.path.isfile(swap_script) and "ota-backup" in open(swap_script, encoding="utf-8").read(),
+      ota_st)
+s6.stop()
+upd_httpd.shutdown()
+
+# ------------------------------------------------------------------ unit: idle ONNX RAM release & read-only folder
+sys.path.insert(0, ENGINE)
+import sfxlib as L_unit  # noqa: E402
+clap_u = L_unit.Clap(os.path.join(MODELS, "clap"))
+v1 = clap_u.embed_text(["wooden door creak"])
+had_sess = clap_u._text is not None
+clap_u.release_idle(max_idle=0.0)
+freed_sess = clap_u._text is None
+v1_cached = clap_u.embed_text(["wooden door creak"])
+cached_no_reload = clap_u._text is None and np.allclose(v1, v1_cached)
+v2 = clap_u.embed_text(["heavy metal clang"])
+reloaded_ok = clap_u._text is not None and v2.shape == (1, 512)
+check("idle CLAP text session unloads cleanly to free RAM, serves LRU cache, and reloads on new queries",
+      had_sess and freed_sess and cached_no_reload and reloaded_ok,
+      (had_sess, freed_sess, cached_no_reload, reloaded_ok))
 
 # ------------------------------------------------------------------ unit: a folder that can't be written to
 sys.path.insert(0, ENGINE)

@@ -18,19 +18,28 @@ index, so the drive edition and the app can share one library.
 
 import json
 import os
+import platform
+import plistlib
 import re
 import shutil
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import uuid
+import zipfile
 
 import sfxlib as L
 
 APP_NAME = "Search FX"
+GITHUB_REPO = "neomyth-ai/search-fx"
+OTA_API_URL = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
+OTA_CHECK_INTERVAL = float(os.environ.get("SFX_OTA_CHECK_EVERY", "21600"))
 INDEX_DIRNAME = ".searchfx"
 MODEL_URL = "https://huggingface.co/Xenova/larger_clap_general/resolve/main"
+MODEL_META_URL = "https://huggingface.co/api/models/Xenova/larger_clap_general"
+MODEL_CHECK_INTERVAL = float(os.environ.get("SFX_MODEL_CHECK_EVERY", str(7 * 86400)))
 MODEL_FILES = ["tokenizer.json", "preprocessor_config.json", "config.json", "tokenizer_config.json",
                "special_tokens_map.json", "onnx/text_model.onnx", "onnx/audio_model.onnx"]
 MODEL_REQUIRED = ("tokenizer.json", "onnx/text_model.onnx", "onnx/audio_model.onnx")
@@ -76,18 +85,58 @@ def settings_path():
     return os.path.join(data_dir(), "settings.json")
 
 
+def app_version():
+    if os.environ.get("SFX_VERSION"):
+        return os.environ["SFX_VERSION"].strip()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for p in (os.path.join(os.path.dirname(here), "VERSION"), os.path.join(here, "VERSION")):
+        try:
+            with open(p, "r", encoding="utf-8") as f:
+                v = f.read().strip()
+                if v:
+                    return v
+        except OSError:
+            continue
+    return "1.2.0"
+
+
+def bundle_app_path():
+    """Path to the running 'Search FX.app' bundle when packaged (or SFX_BUNDLE_APP for tests), else None."""
+    override = os.environ.get("SFX_BUNDLE_APP")
+    if override:
+        return _norm(override)
+    for start in (os.path.abspath(__file__), os.path.abspath(sys.executable)):
+        cur = os.path.realpath(start)
+        while cur and cur != os.path.dirname(cur):
+            if cur.endswith(".app") and os.path.isdir(os.path.join(cur, "Contents")):
+                return cur
+            cur = os.path.dirname(cur)
+    return None
+
+
 # ------------------------------------------------------------------ settings
 def load_settings():
     with _SETTINGS_LOCK:
         s = L.read_json(settings_path(), {}) or {}
     s.setdefault("locations", [])
     s.setdefault("auto", True)
+    s.setdefault("onboarding_done", False)
+    s.setdefault("ota_checked_at", 0)
+    s.setdefault("model_checked_at", 0)
     return s
 
 
 def save_settings(s):
     with _SETTINGS_LOCK:
         L.write_json(settings_path(), s)
+
+
+def set_onboarding_done(done=True):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        s["onboarding_done"] = bool(done)
+        save_settings(s)
+        return s["onboarding_done"]
 
 
 def _norm(p):
@@ -329,42 +378,142 @@ def find_model_in(folder):
                      "(look for the folder with tokenizer.json and an onnx folder inside).")
 
 
+def model_meta_path(mdir=None):
+    return os.path.join(mdir or model_dir(), "model_meta.json")
+
+
+def _local_model_sizes(mdir=None):
+    d = mdir or model_dir()
+    out = {}
+    for f in MODEL_REQUIRED:
+        p = os.path.join(d, f)
+        if os.path.isfile(p):
+            out[f] = os.path.getsize(p)
+    return out
+
+
+def _http_json(url, timeout=20):
+    curl = shutil.which("curl")
+    if curl and not url.startswith("http://127.0.0.1:") and not url.startswith("http://localhost:"):
+        try:
+            r = subprocess.run(
+                [curl, "-fsSL", "--max-time", str(int(timeout)),
+                 "-H", "Accept: application/vnd.github+json, application/json",
+                 "-H", "User-Agent: SearchFX/%s" % app_version(), url],
+                capture_output=True, text=True, timeout=timeout + 10,
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                return json.loads(r.stdout)
+        except Exception:
+            pass
+    req = urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json, application/json",
+        "User-Agent": "SearchFX/%s" % app_version(),
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def fetch_remote_model_meta():
+    """Inspect upstream CLAP model metadata (revision + required file sizes) without downloading weights."""
+    custom_base = (os.environ.get("SFX_MODEL_URL") or "").strip().rstrip("/")
+    if custom_base:
+        try:
+            d = _http_json(custom_base + "/model_manifest.json", timeout=10)
+            if isinstance(d, dict) and (d.get("revision") or d.get("sizes")):
+                sizes = {k: int(v) for k, v in (d.get("sizes") or {}).items() if int(v or 0) > 0}
+                rev = str(d.get("revision") or "") or ("sizes-" + "-".join("%s:%d" % (f, sizes.get(f, 0)) for f in MODEL_REQUIRED))
+                return {"revision": rev, "sizes": sizes, "source": custom_base}
+        except Exception:
+            pass
+        sizes = {}
+        for f in MODEL_REQUIRED:
+            sz = ModelInstall._remote_size(custom_base + "/" + f)
+            if sz > 0:
+                sizes[f] = sz
+        if len(sizes) == len(MODEL_REQUIRED):
+            rev = "sizes-" + "-".join("%s:%d" % (f, sizes[f]) for f in MODEL_REQUIRED)
+            return {"revision": rev, "sizes": sizes, "source": custom_base}
+        raise RuntimeError("Could not read model update info from %s" % custom_base)
+
+    meta_url = (os.environ.get("SFX_MODEL_META_URL") or MODEL_META_URL).strip()
+    try:
+        d = _http_json(meta_url, timeout=20)
+        if isinstance(d, dict):
+            sha = str(d.get("sha") or "").strip()
+            sizes = {}
+            for sib in (d.get("siblings") or []):
+                if not isinstance(sib, dict):
+                    continue
+                fn = sib.get("rfilename")
+                sz = (sib.get("lfs") or {}).get("size") if isinstance(sib.get("lfs"), dict) else None
+                if not sz:
+                    sz = sib.get("size")
+                if fn and sz:
+                    sizes[str(fn)] = int(sz)
+            if sha or sizes:
+                rev = sha or ("sizes-" + "-".join("%s:%d" % (f, sizes.get(f, 0)) for f in MODEL_REQUIRED))
+                return {"revision": rev, "sizes": sizes, "source": meta_url}
+    except Exception:
+        pass
+
+    base = MODEL_URL.rstrip("/")
+    sizes = {}
+    for f in MODEL_REQUIRED:
+        sz = ModelInstall._remote_size(base + "/" + f)
+        if sz > 0:
+            sizes[f] = sz
+    if len(sizes) == len(MODEL_REQUIRED):
+        rev = "sizes-" + "-".join("%s:%d" % (f, sizes[f]) for f in MODEL_REQUIRED)
+        return {"revision": rev, "sizes": sizes, "source": base}
+    raise RuntimeError("Couldn't reach the listening model server. Check your internet connection.")
+
+
 class ModelInstall(object):
     """Gets the listening model into model_dir(): copied from a user-chosen folder or drive edition when given,
-    else downloaded (with resume). One at a time; state is read by the status endpoint."""
+    else downloaded (with resume). Also supports safe atomic updates (.update.stage) so an interrupted update
+    never breaks an already-installed model."""
 
     def __init__(self):
-        self.state = {"state": "idle", "done": 0, "total": 0, "file": None, "error": None, "source": None}
+        self.state = {"state": "idle", "done": 0, "total": 0, "file": None, "error": None, "source": None,
+                      "update": False}
         self._t = None
 
     def running(self):
         return self._t is not None and self._t.is_alive()
 
-    def start(self, locations, on_done=None, folder=None, force_download=False):
+    def start(self, locations, on_done=None, folder=None, force_download=False, update=False, remote_meta=None):
         if self.running():
             return False
-        chosen = find_model_in(folder) if folder else None
+        chosen = find_model_in(folder) if (folder and not update) else None
         self.state = {"state": "starting", "done": 0, "total": 0, "file": None, "error": None, "source": None,
-                      "started": time.time()}
-        self._t = threading.Thread(target=self._run, args=(locations, on_done, chosen, force_download), daemon=True)
+                      "update": bool(update), "started": time.time()}
+        self._t = threading.Thread(target=self._run,
+                                   args=(locations, on_done, chosen, force_download, bool(update), remote_meta),
+                                   daemon=True)
         self._t.start()
         return True
 
-    def _run(self, locations, on_done, chosen=None, force_download=False):
+    def _run(self, locations, on_done, chosen=None, force_download=False, update=False, remote_meta=None):
         dest = model_dir()
         try:
             os.makedirs(os.path.join(dest, "onnx"), exist_ok=True)
-            if chosen:
+            if update:
+                self._download_update(dest, remote_meta=remote_meta)
+            elif chosen:
                 if _norm(chosen) != _norm(dest):
                     self._copy(chosen, dest, source="folder")
                 else:
                     self.state.update(source="folder")
+                self._record_meta(dest, src_dir=chosen)
             else:
                 src = None if force_download else drive_model(locations)
                 if src:
                     self._copy(src, dest, source="drive")
+                    self._record_meta(dest, src_dir=src)
                 else:
                     self._download(dest)
+                    self._record_meta(dest, remote_meta=remote_meta, fetch_remote=True)
             if not model_ready(dest):
                 raise RuntimeError("the model files are incomplete")
             self.state.update(state="done", finished=time.time())
@@ -376,6 +525,34 @@ class ModelInstall(object):
                 on_done()
             except Exception:
                 pass
+
+    def _record_meta(self, dest, src_dir=None, remote_meta=None, fetch_remote=False):
+        if src_dir and _norm(src_dir) != _norm(dest):
+            src_meta = L.read_json(model_meta_path(src_dir))
+            if isinstance(src_meta, dict) and src_meta.get("revision"):
+                meta = dict(src_meta, updated_at=time.time())
+                try:
+                    L.write_json(model_meta_path(dest), meta)
+                except OSError:
+                    pass
+                return
+        meta = remote_meta
+        if not meta and fetch_remote:
+            try:
+                meta = fetch_remote_model_meta()
+            except Exception:
+                meta = None
+        sizes = _local_model_sizes(dest)
+        rev = (meta or {}).get("revision") or ("sizes-" + "-".join("%s:%d" % (f, sizes.get(f, 0)) for f in MODEL_REQUIRED))
+        try:
+            L.write_json(model_meta_path(dest), {
+                "revision": rev,
+                "sizes": sizes,
+                "updated_at": time.time(),
+                "checked_at": time.time(),
+            })
+        except OSError:
+            pass
 
     def _copy(self, src, dest, source="drive"):
         files = [f for f in MODEL_FILES if os.path.exists(os.path.join(src, f))]
@@ -418,8 +595,53 @@ class ModelInstall(object):
             finished += sizes[f]
             self.state["done"] = finished
 
+    def _download_update(self, dest, remote_meta=None):
+        """Download updated model files beside the active ones first, then swap atomically and clear stale caches."""
+        base = (os.environ.get("SFX_MODEL_URL") or MODEL_URL).rstrip("/")
+        self.state.update(state="updating", source="internet", update=True)
+        meta_sizes = (remote_meta or {}).get("sizes") or {}
+        sizes = {f: int(meta_sizes.get(f) or 0) or self._remote_size(base + "/" + f) or MODEL_GUESS_BYTES.get(f, 4000)
+                 for f in MODEL_FILES}
+        self.state["total"] = sum(sizes.values())
+        finished = 0
+        staged_pairs = []
+        for f in MODEL_FILES:
+            out = os.path.join(dest, f)
+            staged = out + ".update.stage"
+            self.state["file"] = f
+            ok = self._fetch(base + "/" + f, staged, lambda n, f=f: self.state.__setitem__("done", finished + n),
+                             part_suffix=".part")
+            if not ok:
+                if f in MODEL_REQUIRED:
+                    raise RuntimeError("couldn't download updated %s. Your existing listening model is untouched." % f)
+            elif os.path.isfile(staged) and os.path.getsize(staged) > 0:
+                staged_pairs.append((staged, out))
+            finished += sizes[f]
+            self.state["done"] = finished
+        for staged, out in staged_pairs:
+            os.replace(staged, out)
+        # Clear derived calibration & prompt vector caches so the new weights recalibrate cleanly
+        for stale in ("calibration.json", "silence.npy", "prompt_vectors.npz"):
+            try:
+                os.remove(os.path.join(dest, stale))
+            except OSError:
+                pass
+        try:
+            L._PROMPT_CACHE.clear()
+        except Exception:
+            pass
+        self._record_meta(dest, remote_meta=remote_meta, fetch_remote=(remote_meta is None))
+
     @staticmethod
     def _remote_size(url):
+        if url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:"):
+            try:
+                req = urllib.request.Request(url, method="HEAD")
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    cl = r.headers.get("Content-Length")
+                    return int(cl) if cl else 0
+            except Exception:
+                pass
         curl = shutil.which("curl")
         if not curl:
             return 0
@@ -430,10 +652,11 @@ class ModelInstall(object):
         except Exception:
             return 0
 
-    def _fetch(self, url, out, progress):
+    def _fetch(self, url, out, progress, part_suffix=".part"):
         """Download with resume. curl when the Mac has it (it trusts the Mac's certificates); urllib otherwise."""
-        tmp = out + ".part"
-        curl = shutil.which("curl")
+        tmp = out + part_suffix
+        use_urllib = url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:")
+        curl = None if use_urllib else shutil.which("curl")
         if curl:
             p = subprocess.Popen([curl, "-fsSL", "--retry", "3", "-C", "-", "-o", tmp, url],
                                  stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
@@ -442,24 +665,497 @@ class ModelInstall(object):
                     progress(os.path.getsize(tmp))
                 except OSError:
                     pass
-                time.sleep(0.5)
+                time.sleep(0.35)
             if p.returncode != 0 or not os.path.exists(tmp):
                 return False
         else:
-            import urllib.request
             have = os.path.getsize(tmp) if os.path.exists(tmp) else 0
-            req = urllib.request.Request(url, headers={"Range": "bytes=%d-" % have} if have else {})
+            req = urllib.request.Request(url, headers={
+                "User-Agent": "SearchFX/%s" % app_version(),
+                **({"Range": "bytes=%d-" % have} if have else {}),
+            })
             try:
-                with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "ab" if have and r.status == 206 else "wb") as fo:
-                    n = have if r.status == 206 else 0
-                    while True:
-                        b = r.read(1 << 20)
-                        if not b:
-                            break
-                        fo.write(b)
-                        n += len(b)
-                        progress(n)
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    status = getattr(r, "status", 200)
+                    append = bool(have and status == 206)
+                    with open(tmp, "ab" if append else "wb") as fo:
+                        n = have if append else 0
+                        while True:
+                            b = r.read(1 << 20)
+                            if not b:
+                                break
+                            fo.write(b)
+                            n += len(b)
+                            progress(n)
             except Exception:
                 return False
         os.replace(tmp, out)
         return True
+
+
+class ModelUpdater(object):
+    """Periodically checks whether upstream listening-model weights have been updated."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self.remote_meta = None
+        self.state = {
+            "state": "idle",
+            "available": False,
+            "current_rev": None,
+            "latest_rev": None,
+            "checked_at": 0,
+            "error": None,
+        }
+
+    def refresh_local(self):
+        if not model_ready():
+            with self._lock:
+                self.state.update(state="not_installed", available=False, current_rev=None, error=None)
+            return dict(self.state)
+        meta = L.read_json(model_meta_path(), {}) or {}
+        with self._lock:
+            self.state["current_rev"] = (str(meta.get("revision") or "")[:12] or None)
+            if self.state["state"] == "not_installed":
+                self.state["state"] = "idle"
+        return dict(self.state)
+
+    def mark_updated(self):
+        meta = L.read_json(model_meta_path(), {}) or {}
+        rev = (str(meta.get("revision") or "")[:12] or None)
+        now = time.time()
+        with self._lock:
+            self.state.update(state="up_to_date", available=False, current_rev=rev, latest_rev=rev,
+                              checked_at=now, error=None)
+        s = load_settings()
+        s["model_checked_at"] = now
+        save_settings(s)
+
+    def check(self, force=False):
+        if not model_ready():
+            return self.refresh_local()
+        s = load_settings()
+        now = time.time()
+        last = float(s.get("model_checked_at") or 0)
+        if not force and last and (now - last) < MODEL_CHECK_INTERVAL:
+            meta = L.read_json(model_meta_path(), {}) or {}
+            rev = (str(meta.get("revision") or "")[:12] or None)
+            with self._lock:
+                if self.state["state"] in ("idle", "not_installed"):
+                    self.state.update(state="up_to_date", available=False, current_rev=rev, latest_rev=rev,
+                                      checked_at=last, error=None)
+                return dict(self.state)
+        with self._lock:
+            if self.state["state"] == "checking":
+                return dict(self.state)
+            self.state.update(state="checking", error=None)
+        try:
+            remote = fetch_remote_model_meta()
+            dest = model_dir()
+            local_sizes = _local_model_sizes(dest)
+            meta = L.read_json(model_meta_path(dest), {}) or {}
+            remote_rev = str(remote.get("revision") or "")
+            remote_sizes = remote.get("sizes") or {}
+            sizes_match = all(
+                (not remote_sizes.get(f)) or (local_sizes.get(f) == int(remote_sizes[f]))
+                for f in MODEL_REQUIRED
+            )
+            if not meta.get("revision"):
+                if sizes_match and all(remote_sizes.get(f) for f in MODEL_REQUIRED):
+                    # Existing install already matches upstream byte-for-byte: adopt without re-downloading 785 MB
+                    meta = {"revision": remote_rev, "sizes": local_sizes, "adopted_at": now, "checked_at": now}
+                    try:
+                        L.write_json(model_meta_path(dest), meta)
+                    except OSError:
+                        pass
+                    available = False
+                else:
+                    available = not sizes_match
+            else:
+                available = (bool(remote_rev) and remote_rev != str(meta.get("revision"))) or (not sizes_match)
+                if not available:
+                    meta["checked_at"] = now
+                    try:
+                        L.write_json(model_meta_path(dest), meta)
+                    except OSError:
+                        pass
+
+            cur_short = (str(meta.get("revision") or "")[:12] or "installed")
+            lat_short = (remote_rev[:12] or cur_short)
+            with self._lock:
+                self.remote_meta = remote
+                self.state.update(
+                    state="available" if available else "up_to_date",
+                    available=bool(available),
+                    current_rev=cur_short,
+                    latest_rev=lat_short,
+                    checked_at=now,
+                    error=None,
+                )
+            s = load_settings()
+            s["model_checked_at"] = now
+            save_settings(s)
+        except Exception as e:
+            with self._lock:
+                self.state.update(state="error", error=str(e) or e.__class__.__name__, checked_at=now)
+        return dict(self.state)
+
+
+# ------------------------------------------------------------------ in-app OTA updater & permissions
+def parse_version(v):
+    nums = [int(x) for x in re.findall(r"\d+", str(v or ""))[:4]]
+    while len(nums) < 3:
+        nums.append(0)
+    return tuple(nums)
+
+
+def _pick_ota_asset(assets):
+    arch = (platform.machine() or "").lower()
+    is_arm = arch in ("arm64", "aarch64")
+    zips, dmgs = [], []
+    for a in (assets or []):
+        if not isinstance(a, dict):
+            continue
+        name = str(a.get("name") or "")
+        low = name.lower()
+        url = str(a.get("browser_download_url") or "")
+        if not name or not url:
+            continue
+        if is_arm and ("x86_64" in low or "intel" in low) and "universal" not in low:
+            continue
+        if not is_arm and ("arm64" in low or "apple-silicon" in low or "apple_silicon" in low) and "universal" not in low:
+            continue
+        item = {"name": name, "url": url, "size": int(a.get("size") or 0)}
+        if low.endswith(".zip"):
+            zips.append(item)
+        elif low.endswith(".dmg"):
+            dmgs.append(item)
+    # Prefer .app.zip first, then any .zip, then .dmg
+    zips.sort(key=lambda x: (0 if x["name"].lower().endswith(".app.zip") else 1, x["name"]))
+    return (zips[0] if zips else (dmgs[0] if dmgs else None))
+
+
+class AppUpdater(object):
+    """Checks GitHub Releases for a newer Search FX build, unpacks and verifies it, clears quarantine,
+    and atomically swaps + relaunches Search FX.app."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._t = None
+        self.state = {
+            "state": "idle",
+            "available": False,
+            "current": app_version(),
+            "latest": None,
+            "notes": "",
+            "release_url": "https://github.com/%s/releases" % GITHUB_REPO,
+            "asset_name": None,
+            "asset_size": 0,
+            "download_url": None,
+            "done": 0,
+            "total": 0,
+            "error": None,
+            "checked_at": 0,
+            "can_self_update": bool(bundle_app_path()),
+        }
+
+    def running(self):
+        return self._t is not None and self._t.is_alive()
+
+    def snapshot(self):
+        with self._lock:
+            d = dict(self.state)
+        d["current"] = app_version()
+        d["can_self_update"] = bool(bundle_app_path())
+        return d
+
+    def check(self, current_version=None, force=False):
+        cur = (current_version or app_version()).lstrip("vV").strip()
+        s = load_settings()
+        now = time.time()
+        last = float(s.get("ota_checked_at") or 0)
+        if not force and last and (now - last) < OTA_CHECK_INTERVAL and self.state["state"] not in ("idle", "error"):
+            return self.snapshot()
+        with self._lock:
+            if self.state["state"] in ("checking", "downloading", "installing", "restarting"):
+                return dict(self.state)
+            self.state.update(state="checking", current=cur, error=None)
+        url = (os.environ.get("SFX_OTA_URL") or OTA_API_URL).strip()
+        try:
+            rel = _http_json(url, timeout=20)
+            if not isinstance(rel, dict):
+                raise RuntimeError("Unexpected update response")
+            tag = str(rel.get("tag_name") or rel.get("name") or "").strip()
+            latest = tag.lstrip("vV").strip() or cur
+            asset = _pick_ota_asset(rel.get("assets") or [])
+            newer = parse_version(latest) > parse_version(cur) and asset is not None
+            notes = str(rel.get("body") or "").strip()
+            if len(notes) > 1200:
+                notes = notes[:1200].rsplit("\n", 1)[0] + "\n…"
+            with self._lock:
+                self.state.update(
+                    state="available" if newer else "up_to_date",
+                    available=bool(newer),
+                    current=cur,
+                    latest=latest,
+                    notes=notes,
+                    release_url=str(rel.get("html_url") or ("https://github.com/%s/releases" % GITHUB_REPO)),
+                    asset_name=asset["name"] if asset else None,
+                    asset_size=asset["size"] if asset else 0,
+                    download_url=asset["url"] if asset else None,
+                    done=0,
+                    total=asset["size"] if asset else 0,
+                    error=None,
+                    checked_at=now,
+                )
+            s = load_settings()
+            s["ota_checked_at"] = now
+            save_settings(s)
+        except Exception as e:
+            with self._lock:
+                self.state.update(state="error", error=str(e) or e.__class__.__name__, checked_at=now)
+        return self.snapshot()
+
+    def start_install(self, current_version=None, target_app=None, on_ready_to_quit=None):
+        if self.running():
+            return False
+        target = target_app or bundle_app_path()
+        if not target or not target.endswith(".app") or not os.path.isdir(target):
+            raise ValueError("Direct in-app install works inside Search FX.app. Open the GitHub Release page when running from source.")
+        parent = os.path.dirname(target)
+        if not os.access(parent, os.W_OK):
+            raise ValueError("Search FX doesn't have permission to replace '%s'. Move Search FX to Applications or download the update from GitHub." % target)
+        with self._lock:
+            self.state.update(state="downloading", done=0, error=None)
+        self._t = threading.Thread(target=self._run_install, args=(current_version, target, on_ready_to_quit), daemon=True)
+        self._t.start()
+        return True
+
+    def _run_install(self, current_version, target_app, on_ready_to_quit):
+        try:
+            snap = self.snapshot()
+            if not snap.get("available") or not snap.get("download_url"):
+                snap = self.check(current_version=current_version, force=True)
+            if not snap.get("available") or not snap.get("download_url"):
+                raise RuntimeError("Search FX is already on the latest version (%s)." % snap.get("current"))
+            latest = re.sub(r"[^A-Za-z0-9._-]+", "_", str(snap.get("latest") or "latest"))
+            stage = os.path.join(cache_dir(), "ota-stage-%s" % latest)
+            shutil.rmtree(stage, ignore_errors=True)
+            os.makedirs(stage, exist_ok=True)
+            asset_name = os.path.basename(snap["asset_name"] or "SearchFX-update.zip")
+            archive = os.path.join(stage, asset_name)
+            total = int(snap.get("asset_size") or 0) or ModelInstall._remote_size(snap["download_url"])
+            with self._lock:
+                self.state.update(state="downloading", done=0, total=total, error=None)
+
+            mi = ModelInstall()
+            ok = mi._fetch(snap["download_url"], archive, lambda n: self._set_done(n))
+            if not ok or not os.path.isfile(archive) or os.path.getsize(archive) == 0:
+                raise RuntimeError("Couldn't download the update package. Check your internet connection and try again.")
+
+            with self._lock:
+                self.state.update(state="installing", done=total or os.path.getsize(archive))
+
+            unpacked = os.path.join(stage, "unpacked")
+            os.makedirs(unpacked, exist_ok=True)
+            if asset_name.lower().endswith(".zip"):
+                self._unpack_zip(archive, unpacked)
+            elif asset_name.lower().endswith(".dmg"):
+                self._unpack_dmg(archive, unpacked)
+            else:
+                raise RuntimeError("Unsupported update archive: %s" % asset_name)
+
+            staged_app = self._find_app_bundle(unpacked)
+            if not staged_app:
+                raise RuntimeError("The downloaded update did not contain Search FX.app.")
+            self._verify_app_bundle(staged_app)
+            if os.path.exists("/usr/bin/xattr"):
+                subprocess.run(["/usr/bin/xattr", "-cr", staged_app], capture_output=True)
+
+            script_path = os.path.join(stage, "apply_searchfx_update.sh")
+            self._write_swap_script(script_path, os.getpid(), target_app, staged_app, stage)
+
+            if os.environ.get("SFX_OTA_DRY_RUN") == "1":
+                with self._lock:
+                    self.state.update(state="ready_dry_run", staged_app=staged_app, script_path=script_path,
+                                      finished=time.time())
+                return
+
+            with self._lock:
+                self.state.update(state="restarting", finished=time.time())
+            subprocess.Popen(["/bin/bash", script_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            time.sleep(0.35)
+            if on_ready_to_quit:
+                on_ready_to_quit()
+        except Exception as e:
+            with self._lock:
+                self.state.update(state="error", error=str(e) or e.__class__.__name__)
+
+    def _set_done(self, n):
+        with self._lock:
+            self.state["done"] = int(n)
+            if self.state.get("total", 0) < int(n):
+                self.state["total"] = int(n)
+
+    @staticmethod
+    def _unpack_zip(archive, dest):
+        if os.path.exists("/usr/bin/ditto"):
+            r = subprocess.run(["/usr/bin/ditto", "-xk", archive, dest], capture_output=True, text=True, timeout=180)
+            if r.returncode == 0:
+                return
+        with zipfile.ZipFile(archive, "r") as zf:
+            for info in zf.infolist():
+                out = zf.extract(info, dest)
+                mode = info.external_attr >> 16
+                if mode:
+                    try:
+                        os.chmod(out, mode)
+                    except OSError:
+                        pass
+
+    @staticmethod
+    def _unpack_dmg(archive, dest):
+        r = subprocess.run(["/usr/bin/hdiutil", "attach", "-nobrowse", "-readonly", "-plist", archive],
+                           capture_output=True, timeout=120)
+        if r.returncode != 0:
+            raise RuntimeError("Couldn't open the downloaded DMG.")
+        pl = plistlib.loads(r.stdout)
+        mount = None
+        for ent in (pl.get("system-entities") or []):
+            if ent.get("mount-point"):
+                mount = ent["mount-point"]
+                break
+        if not mount:
+            raise RuntimeError("Couldn't mount the downloaded DMG.")
+        try:
+            app_in_dmg = None
+            for name in os.listdir(mount):
+                if name.endswith(".app"):
+                    app_in_dmg = os.path.join(mount, name)
+                    break
+            if not app_in_dmg:
+                raise RuntimeError("No .app bundle found inside the DMG.")
+            subprocess.run(["/usr/bin/ditto", app_in_dmg, os.path.join(dest, os.path.basename(app_in_dmg))],
+                           check=True, capture_output=True, timeout=180)
+        finally:
+            subprocess.run(["/usr/bin/hdiutil", "detach", mount, "-quiet"], capture_output=True, timeout=60)
+
+    @staticmethod
+    def _find_app_bundle(root):
+        for dirpath, dirnames, _ in os.walk(root):
+            for d in sorted(dirnames):
+                if d.endswith(".app") and not d.startswith("._"):
+                    return os.path.join(dirpath, d)
+        return None
+
+    @staticmethod
+    def _verify_app_bundle(app_path):
+        info_p = os.path.join(app_path, "Contents", "Info.plist")
+        macos_d = os.path.join(app_path, "Contents", "MacOS")
+        if not os.path.isfile(info_p) or not os.path.isdir(macos_d):
+            raise RuntimeError("The downloaded Search FX.app bundle is incomplete.")
+        exe_name = APP_NAME
+        try:
+            with open(info_p, "rb") as f:
+                pl = plistlib.load(f)
+                exe_name = str(pl.get("CFBundleExecutable") or APP_NAME)
+        except Exception:
+            pass
+        exe_p = os.path.join(macos_d, exe_name)
+        if not os.path.isfile(exe_p) or not os.access(exe_p, os.X_OK):
+            raise RuntimeError("The downloaded Search FX executable is missing or not runnable.")
+
+    @staticmethod
+    def _sh_quote(s):
+        return "'" + str(s).replace("'", "'\"'\"'") + "'"
+
+    @classmethod
+    def _write_swap_script(cls, script_path, pid, target_app, staged_app, stage_dir):
+        script = "\n".join([
+            "#!/bin/bash",
+            "PID=%d" % int(pid),
+            "TARGET=%s" % cls._sh_quote(target_app),
+            "STAGED=%s" % cls._sh_quote(staged_app),
+            "STAGE_DIR=%s" % cls._sh_quote(stage_dir),
+            'BACKUP="${TARGET}.ota-backup"',
+            "for _ in $(seq 1 120); do",
+            '  kill -0 "$PID" 2>/dev/null || break',
+            "  sleep 0.25",
+            "done",
+            'rm -rf "$BACKUP"',
+            'if [ -d "$TARGET" ]; then',
+            '  mv "$TARGET" "$BACKUP" || exit 1',
+            "fi",
+            'if mv "$STAGED" "$TARGET"; then',
+            '  rm -rf "$BACKUP"',
+            '  /usr/bin/xattr -cr "$TARGET" >/dev/null 2>&1 || true',
+            '  /usr/bin/open -n "$TARGET" >/dev/null 2>&1 || true',
+            '  rm -rf "$STAGE_DIR" >/dev/null 2>&1 || true',
+            "else",
+            '  [ -d "$BACKUP" ] && mv "$BACKUP" "$TARGET"',
+            "  exit 1",
+            "fi",
+            "",
+        ])
+        L.write_text(script_path, script)
+        os.chmod(script_path, 0o755)
+
+
+_SYSTEM_VOLUMES = {"macintosh hd", "macintosh hd - data", "preboot", "recovery", "vm", "update", "home", "net"}
+
+
+def permissions_status():
+    """Live readiness & macOS permissions summary for the Setup & Tour screen."""
+    s = load_settings()
+    vols_ok = True
+    ext_count = 0
+    if sys.platform == "darwin":
+        try:
+            names = os.listdir("/Volumes")
+            vols_ok = os.access("/Volumes", os.R_OK)
+            for n in names:
+                if n.startswith(".") or n.lower() in _SYSTEM_VOLUMES:
+                    continue
+                vp = os.path.join("/Volumes", n)
+                try:
+                    if os.path.isdir(vp) and os.path.realpath(vp) != "/":
+                        ext_count += 1
+                except OSError:
+                    pass
+        except OSError:
+            vols_ok = False
+
+    locs = []
+    for loc in s["locations"]:
+        p = loc["path"]
+        is_on = online(loc)
+        readable = bool(is_on and os.access(p, os.R_OK | os.X_OK))
+        locs.append({
+            "id": loc["id"],
+            "name": loc["name"],
+            "path": p,
+            "online": is_on,
+            "readable": readable,
+            "index_how": loc.get("index_how"),
+            "index_writable": bool(is_on and _writable(loc["index"])),
+        })
+
+    free_gb = 0.0
+    try:
+        free_gb = round(shutil.disk_usage(data_dir()).free / float(1024 ** 3), 1)
+    except OSError:
+        pass
+    m_ready = model_ready()
+    return {
+        "platform": sys.platform,
+        "volumes_ok": vols_ok,
+        "external_drives": ext_count,
+        "locations": locs,
+        "all_locations_readable": all(x["readable"] for x in locs if x["online"]),
+        "free_gb": free_gb,
+        "storage_ok": bool(m_ready or free_gb >= 1.2),
+        "model_ready": m_ready,
+        "efficiency_qos": bool(sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy")),
+        "onboarding_done": bool(s.get("onboarding_done")),
+    }
