@@ -66,10 +66,11 @@ class Srv(object):
                                   stdout=self.log, stderr=subprocess.STDOUT)
         for _ in range(100):
             try:
-                self.get("api/status")
-                return
+                if "error" not in self.get("api/status"):
+                    return
             except Exception:
-                time.sleep(0.2)
+                pass
+            time.sleep(0.2)
 
     def get(self, path, data=None):
         req = urllib.request.Request(self.url + path, data=json.dumps(data).encode() if data is not None else None,
@@ -560,6 +561,13 @@ ro = os.path.join(W, "Read Only")
 wav(os.path.join(ro, "x.wav"), 400)
 loc = Ad.add_location(ro)
 check("read-only folder: its index lives on this Mac instead", loc["index_how"] == "local" and loc["index"].startswith(os.environ["SFX_DATA"]), loc)
+raw_disk_settings = json.load(open(os.path.join(data, "settings.json"), encoding="utf-8"))
+raw_local_settings = json.load(open(os.path.join(os.environ["SFX_DATA"], "settings.json"), encoding="utf-8"))
+check("settings.json stores relative index paths (.searchfx, _SFX Search/index, indexes/<id>) rather than hard-coded absolute index paths",
+      any(x.get("index") == ".searchfx" for x in raw_disk_settings.get("locations", []))
+      and any(x.get("index") == "_SFX Search/index" for x in raw_disk_settings.get("locations", []))
+      and all(not os.path.isabs(x.get("index", "")) for x in raw_local_settings.get("locations", [])),
+      ([x.get("index") for x in raw_disk_settings.get("locations", [])], [x.get("index") for x in raw_local_settings.get("locations", [])]))
 check("names stay unique", Ad.unique_name("Sounds", ["sounds", "Sounds 2"]) == "Sounds 3")
 
 print("ALL PASS" if ok else "SOME FAILED")

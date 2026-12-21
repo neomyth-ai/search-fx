@@ -115,10 +115,55 @@ def bundle_app_path():
 
 
 # ------------------------------------------------------------------ settings
+def _home_root():
+    return os.path.realpath(os.path.abspath(os.path.expanduser("~")))
+
+
+def _unpack_location(raw):
+    loc = dict(raw)
+    p = str(loc.get("path") or "").strip()
+    if p:
+        exp = os.path.abspath(os.path.expanduser(p))
+        loc["path"] = os.path.realpath(exp) if os.path.exists(exp) else exp
+    idx = str(loc.get("index") or "").strip()
+    if idx and not os.path.isabs(idx):
+        base = data_dir() if loc.get("index_how") == "local" else loc.get("path", "")
+        full_idx = os.path.normpath(os.path.join(base, idx))
+        loc["index"] = os.path.realpath(full_idx) if os.path.exists(full_idx) else full_idx
+    return loc
+
+
+def _pack_location(raw):
+    loc = dict(raw)
+    p = str(loc.get("path") or "").strip()
+    idx = str(loc.get("index") or "").strip()
+    how = loc.get("index_how")
+    if idx and os.path.isabs(idx):
+        try:
+            if how == "local":
+                dd = _norm(data_dir())
+                ni = _norm(idx) if os.path.exists(idx) else os.path.abspath(idx)
+                if ni == dd or ni.startswith(dd.rstrip(os.sep) + os.sep):
+                    loc["index"] = os.path.relpath(ni, dd).replace(os.sep, "/")
+            elif p and how in ("drive", "legacy"):
+                np_ = _norm(p) if os.path.exists(p) else os.path.abspath(os.path.expanduser(p))
+                ni = _norm(idx) if os.path.exists(idx) else os.path.abspath(idx)
+                if L._mount_of(np_) == L._mount_of(ni):
+                    loc["index"] = os.path.relpath(ni, np_).replace(os.sep, "/")
+        except Exception:
+            pass
+    if p and os.path.isabs(p) and "SFX_DATA" not in os.environ:
+        home = _home_root()
+        np_ = _norm(p) if os.path.exists(p) else os.path.abspath(p)
+        if np_.startswith(home.rstrip(os.sep) + os.sep):
+            loc["path"] = "~/" + os.path.relpath(np_, home).replace(os.sep, "/")
+    return loc
+
+
 def load_settings():
     with _SETTINGS_LOCK:
         s = L.read_json(settings_path(), {}) or {}
-    s.setdefault("locations", [])
+    s["locations"] = [_unpack_location(x) for x in (s.get("locations") or []) if isinstance(x, dict)]
     s.setdefault("auto", True)
     s.setdefault("onboarding_done", False)
     s.setdefault("ota_checked_at", 0)
@@ -127,8 +172,10 @@ def load_settings():
 
 
 def save_settings(s):
+    out = dict(s)
+    out["locations"] = [_pack_location(x) for x in (s.get("locations") or []) if isinstance(x, dict)]
     with _SETTINGS_LOCK:
-        L.write_json(settings_path(), s)
+        L.write_json(settings_path(), out)
 
 
 def set_onboarding_done(done=True):

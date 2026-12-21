@@ -5,7 +5,10 @@
 
   <p>
     <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.2.0/Search-FX-1.2.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.2.0-macOS%20Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.2.0 DMG" />
+      <img src="https://img.shields.io/badge/Download%20v1.2.0-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.2.0 Apple Silicon DMG" />
+    </a>
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.2.0/Search-FX-1.2.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v1.2.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.2.0 Intel DMG" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.2.0">
       <img src="https://img.shields.io/badge/Release-v1.2.0%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.2.0" />
@@ -64,7 +67,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-1.2.0-Apple-Silicon.dmg` and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-1.2.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-1.2.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
@@ -121,6 +124,9 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprintin
 
 ---
 
-## License
+## License & AI Model Weights
 
-MIT License · Copyright © 2026 [NeoMyth.ai](https://github.com/neomyth-ai). Third-party open-source notices are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+- **Search FX Application & Source Code:** Released under the **MIT License** · Copyright © 2026 [NeoMyth.ai](https://github.com/neomyth-ai). Third-party open-source package notices are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+- **LAION-CLAP Listening Model Weights (`Apache-2.0` / `CC0-1.0` — Commercial Use & Redistribution Permitted):**
+  - Search FX does **not** bundle model weights inside this repository or the `.dmg` installer. On first setup, the app downloads the ONNX listening model on demand from [`Xenova/larger_clap_general`](https://huggingface.co/Xenova/larger_clap_general) (an ONNX conversion of [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general)), or copies an existing user-provided model folder.
+  - Upstream [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general) weights are published under the **Apache License 2.0** (`license: apache-2.0`), and the upstream [`LAION-AI/CLAP`](https://github.com/LAION-AI/CLAP) codebase is published under **CC0-1.0** — both explicitly permit **commercial use, modification, and redistribution** subject to preserving the standard Apache-2.0 license and attribution notices.

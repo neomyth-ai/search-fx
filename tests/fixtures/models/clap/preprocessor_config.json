@@ -1,0 +1,1 @@
+{"truncation": "rand_trunc", "frequency_min": 50, "frequency_max": 14000, "feature_size": 64, "sampling_rate": 48000, "hop_length": 480, "fft_window_size": 1024, "max_length_s": 10}

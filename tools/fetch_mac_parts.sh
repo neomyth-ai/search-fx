@@ -16,7 +16,8 @@ case "$ARCH" in
   x86_64) TRIPLE=x86_64-apple-darwin;  PLAT=macosx_13_0_x86_64; ZIG=x86_64-macos.13.0 ;;
   *) echo "usage: fetch_mac_parts.sh [arm64|x86_64]"; exit 2 ;;
 esac
-P="build/parts/$ARCH"
+WORK="${SFX_BUILD_WORK:-build}"
+P="$WORK/parts/$ARCH"
 mkdir -p "$P/wheels"
 
 # 1. Python: python-build-standalone, the stripped install-only build

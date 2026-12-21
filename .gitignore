@@ -13,8 +13,8 @@ dist/
 *.app.zip
 *.mp4
 
-# Never commit the ~785 MB listening model
-models/
+# Never commit the ~785 MB listening model at the repo root (keep tiny tests/fixtures/models/ tracked)
+/models/
 
 # Test scratch outputs written next to the fake fixture model
 tests/fixtures/models/clap/calibration.json
