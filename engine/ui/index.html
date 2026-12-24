@@ -1371,8 +1371,8 @@
             </div>
             <div class="spot-ctrl">
               <div class="spot-ctrl-l">
-                <button class="btn xs y" id="spotPlayBtn" title="Play / Pause (Space)">Play</button>
-                <button class="btn xs" id="spotMarkFrameBtn" title="Drop marked frame pin without stopping (m)">
+                <button type="button" class="btn xs y" id="spotPlayBtn" title="Play / Pause (Space)">Play</button>
+                <button type="button" class="btn xs" id="spotMarkFrameBtn" title="Drop marked frame pin without stopping (m)">
                   <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></span>
                   <span>Pin</span>
                 </button>
@@ -1778,10 +1778,15 @@ async function status(markActive){
     if (S.app) {
       renderApp(s);
       renderSync(s);
-      if (S.view === 'video') await loadSpotState(true);
+      const vi = s.vision_install || {};
+      const viBusy = /copying|downloading|starting/.test(vi.state || '');
+      if (S.view === 'video' && (!S.spot || s.spot_running || S.wasSpotRunning || viBusy)) {
+        await loadSpotState(true);
+      }
+      S.wasSpotRunning = !!s.spot_running;
       if (!$('#tourModal').hidden) paintTour();
-      const mi = s.model_install || {}, vi = s.vision_install || {}, ota = s.ota || {};
-      const modelBusy = /copying|downloading|starting|updating/.test(mi.state || '') || /copying|downloading|starting/.test(vi.state || '');
+      const mi = s.model_install || {}, ota = s.ota || {};
+      const modelBusy = /copying|downloading|starting|updating/.test(mi.state || '') || viBusy;
       const otaBusy = /checking|downloading|installing|restarting/.test(ota.state || '');
       const syncBusy = !!(s.sync.running || (s.sync.queue && s.sync.queue.length) || s.spot_running);
       next = (syncBusy || modelBusy || otaBusy) ? 1100 : (!S.locs.length ? 8000 : 30000);
@@ -1883,7 +1888,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.1.0');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.1.2');
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   renderOta(s);
   const none = !S.locs.length;
@@ -3140,8 +3145,8 @@ function paintTour(){
   }
 }
 
-// ================================================================== SearchFX Studio & Video Spotter (v2.1.1)
-const SpotAudio = {ctx: null, bufs: new Map(), loading: new Map(), queue: [], activeLoads: 0, preloadTimer: 0, nodes: [], masterVol: 1.0, raf: 0};
+// ================================================================== SearchFX Studio & Video Spotter (v2.1.2)
+const SpotAudio = {ctx: null, bufs: new Map(), loading: new Map(), queue: [], activeLoads: 0, preloadTimer: 0, nodes: [], masterVol: 1.0, raf: 0, wantPlay: false, playGen: 0};
 
 function hasRealVideo(){
   const sess = S.spot && S.spot.session;
@@ -3176,7 +3181,7 @@ function tryFallbackVideoProxy(){
   if (!v.dataset.proxyTried) {
     v.dataset.proxyTried = '1';
     toast('Optimizing video stream for smooth playback…', 2600);
-    const resumeAfter = !v.paused;
+    const resumeAfter = SpotAudio.wantPlay || !v.paused;
     v.src = '/spot_video?proxy=1&t=' + encodeURIComponent(sess.created_at || Date.now());
     v.load();
     if (resumeAfter) v.play().catch(() => {});
@@ -3188,38 +3193,47 @@ function tryFallbackVideoProxy(){
   return false;
 }
 function toggleSpotPlayback(){
+  if (isSpotPlaying() || SpotAudio.wantPlay) {
+    pauseSpotPlayback();
+    return;
+  }
+  SpotAudio.wantPlay = true;
+  if (!audio.paused) { try { audio.pause(); } catch (e) {} }
   if (hasRealVideo()) {
     const v = $('#spotVid');
-    if (!v) return;
-    if (v.paused) {
-      if (v.ended || (v.duration && v.currentTime >= v.duration - 0.04)) {
-        try { v.currentTime = 0; } catch (e) {}
-      }
-      if (v.readyState === 0) v.load();
-      const p = v.play();
-      if (p && p.then) {
-        p.then(() => { paintSpotTime(); }).catch(() => {
-          if (!tryFallbackVideoProxy()) paintSpotTime();
-        });
-      }
-    } else {
-      v.pause();
+    if (!v) { SpotAudio.wantPlay = false; paintSpotTime(); return; }
+    if (v.ended || (v.duration && v.currentTime >= v.duration - 0.04)) {
+      try { v.currentTime = 0; } catch (e) {}
+    }
+    if (v.readyState === 0) v.load();
+    const p = v.play();
+    if (p && p.then) {
+      p.then(() => {
+        if (!SpotAudio.wantPlay) {
+          try { v.pause(); } catch (e) {}
+          stopSpotVoices();
+          paintSpotTime();
+          return;
+        }
+        paintSpotTime();
+      }).catch(() => {
+        if (!SpotAudio.wantPlay) { paintSpotTime(); return; }
+        if (!tryFallbackVideoProxy()) {
+          SpotAudio.wantPlay = false;
+          paintSpotTime();
+        }
+      });
     }
     paintSpotTime();
     return;
   }
   const sess = S.spot && S.spot.session;
-  if (!sess || !sess.video) return;
-  if (S.vClock.playing) {
-    S.vClock.playing = false;
-    stopSpotVoices();
-    paintSpotTime();
-  } else {
-    if (S.vClock.t >= (sess.video.duration || 30) - 0.05) S.vClock.t = 0;
-    S.vClock.playing = true;
-    S.vClock.lastAt = performance.now();
-    scheduleSpotVoices();
-  }
+  if (!sess || !sess.video) { SpotAudio.wantPlay = false; paintSpotTime(); return; }
+  if (S.vClock.t >= (sess.video.duration || 30) - 0.05) S.vClock.t = 0;
+  S.vClock.playing = true;
+  S.vClock.lastAt = performance.now();
+  paintSpotTime();
+  scheduleSpotVoices();
 }
 function formatSmpteJs(sec, fps){
   const f = Math.max(1, Math.round(fps || 24));
@@ -3231,19 +3245,31 @@ function formatSmpteJs(sec, fps){
 }
 
 function pauseSpotPlayback(){
-  const v = $('#spotVid');
-  if (v && !v.paused) v.pause();
+  SpotAudio.wantPlay = false;
+  ++SpotAudio.playGen;
   S.vClock.playing = false;
-  stopSpotVoices();
+  stopSpotVoices(true);
+  const v = $('#spotVid');
+  if (v) {
+    try { v.pause(); } catch (e) {}
+  }
+  if (!audio.paused) {
+    try { audio.pause(); } catch (e) {}
+  }
+  paintSpotTime();
 }
 
-function stopSpotVoices(){
+function stopSpotVoices(suspendCtx){
+  ++SpotAudio.playGen;
   for (const n of SpotAudio.nodes) {
     try { n.src.stop(0); } catch (e) {}
     try { n.src.disconnect(); n.gain.disconnect(); } catch (e) {}
   }
   SpotAudio.nodes = [];
   cancelAnimationFrame(SpotAudio.raf);
+  if (suspendCtx && SpotAudio.ctx && SpotAudio.ctx.state === 'running') {
+    SpotAudio.ctx.suspend().catch(() => {});
+  }
 }
 
 function cueClipSliceSpec(cue){
@@ -3320,11 +3346,13 @@ function preloadSpotSessionBuffers(sess){
 }
 
 async function scheduleSpotVoices(){
-  stopSpotVoices();
+  stopSpotVoices(false);
+  const gen = ++SpotAudio.playGen;
   const sess = S.spot && S.spot.session;
-  if (!isSpotPlaying() || !sess || !sess.cues) return;
+  if ((!isSpotPlaying() && !SpotAudio.wantPlay) || !sess || !sess.cues) return;
   if (!SpotAudio.ctx) SpotAudio.ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (SpotAudio.ctx.state === 'suspended') { try { await SpotAudio.ctx.resume(); } catch (e) {} }
+  if (gen !== SpotAudio.playGen || (!isSpotPlaying() && !SpotAudio.wantPlay)) return;
 
   const vNow = curSpotTime();
   const upcoming = sess.cues.filter(c => {
@@ -3339,7 +3367,7 @@ async function scheduleSpotVoices(){
     if (!spec) continue;
     const tIn = +c.timeline_in || 0, tOut = +c.timeline_out || 0, sIn = +c.source_in || 0;
     const scheduleOne = entry => {
-      if (!entry || !entry.buf || !isSpotPlaying()) return;
+      if (gen !== SpotAudio.playGen || !entry || !entry.buf || (!isSpotPlaying() && !SpotAudio.wantPlay)) return;
       const buf = entry.buf, baseOff = entry.baseOffset || 0;
       const curV = curSpotTime();
       if (tOut <= curV + 0.02) return;
@@ -3408,22 +3436,27 @@ function paintSpotTime(){
   const cur = Math.min(durV, Math.max(0, curSpotTime()));
   const fps = sess.video.fps || 24;
   const frame = Math.round(cur * fps);
-  $('#spotTc').textContent = `${pclock(cur, durV)} / ${pclock(durV, durV)}`;
-  $('#spotTc').title = `Frame ${frame} · ${Math.round(fps)} fps`;
+  const tcTxt = `${pclock(cur, durV)} / ${pclock(durV, durV)}`;
+  const tcEl = $('#spotTc');
+  if (tcEl && tcEl.textContent !== tcTxt) tcEl.textContent = tcTxt;
   const smEl = $('#stSmpte');
   if (smEl) {
-    smEl.textContent = formatSmpteJs(cur, fps);
-    smEl.title = `Frame ${frame} · ${Math.round(fps)} fps`;
+    const smTxt = formatSmpteJs(cur, fps);
+    if (smEl.textContent !== smTxt) smEl.textContent = smTxt;
   }
   const trackEl = $('#spotTlLanes .tl-track');
   if (trackEl) {
     const wrapRc = $('#spotTlWrap').getBoundingClientRect();
     const trkRc = trackEl.getBoundingClientRect();
-    const x = (trkRc.left - wrapRc.left) + (cur / Math.max(0.1, durV)) * trkRc.width;
-    $('#spotPh').style.left = Math.round(x) + 'px';
+    const x = Math.round((trkRc.left - wrapRc.left) + (cur / Math.max(0.1, durV)) * trkRc.width) + 'px';
+    const phEl = $('#spotPh');
+    if (phEl && phEl.style.left !== x) phEl.style.left = x;
   }
-  $('#spotPlayBtn').textContent = isSpotPlaying() ? 'Pause' : 'Play';
-  if (isSpotPlaying() && sess.cues && sess.cues.length) {
+  const playingNow = isSpotPlaying() || !!SpotAudio.wantPlay;
+  const wantLbl = playingNow ? 'Pause' : 'Play';
+  const pb = $('#spotPlayBtn');
+  if (pb && pb.textContent !== wantLbl) pb.textContent = wantLbl;
+  if (playingNow && sess.cues && sess.cues.length) {
     const live = sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0) && c.lane !== 'ambience' && c.lane !== 'music')
               || sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0));
     const lid = live ? live.id : '';
@@ -3567,7 +3600,8 @@ function renderSpotView(fromPoll){
   if (S.spotVidKey !== vKey) {
     S.spotVidKey = vKey;
     S.spotVideoFallback = false;
-    stopSpotVoices();
+    SpotAudio.wantPlay = false;
+    stopSpotVoices(true);
     SpotAudio.bufs.clear();
     SpotAudio.queue = [];
     SpotAudio.videoReadyFallback = false;
@@ -4084,10 +4118,30 @@ $('#spotEmptyPick').onclick = () => chooseSpotVideo();
 $('#spotEmptyEngine').onclick = openSpotEngineSettings;
 $('#spotEngineBtn').onclick = openSpotEngineSettings;
 $('#spotRerunBtn').onclick = rerunSpotVideo;
-$('#spotPlayBtn').onclick = () => toggleSpotPlayback();
+let _lastSpotToggleTs = 0;
+function handleSpotToggleInput(e){
+  if (e) {
+    if (e.type === 'click' && e.detail > 0 && (performance.now() - _lastSpotToggleTs) < 600) {
+      e.preventDefault();
+      return;
+    }
+    if (e.type === 'pointerdown') {
+      if (e.button != null && e.button !== 0) return;
+      _lastSpotToggleTs = performance.now();
+      e.preventDefault();
+    }
+  }
+  toggleSpotPlayback();
+}
+$('#spotPlayBtn').addEventListener('pointerdown', handleSpotToggleInput);
+$('#spotPlayBtn').onclick = handleSpotToggleInput;
+$('#spotVbox').addEventListener('pointerdown', e => {
+  if (e.target && e.target.closest && e.target.closest('#spotTheaterBtn')) return;
+  handleSpotToggleInput(e);
+});
 $('#spotVbox').onclick = e => {
   if (e.target && e.target.closest && e.target.closest('#spotTheaterBtn')) return;
-  toggleSpotPlayback();
+  handleSpotToggleInput(e);
 };
 if ($('#spotTheaterBtn')) $('#spotTheaterBtn').onclick = e => {
   e.stopPropagation();
@@ -4133,8 +4187,8 @@ if ($('#stLayoutGrp')) $('#stLayoutGrp').addEventListener('click', e => {
 }
 $('#spotGuideVol').oninput = e => { $('#spotVid').volume = +e.target.value; };
 $('#spotSfxVol').oninput = e => { SpotAudio.masterVol = +e.target.value; if (isSpotPlaying()) scheduleSpotVoices(); };
-$('#spotVid').addEventListener('play', () => { paintSpotTime(); scheduleSpotVoices(); tickSpotPlayhead(); });
-$('#spotVid').addEventListener('playing', () => { paintSpotTime(); tickSpotPlayhead(); });
+$('#spotVid').addEventListener('play', () => { SpotAudio.wantPlay = true; paintSpotTime(); scheduleSpotVoices(); tickSpotPlayhead(); });
+$('#spotVid').addEventListener('playing', () => { SpotAudio.wantPlay = true; paintSpotTime(); tickSpotPlayhead(); });
 $('#spotVid').addEventListener('timeupdate', () => {
   paintSpotTime();
   if (isSpotPlaying() && SpotAudio.nodes.length === 0) scheduleSpotVoices();
@@ -4143,8 +4197,8 @@ $('#spotVid').addEventListener('timeupdate', () => {
     if (sess) preloadSpotSessionBuffers(sess);
   }
 });
-$('#spotVid').addEventListener('pause', () => { stopSpotVoices(); paintSpotTime(); });
-$('#spotVid').addEventListener('ended', () => { stopSpotVoices(); paintSpotTime(); });
+$('#spotVid').addEventListener('pause', () => { SpotAudio.wantPlay = false; stopSpotVoices(true); paintSpotTime(); });
+$('#spotVid').addEventListener('ended', () => { SpotAudio.wantPlay = false; stopSpotVoices(true); paintSpotTime(); });
 $('#spotVid').addEventListener('seeked', () => {
   paintSpotTime();
   const sess = S.spot && S.spot.session;

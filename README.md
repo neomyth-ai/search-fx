@@ -4,14 +4,14 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.1/Search-FX-2.1.1-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.1.1-Apple%20Silicon%20DMG-2DD4BF?style=for-the-badge&logo=apple&logoColor=05221E&labelColor=111111" alt="Download Search FX v2.1.1 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.2/Search-FX-2.1.2-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.1.2-Apple%20Silicon%20DMG-2DD4BF?style=for-the-badge&logo=apple&logoColor=05221E&labelColor=111111" alt="Download Search FX v2.1.2 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.1/Search-FX-2.1.1-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.1.1-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.1.1 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.2/Search-FX-2.1.2-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.1.2-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.1.2 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.1.1">
-      <img src="https://img.shields.io/badge/Release-v2.1.1%20SearchFX%20Studio-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.1.1" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.1.2">
+      <img src="https://img.shields.io/badge/Release-v2.1.2%20SearchFX%20Studio-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.1.2" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -90,7 +90,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-2.1.1-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.1.1-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-2.1.2-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.1.2-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
