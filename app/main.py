@@ -109,6 +109,9 @@ def run_worker(argv):
         import sfx
         sys.argv = ["sfx"] + list(args)
         sfx.main()
+    elif name == "spotter":
+        import spotter
+        spotter.main(args)
     else:
         sys.stderr.write("unknown worker: %s\n" % name)
         sys.exit(2)
@@ -133,6 +136,21 @@ class Bridge(object):
         if isinstance(res, str):
             res = [res]
         return [str(p) for p in (res or [])]
+
+    def choose_video(self):
+        """The Mac's file picker for selecting an edit or scene video (.mp4, .mov, .m4v, .webm)."""
+        import webview
+        kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if kind is None:
+            kind = webview.OPEN_DIALOG
+        res = self.window.create_file_dialog(
+            kind,
+            allow_multiple=False,
+            file_types=("Video Files (*.mp4;*.mov;*.m4v;*.webm;*.mkv;*.avi)", "All files (*.*)"),
+        )
+        if isinstance(res, str):
+            return res
+        return str(res[0]) if res else ""
 
     def copy_file(self, path):
         """Put the actual audio file on the Mac clipboard (Cmd+V pastes into Premiere, Resolve or Finder)."""

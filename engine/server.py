@@ -34,11 +34,13 @@ import webbrowser
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sfxlib as L  # noqa: E402
+import spotter as SP  # noqa: E402
 
 APP_MODE = os.environ.get("SFX_APP") == "1"
 if APP_MODE:
     import appdata as A  # noqa: E402
     os.environ.setdefault("SFX_MODELS", A.model_dir())
+    os.environ.setdefault("SFX_VISION_MODELS", A.vision_dir())
 
 PORT = int(os.environ.get("SFX_PORT", "0" if APP_MODE else "8765"))
 UI = os.path.join(HERE, "ui", "index.html")
@@ -56,10 +58,11 @@ else:
                            else os.path.expanduser("~/.config"), "NeoMyth SFX Search")
     SETTINGS = os.path.join(SUPPORT, "settings.json")
 PULLS_PATH = os.path.join(SUPPORT, "pulls.json")
+SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
 CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
 FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
 
-ENGINE_FILES = ("server.py", "sfxlib.py", "build_index.py", "ui/index.html")
+ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "build_index.py", "ui/index.html")
 
 
 def code_version():
@@ -90,11 +93,19 @@ STATE = {
     "src_sig": None,          # app: which locations the loaded index covers
     "last_active": time.time(),
     "battery_paused": False,
+    "spot": {
+        "job": {"running": False, "phase": None, "done": 0, "total": 0, "error": None, "started": None, "finished": None},
+        "proc": None,
+        "session": None,
+        "last_export": None,
+    },
 }
 MODEL = A.ModelInstall() if APP_MODE else None
+VISION = A.VisionModelInstall() if APP_MODE else None
 OTA = A.AppUpdater() if APP_MODE else None
 MODEL_UPD = A.ModelUpdater() if APP_MODE else None
 _BATT_CACHE = {"at": 0.0, "val": False}
+_SPOT_LOCK = threading.RLock()
 
 
 def touch_active():
@@ -642,6 +653,143 @@ def choose_folder(start, prompt="Choose the folder that holds your sound effects
     return (out.rstrip("/") or "/"), None
 
 
+def choose_video_file(prompt="Choose the video cut you want sound effects spotted for"):
+    """The Mac's file picker for selecting a video file when running in a browser window."""
+    script = 'POSIX path of (choose file with prompt "%s" of type {"public.movie", "mp4", "mov", "m4v", "webm"})' % prompt.replace('"', "'")
+    try:
+        r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
+    except Exception as e:
+        return None, str(e)
+    if r.returncode != 0:
+        return None, (None if "-128" in (r.stderr or "") else (r.stderr or "").strip() or "the file picker didn't open")
+    return r.stdout.strip(), None
+
+
+# ------------------------------------------------------------------ Video Spotter orchestration
+VIDEO_MIME = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".mov": "video/quicktime",
+    ".webm": "video/webm",
+    ".mkv": "video/x-matroska",
+    ".avi": "video/x-msvideo",
+}
+
+
+def _load_spot_session():
+    with _SPOT_LOCK:
+        if STATE["spot"]["session"] is None:
+            saved = L.read_json(SPOT_SESSION_PATH)
+            if isinstance(saved, dict) and isinstance(saved.get("video"), dict):
+                vp = saved["video"].get("path") or ""
+                if vp and os.path.isfile(vp):
+                    STATE["spot"]["session"] = saved
+        return STATE["spot"]["session"]
+
+
+def _save_spot_session(sess):
+    with _SPOT_LOCK:
+        STATE["spot"]["session"] = sess
+        os.makedirs(SUPPORT, exist_ok=True)
+        if sess is None:
+            try:
+                os.remove(SPOT_SESSION_PATH)
+            except OSError:
+                pass
+        else:
+            L.write_json(SPOT_SESSION_PATH, sess)
+
+
+def spot_payload():
+    sess = _load_spot_session()
+    with _SPOT_LOCK:
+        job = dict(STATE["spot"]["job"])
+        exp = dict(STATE["spot"]["last_export"]) if STATE["spot"]["last_export"] else None
+    v_ready = A.vision_ready() if APP_MODE else SP.vision_model_ready()
+    pub_cfg = A.spot_settings_public() if APP_MODE else {
+        "has_gemini_key": bool(os.environ.get("SFX_GEMINI_API_KEY")),
+        "gemini_hint": "env" if os.environ.get("SFX_GEMINI_API_KEY") else "",
+        "spot_engine": "auto",
+    }
+    return {
+        "vision_ready": v_ready,
+        "vision_install": dict(VISION.state) if VISION else None,
+        "settings": pub_cfg,
+        "job": job,
+        "session": sess,
+        "last_export": exp,
+    }
+
+
+def start_spot_job(video_path, mode="auto", density="balanced"):
+    vp = os.path.realpath(os.path.abspath(os.path.expanduser(str(video_path or "").strip())))
+    SP.probe_video(vp)  # validate immediately before spawning background worker
+    with _SPOT_LOCK:
+        old_p = STATE["spot"].get("proc")
+        if old_p is not None and old_p.poll() is None:
+            try:
+                old_p.terminate()
+            except Exception:
+                pass
+        STATE["spot"]["job"] = {
+            "running": True, "phase": "starting", "done": 0, "total": 1,
+            "error": None, "video": os.path.basename(vp), "started": time.time(), "finished": None,
+        }
+        STATE["spot"]["last_export"] = None
+
+    def _worker():
+        out_json = os.path.join(A.cache_dir() if APP_MODE else CACHE, "spot-result-%d.json" % int(time.time() * 1000))
+        os.makedirs(os.path.dirname(out_json), exist_ok=True)
+        cmd = worker_cmd("spotter", ["--video", vp, "--out", out_json, "--mode", mode, "--density", density])
+        if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
+            cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
+        env = dict(os.environ)
+        if APP_MODE:
+            env["SFX_APP"] = "1"
+            env["SFX_MODELS"] = os.environ.get("SFX_MODELS") or A.model_dir()
+            env["SFX_VISION_MODELS"] = os.environ.get("SFX_VISION_MODELS") or A.vision_dir()
+        err_lines = []
+        try:
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+            with _SPOT_LOCK:
+                STATE["spot"]["proc"] = p
+            for line in p.stdout:
+                line = line.rstrip()
+                if line.startswith("@@"):
+                    try:
+                        d = json.loads(line[2:])
+                    except ValueError:
+                        continue
+                    with _SPOT_LOCK:
+                        STATE["spot"]["job"].update(phase=d.get("phase"), done=d.get("done") or 0, total=d.get("total") or 1)
+                elif line:
+                    err_lines.append(line)
+            rc = p.wait()
+            if rc == 0 and os.path.isfile(out_json):
+                sess = L.read_json(out_json)
+                try:
+                    os.remove(out_json)
+                except OSError:
+                    pass
+                _save_spot_session(sess)
+                with _SPOT_LOCK:
+                    STATE["spot"]["job"].update(running=False, phase="done", error=None, finished=time.time())
+            else:
+                msg = (err_lines[-1] if err_lines else "Video spotting stopped (code %d)." % rc)
+                msg = re.sub(r"^RuntimeError:\s*|^ValueError:\s*", "", msg)
+                with _SPOT_LOCK:
+                    STATE["spot"]["job"].update(running=False, phase="error", error=msg, finished=time.time())
+        except Exception as e:
+            with _SPOT_LOCK:
+                STATE["spot"]["job"].update(running=False, phase="error", error=str(e), finished=time.time())
+        finally:
+            with _SPOT_LOCK:
+                STATE["spot"]["proc"] = None
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
+
+
 def switch_library():
     """After the library folder changes: read the index against the new folder, then look for what's new there."""
     load_index()
@@ -706,6 +854,9 @@ def status_payload(index):
         s["model_install"] = dict(MODEL.state) if MODEL else None
         s["model_from_drive"] = bool(not s["model"] and A.drive_model(cfg["locations"]))
         s["model_update"] = MODEL_UPD.refresh_local() if MODEL_UPD else None
+        s["vision_model"] = A.vision_ready()
+        s["vision_install"] = dict(VISION.state) if VISION else None
+        s["spot_running"] = bool(STATE["spot"]["job"].get("running"))
         s["ota"] = OTA.snapshot() if OTA else None
         s["report"] = any(x["report"] for x in s["locations"])
         s["paths_ok"] = 1.0
@@ -846,6 +997,17 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, OTA.snapshot())
         if u.path == "/api/permissions" and APP_MODE:
             return self._send(200, A.permissions_status())
+        if u.path == "/api/spot":
+            touch_active()
+            return self._send(200, spot_payload())
+        if u.path == "/spot_video":
+            touch_active()
+            sess = _load_spot_session()
+            vp = ((sess or {}).get("video") or {}).get("path") or ""
+            if not vp or not os.path.isfile(vp):
+                return self._send(404, {"error": "video not found"})
+            ext = os.path.splitext(vp)[1].lower()
+            return self._file(vp, VIDEO_MIME.get(ext, "video/mp4"))
         if index is None:
             return self._send(503, {"error": "loading"})
         if u.path == "/api/status":
@@ -956,9 +1118,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(200, {"ok": False, "error": err, "permissions": A.permissions_status()})
                 return self._send(200, {"ok": True, "chosen": p, "cancelled": not p, "permissions": A.permissions_status()})
             return self._send(200, {"ok": True, "permissions": A.permissions_status()})
+        if u.path == "/api/vision_model" and APP_MODE:
+            folder = body.get("folder")
+            if body.get("choose"):
+                if sys.platform != "darwin":
+                    return self._send(200, {"ok": False, "can_choose": False})
+                folder, err = choose_folder(None, "Choose the folder holding the Search FX local vision model")
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not folder:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if A.vision_ready() and not folder:
+                return self._send(200, {"ok": True, "ready": True, "state": VISION.state})
+            try:
+                started = VISION.start(folder=folder)
+            except ValueError as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "started": started, "state": VISION.state})
         index = ix()
         if index is None:
             return self._send(503, {"error": "loading"})
+        if u.path == "/api/spot":
+            return self.spot_action(body, index)
         if u.path == "/api/reveal":
             try:
                 r = index.recs[int(body.get("i"))]
@@ -1254,6 +1435,174 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "url": url})
         return self._send(400, {"error": "unknown"})
 
+    # --- Video Spotter actions
+    def spot_action(self, body, index):
+        act = body.get("action") or "status"
+        if act == "settings":
+            if not APP_MODE:
+                return self._send(400, {"error": "Spotter settings are managed in the Mac app."})
+            pub = A.set_spot_settings(
+                gemini_api_key=body.get("gemini_api_key") if "gemini_api_key" in body else None,
+                spot_engine=body.get("spot_engine"),
+            )
+            return self._send(200, {"ok": True, "settings": pub, "spot": spot_payload()})
+
+        if act == "analyze":
+            if len(index.recs) == 0:
+                return self._send(400, {"ok": False, "error": "Add at least one sound library folder first so Search FX has sounds to place on your video."})
+            vp = body.get("path")
+            if body.get("choose") and not vp:
+                if sys.platform != "darwin":
+                    return self._send(200, {"ok": False, "can_choose": False})
+                vp, err = choose_video_file()
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not vp:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if not vp:
+                sess = _load_spot_session()
+                vp = ((sess or {}).get("video") or {}).get("path")
+            if not vp:
+                return self._send(400, {"ok": False, "error": "Choose a video file first."})
+            cfg = A.load_settings() if APP_MODE else {}
+            mode = body.get("mode") or cfg.get("spot_engine") or "auto"
+            if mode not in ("auto", "local", "gemini"):
+                mode = "auto"
+            density = body.get("density") or "balanced"
+            if density not in ("sparse", "balanced", "rich"):
+                density = "balanced"
+            try:
+                start_spot_job(vp, mode=mode, density=density)
+            except (ValueError, RuntimeError, OSError) as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "spot": spot_payload()})
+
+        if act == "cancel":
+            with _SPOT_LOCK:
+                p = STATE["spot"].get("proc")
+                if p is not None and p.poll() is None:
+                    try:
+                        p.terminate()
+                    except Exception:
+                        pass
+                STATE["spot"]["job"].update(running=False, phase="cancelled", finished=time.time())
+            return self._send(200, {"ok": True, "spot": spot_payload()})
+
+        if act == "clear":
+            _save_spot_session(None)
+            with _SPOT_LOCK:
+                STATE["spot"]["last_export"] = None
+            return self._send(200, {"ok": True, "spot": spot_payload()})
+
+        sess = _load_spot_session()
+        if not sess:
+            return self._send(400, {"ok": False, "error": "No spotted video yet. Drop or choose a video first."})
+
+        if act == "update_cue":
+            cid = str(body.get("id") or "")
+            cues = sess.get("cues") or []
+            target = next((c for c in cues if c.get("id") == cid), None)
+            if not target:
+                return self._send(404, {"ok": False, "error": "Cue not found."})
+            if "lane" in body and body["lane"] in SP.LANE_META:
+                target["lane"] = body["lane"]
+            if "query" in body and str(body["query"]).strip() and str(body["query"]).strip() != target.get("query"):
+                target["query"] = str(body["query"]).strip()[:140]
+                if body.get("label"):
+                    target["label"] = str(body["label"]).strip()[:64]
+                re_matched = SP.match_cue_to_library(index, target, peaks_fn=peaks_for, top_n=3)
+                target["candidates"] = re_matched["candidates"]
+                target["selected"] = 0
+            if "selected" in body:
+                target["selected"] = int(body["selected"] or 0)
+            if "muted" in body:
+                target["muted"] = bool(body["muted"])
+            if "nudge_sec" in body:
+                target["nudge_sec"] = round(max(-10.0, min(10.0, float(body["nudge_sec"] or 0.0))), 4)
+            if "gain_db" in body:
+                target["gain_db"] = round(max(-36.0, min(12.0, float(body["gain_db"] or 0.0))), 1)
+            SP._recompute_cue_placement(target, video_dur=float(sess["video"]["duration"]))
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "cue": target, "spot": spot_payload()})
+
+        if act == "add_cue":
+            vdur = float(sess["video"]["duration"])
+            t_hit = max(0.0, min(vdur - 0.05, float(body.get("time") or 0.0)))
+            ln = str(body.get("lane") or "hits").lower()
+            if ln not in SP.LANE_META:
+                ln = "hits"
+            q = re.sub(r"\s+", " ", str(body.get("query") or "")).strip()
+            if not q:
+                return self._send(400, {"ok": False, "error": "Type a sound description for the new cue."})
+            raw_c = {
+                "id": "cue_%d" % int(time.time() * 1000),
+                "lane": ln,
+                "start": round(t_hit if ln in ("ambience", "foley") else max(0.0, t_hit - 0.2), 4),
+                "hit": round(t_hit, 4),
+                "end": round(min(vdur, t_hit + (5.0 if ln == "ambience" else 2.0)), 4),
+                "label": str(body.get("label") or q)[:60],
+                "query": q[:140],
+                "shape": "steady" if ln == "ambience" else "one-shot",
+                "gain_db": SP.LANE_META[ln]["default_gain"],
+                "confidence": 1.0,
+                "source": "manual",
+            }
+            matched = SP.match_cue_to_library(index, raw_c, peaks_fn=peaks_for, top_n=3)
+            SP._recompute_cue_placement(matched, video_dur=vdur)
+            sess.setdefault("cues", []).append(matched)
+            sess["cues"].sort(key=lambda c: (float(c.get("hit") or 0), SP.LANE_ORDER.index(c.get("lane") or "hits")))
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "cue": matched, "spot": spot_payload()})
+
+        if act == "delete_cue":
+            cid = str(body.get("id") or "")
+            sess["cues"] = [c for c in (sess.get("cues") or []) if c.get("id") != cid]
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "spot": spot_payload()})
+
+        if act == "export":
+            dest = body.get("dest")
+            if body.get("choose") and not dest:
+                if sys.platform != "darwin":
+                    return self._send(200, {"ok": False, "can_choose": False})
+                start_dir = os.path.dirname((sess.get("video") or {}).get("path") or "") or None
+                dest, err = choose_folder(start_dir, "Choose your project or episode folder for the Premiere / Resolve timeline package")
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not dest:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if not dest:
+                # Default staging folder next to cache or beside video when quick-dragging/opening
+                vdir_parent = os.path.dirname((sess.get("video") or {}).get("path") or "")
+                dest = vdir_parent if (vdir_parent and os.access(vdir_parent, os.W_OK)) else (A.cache_dir() if APP_MODE else CACHE)
+            try:
+                res = SP.export_spot_package(sess, index, dest, include_alternates=bool(body.get("include_alternates", True)))
+            except (ValueError, RuntimeError, OSError) as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            with _SPOT_LOCK:
+                STATE["spot"]["last_export"] = res
+            if body.get("reveal") and sys.platform == "darwin" and os.path.isdir(res["folder"]):
+                subprocess.Popen(["open", res["folder"]])
+            return self._send(200, dict(ok=True, export=res, spot=spot_payload()))
+
+        if act == "open_nle":
+            target = str(body.get("target") or "finder").lower()
+            with _SPOT_LOCK:
+                exp = STATE["spot"].get("last_export")
+            if not exp or not os.path.isfile(exp.get("premiere_xml") or ""):
+                vdir_parent = os.path.dirname((sess.get("video") or {}).get("path") or "")
+                dest = vdir_parent if (vdir_parent and os.access(vdir_parent, os.W_OK)) else (A.cache_dir() if APP_MODE else CACHE)
+                exp = SP.export_spot_package(sess, index, dest, include_alternates=True)
+                with _SPOT_LOCK:
+                    STATE["spot"]["last_export"] = exp
+            try:
+                res = SP.open_in_nle(target, exp["premiere_xml"], exp["resolve_fcpxml"], exp["folder"])
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(res, export=exp, spot=spot_payload()))
+
+        return self._send(400, {"ok": False, "error": "Unknown spot action."})
+
 
 def locations_changed(sync_ids):
     """After a location was added, removed, renamed, switched on or off: reload, then update the new ones."""
@@ -1383,6 +1732,16 @@ def shutdown():
         except Exception:
             try:
                 p.kill()
+            except Exception:
+                pass
+    sp = STATE["spot"].get("proc")
+    if sp is not None and sp.poll() is None:
+        try:
+            sp.terminate()
+            sp.wait(timeout=5)
+        except Exception:
+            try:
+                sp.kill()
             except Exception:
                 pass
     if SRV is not None:

@@ -81,6 +81,11 @@ def model_dir():
     return os.environ.get("SFX_MODELS") or os.path.join(data_dir(), "models", "clap")
 
 
+def vision_dir():
+    """Where the app looks for the local CLIP-ViT vision model (~155 MB, MIT) used by Video Spotter."""
+    return os.environ.get("SFX_VISION_MODELS") or os.path.join(data_dir(), "models", "clip")
+
+
 def settings_path():
     return os.path.join(data_dir(), "settings.json")
 
@@ -168,7 +173,31 @@ def load_settings():
     s.setdefault("onboarding_done", False)
     s.setdefault("ota_checked_at", 0)
     s.setdefault("model_checked_at", 0)
+    s.setdefault("gemini_api_key", "")
+    s.setdefault("spot_engine", "auto")
     return s
+
+
+def set_spot_settings(gemini_api_key=None, spot_engine=None):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        if gemini_api_key is not None:
+            s["gemini_api_key"] = str(gemini_api_key).strip()
+        if spot_engine in ("auto", "local", "gemini"):
+            s["spot_engine"] = spot_engine
+        save_settings(s)
+        return spot_settings_public(s)
+
+
+def spot_settings_public(s=None):
+    s = s or load_settings()
+    key = str(s.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
+    hint = ("%s…%s" % (key[:4], key[-4:])) if len(key) >= 10 else ("set" if key else "")
+    return {
+        "has_gemini_key": bool(key),
+        "gemini_hint": hint,
+        "spot_engine": s.get("spot_engine") if s.get("spot_engine") in ("auto", "local", "gemini") else "auto",
+    }
 
 
 def save_settings(s):
@@ -1203,6 +1232,131 @@ def permissions_status():
         "free_gb": free_gb,
         "storage_ok": bool(m_ready or free_gb >= 1.2),
         "model_ready": m_ready,
+        "vision_ready": vision_ready(),
         "efficiency_qos": bool(sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy")),
         "onboarding_done": bool(s.get("onboarding_done")),
     }
+
+
+# ------------------------------------------------------------------ Video Spotter local vision model installer
+VISION_URL = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main"
+VISION_FILES = [
+    "tokenizer.json",
+    "preprocessor_config.json",
+    "config.json",
+    "onnx/vision_model_quantized.onnx",
+    "onnx/text_model_quantized.onnx",
+]
+VISION_REQUIRED = (
+    "tokenizer.json",
+    "onnx/vision_model_quantized.onnx",
+    "onnx/text_model_quantized.onnx",
+)
+VISION_GUESS_BYTES = {
+    "onnx/vision_model_quantized.onnx": 89_120_000,
+    "onnx/text_model_quantized.onnx": 64_500_000,
+    "tokenizer.json": 2_225_000,
+}
+
+
+def vision_ready(vdir=None):
+    d = vdir or vision_dir()
+    for f in VISION_REQUIRED:
+        p = os.path.join(d, f)
+        if not os.path.isfile(p) or os.path.getsize(p) == 0:
+            return False
+    return True
+
+
+def find_vision_in(folder):
+    if not folder:
+        raise ValueError("No folder given.")
+    p = _norm(folder)
+    if not os.path.isdir(p):
+        raise ValueError("That folder isn't there: %s" % folder)
+    cands = [p, os.path.dirname(p), os.path.join(p, "clip"), os.path.join(p, "models", "clip")]
+    try:
+        for sub in sorted(os.listdir(p)):
+            sp = os.path.join(p, sub)
+            if not sub.startswith(".") and os.path.isdir(sp):
+                cands.extend([sp, os.path.join(sp, "clip"), os.path.join(sp, "models", "clip")])
+    except OSError:
+        pass
+    for c in cands:
+        if vision_ready(c):
+            return c
+    raise ValueError("That folder doesn't hold the Search FX local vision model "
+                     "(look for tokenizer.json and onnx/vision_model_quantized.onnx).")
+
+
+class VisionModelInstall(object):
+    """Downloads or copies the ~155 MB MIT-licensed CLIP-ViT ONNX vision model on demand."""
+
+    def __init__(self):
+        self.state = {"state": "idle", "done": 0, "total": 0, "file": None, "error": None, "source": None}
+        self._t = None
+
+    def running(self):
+        return self._t is not None and self._t.is_alive()
+
+    def start(self, on_done=None, folder=None):
+        if self.running():
+            return False
+        chosen = find_vision_in(folder) if folder else None
+        self.state = {"state": "starting", "done": 0, "total": 0, "file": None, "error": None,
+                      "source": None, "started": time.time()}
+        self._t = threading.Thread(target=self._run, args=(on_done, chosen), daemon=True)
+        self._t.start()
+        return True
+
+    def _run(self, on_done, chosen=None):
+        dest = vision_dir()
+        mi = ModelInstall()
+        try:
+            os.makedirs(os.path.join(dest, "onnx"), exist_ok=True)
+            if chosen:
+                if _norm(chosen) != _norm(dest):
+                    files = [f for f in VISION_FILES if os.path.exists(os.path.join(chosen, f))]
+                    self.state.update(state="copying", source="folder",
+                                      total=sum(os.path.getsize(os.path.join(chosen, f)) for f in files))
+                    done = 0
+                    for f in files:
+                        out = os.path.join(dest, f)
+                        src_p = os.path.join(chosen, f)
+                        self.state["file"] = f
+                        tmp = out + ".part"
+                        shutil.copy2(src_p, tmp)
+                        os.replace(tmp, out)
+                        done += os.path.getsize(out)
+                        self.state["done"] = done
+                else:
+                    self.state.update(source="folder")
+            else:
+                base = (os.environ.get("SFX_VISION_URL") or VISION_URL).rstrip("/")
+                self.state.update(state="downloading", source="internet")
+                sizes = {f: mi._remote_size(base + "/" + f) or VISION_GUESS_BYTES.get(f, 2000) for f in VISION_FILES}
+                self.state["total"] = sum(sizes.values())
+                finished = 0
+                for f in VISION_FILES:
+                    out = os.path.join(dest, f)
+                    if os.path.exists(out) and os.path.getsize(out) > 0:
+                        finished += sizes[f]
+                        self.state["done"] = finished
+                        continue
+                    self.state["file"] = f
+                    ok = mi._fetch(base + "/" + f, out, lambda n, f=f: self.state.__setitem__("done", finished + n))
+                    if not ok and f in VISION_REQUIRED:
+                        raise RuntimeError("couldn't download %s. Check the internet connection and try again." % f)
+                    finished += sizes[f]
+                    self.state["done"] = finished
+            if not vision_ready(dest):
+                raise RuntimeError("the vision model files are incomplete")
+            self.state.update(state="done", finished=time.time())
+        except Exception as e:
+            self.state.update(state="error", error=str(e) or e.__class__.__name__)
+            return
+        if on_done:
+            try:
+                on_done()
+            except Exception:
+                pass

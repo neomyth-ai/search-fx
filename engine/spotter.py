@@ -1,0 +1,1727 @@
+#!/usr/bin/env python3
+"""Search FX Video Spotter: visual cut/motion analysis, local CLIP-ViT ONNX + optional Gemini Flash
+scene understanding, waveform-peak transient snapping against the user's sound library, and zero-plugin
+Adobe Premiere Pro (xmeml v4 .xml) + DaVinci Resolve / Final Cut Pro (.fcpxml v1.10) timeline export.
+
+Designed to run heavy analysis in a short-lived background worker (`Search FX --sfx-run spotter ...`) so
+100% of vision & video frame memory returns to macOS the instant spotting completes.
+"""
+
+import base64
+import fractions
+import hashlib
+import json
+import math
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+import xml.etree.ElementTree as ET
+
+import numpy as np
+
+try:
+    import soundfile as sf
+except Exception:
+    sf = None
+
+import sfxlib as L
+
+VIDEO_EXT = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"}
+VISION_URL = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main"
+VISION_META_URL = "https://huggingface.co/api/models/Xenova/clip-vit-base-patch32"
+VISION_FILES = [
+    "tokenizer.json",
+    "preprocessor_config.json",
+    "config.json",
+    "onnx/vision_model_quantized.onnx",
+    "onnx/text_model_quantized.onnx",
+]
+VISION_REQUIRED = (
+    "tokenizer.json",
+    "onnx/vision_model_quantized.onnx",
+    "onnx/text_model_quantized.onnx",
+)
+VISION_GUESS_BYTES = {
+    "onnx/vision_model_quantized.onnx": 89_120_000,
+    "onnx/text_model_quantized.onnx": 64_500_000,
+    "tokenizer.json": 2_225_000,
+}
+
+# ------------------------------------------------------------------ Filmmaker Visual -> Sound Spotting Bank
+# Each entry maps (id, label, lane, visual_prompt_for_CLIP, acoustic_query_for_CLAP, shape_pref, default_gain_db)
+SPOT_BANK = [
+    # --- AMBIENCE / ROOM TONE (lane = "ambience") ---
+    ("amb_rain_night", "Night Rain Ambience", "ambience", "a photo of rain falling on a dark wet street at night", "steady rain falling on wet street night ambience", "steady", -16.0),
+    ("amb_rain_heavy", "Heavy Rainstorm", "ambience", "a photo of heavy rain pouring down outdoors in a storm", "heavy rain downpour storm ambience", "steady", -15.5),
+    ("amb_thunder_sky", "Stormy Thunder Sky", "ambience", "a photo of dark storm clouds and ominous sky outdoors", "distant rolling thunder storm wind ambience", "evolving", -15.0),
+    ("amb_forest_day", "Forest & Trees Wind", "ambience", "a photo of green forest woods and trees outdoors in daylight", "forest breeze rustling leaves and distant birds ambience", "steady", -17.0),
+    ("amb_forest_night", "Night Woods Ambience", "ambience", "a photo of a dark spooky forest or woods at night", "eerie night forest crickets and dark wind ambience", "steady", -16.5),
+    ("amb_wind_mountain", "High Mountain Wind", "ambience", "a photo of rocky mountains snow peaks or barren desert hills", "cold mountain wind blowing across open landscape", "steady", -16.0),
+    ("amb_ocean_beach", "Ocean Waves & Shore", "ambience", "a photo of ocean waves sea water or a coastline beach", "ocean waves washing onto shore water ambience", "steady", -16.0),
+    ("amb_river_stream", "Flowing River Water", "ambience", "a photo of a flowing river creek waterfall or stream", "flowing river stream water rushing ambience", "steady", -16.5),
+    ("amb_city_day", "City Street Traffic", "ambience", "a photo of a busy city street with buildings and cars", "city street urban traffic and distant vehicles ambience", "steady", -17.0),
+    ("amb_city_night", "Quiet Night Street", "ambience", "a photo of an empty urban alley or city street at night with neon lights", "quiet city night street hum and distant traffic ambience", "steady", -18.0),
+    ("amb_crowd_market", "Crowd & Public Chatter", "ambience", "a photo of a crowd of many people gathered in a market street or plaza", "crowd murmur people talking in public space ambience", "steady", -16.5),
+    ("amb_hall_stone", "Large Stone Hall / Temple", "ambience", "a photo inside a large stone hall temple palace church or cathedral", "large reverberant stone hall room tone echoing air", "steady", -18.5),
+    ("amb_cave_dungeon", "Dark Cave / Underground", "ambience", "a photo inside a dark underground cave tunnel or stone dungeon", "dark cave underground room tone and distant water drips", "steady", -17.5),
+    ("amb_fire_hearth", "Burning Fire & Flames", "ambience", "a photo of burning fire flames torches or a glowing campfire", "crackling fire flames burning embers steady", "steady", -15.0),
+    ("amb_room_quiet", "Quiet Interior Room Tone", "ambience", "a photo of people inside a living room bedroom house or apartment", "quiet indoor room tone soft air ambience", "steady", -20.0),
+    ("amb_office_tech", "Office / Control Room Hum", "ambience", "a photo inside an office desk room computer lab or studio", "subtle indoor room tone electronics air vent hum", "steady", -19.5),
+    ("amb_industrial", "Industrial Factory / Warehouse", "ambience", "a photo inside an industrial warehouse factory or metal corridor", "industrial machinery hum ventilation drone room tone", "steady", -17.0),
+    ("amb_scifi_ship", "Sci-Fi Cockpit / Spaceship", "ambience", "a futuristic sci-fi spaceship interior neon hologram screen", "futuristic sci-fi spaceship cabin low hum drone", "steady", -17.0),
+    ("amb_village_rural", "Open Village / Countryside", "ambience", "a photo of a rural village courtyard dirt road or farmland outdoors", "outdoor countryside gentle breeze and distant rural ambience", "steady", -18.0),
+    ("amb_horror_dark", "Dark Suspense Atmosphere", "ambience", "a dark shadowy horror scene in low light with silhouettes", "dark eerie horror ambient drone low tension texture", "evolving", -17.5),
+
+    # --- IMPACTS & SPOT HITS (lane = "hits") ---
+    ("hit_door_wood", "Wooden Door Creak / Close", "hits", "a photo of a wooden door opening or closing indoors", "wooden door creak and heavy latch close", "one-shot", -6.0),
+    ("hit_door_metal", "Heavy Metal Gate / Door", "hits", "a photo of an iron metal gate prison bars or heavy steel door", "heavy metal gate clang iron latch slam", "one-shot", -5.5),
+    ("hit_punch_fight", "Body Fight Impact", "hits", "a photo of two people fighting punching kicking or wrestling", "heavy punch body hit fight impact thud", "one-shot", -4.5),
+    ("hit_sword_blade", "Blade / Weapon Clash", "hits", "a photo of a warrior holding a sword knife spear or axe weapon", "sharp metal sword blade slash clang impact", "one-shot", -4.5),
+    ("hit_gunshot", "Gunfire / Muzzle Blast", "hits", "a photo of a person firing a gun rifle pistol or muzzle flash", "loud gunshot firearm blast echo", "one-shot", -3.5),
+    ("hit_explosion", "Explosion & Debris Blast", "hits", "a photo of a fiery explosion blast smoke cloud or fireball", "big explosion blast boom debris impact", "one-shot", -3.5),
+    ("hit_glass_break", "Shattering Glass", "hits", "a photo of broken shattering glass window or bottle smashing", "glass shatter smash breaking shards", "one-shot", -5.0),
+    ("hit_lightning", "Lightning Thunderclap", "hits", "a photo of a bright lightning bolt flash in dark sky", "sharp lightning crack thunderclap boom", "one-shot", -4.0),
+    ("hit_car_crash", "Vehicle Impact / Crash", "hits", "a photo of a car crash collision damaged vehicle sparks", "metal vehicle crash smash impact crunch", "one-shot", -4.5),
+    ("hit_table_drop", "Object Slam / Wood Thud", "hits", "a close-up photo of hands slamming a table dropping an object or book", "heavy wooden table thud hand slap impact", "one-shot", -6.5),
+    ("hit_water_splash", "Water Splash Impact", "hits", "a photo of water splashing waves crashing or someone falling in water", "big water splash plunge impact", "one-shot", -6.0),
+    ("hit_bell_gong", "Temple Bell / Gong Hit", "hits", "a photo of a brass temple bell gong or ritual shrine", "resonant metal temple bell chime ring", "one-shot", -6.5),
+    ("hit_fire_burst", "Fire Flare / Torch Whoosh", "hits", "a photo of a bright burst of fire flame flare or torch ignition", "fireball flame whoosh flare burst", "one-shot", -5.5),
+    ("hit_ui_click", "Screen / UI Pop & Click", "hits", "a screenshot of software interface buttons cursor text or digital screen", "crisp UI button click digital pop", "one-shot", -8.0),
+    ("hit_dramatic_boom", "Dramatic Reveal Boom", "hits", "a dramatic extreme close-up face shock eyes or title graphic", "deep cinematic impact boom sub hit", "one-shot", -6.0),
+
+    # --- FOLEY & MOVEMENT (lane = "foley") ---
+    ("fol_walk_stone", "Footsteps on Stone / Floor", "foley", "a photo of a person walking down a hallway street or stone floor", "footsteps walking on hard stone floor", "steady", -10.5),
+    ("fol_run_chase", "Running Footsteps", "foley", "a photo of a person running sprinting or chasing outdoors", "fast running footsteps on dirt gravel ground", "steady", -9.5),
+    ("fol_walk_snow", "Footsteps in Snow", "foley", "a photo of a person walking in white snow winter landscape", "footsteps crunching in crusty snow", "steady", -10.0),
+    ("fol_cloth_move", "Cloth & Movement Foley", "foley", "a medium close-up photo of a person turning moving arms coat or cape", "cloth rustle fabric movement foley", "one-shot", -13.0),
+    ("fol_car_drive", "Vehicle Driving Pass-By", "foley", "a photo of a car truck SUV or bus driving on a road", "car engine driving pass by road tires", "evolving", -9.0),
+    ("fol_motorcycle", "Motorcycle Engine", "foley", "a photo of a motorcycle or motorbike rider on a road", "motorcycle engine revving pass by", "evolving", -8.5),
+    ("fol_horse_ride", "Horse Galloping", "foley", "a photo of a horse rider or horses running outdoors", "horse hooves galloping on dirt", "steady", -9.5),
+    ("fol_chains_metal", "Metal Handling / Chains", "foley", "a close-up photo of metal chains tools armor keys or machinery", "metal chain rattle clink handling foley", "one-shot", -10.0),
+    ("fol_paper_write", "Paper / Page Handling", "foley", "a close-up photo of paper documents letters maps or book pages", "paper rustle page turn handling foley", "one-shot", -11.5),
+    ("fol_typing_keys", "Keyboard Typing", "foley", "a close-up photo of hands typing on a laptop or computer keyboard", "mechanical keyboard typing keystrokes", "steady", -11.0),
+    ("fol_birds_wings", "Birds / Wings Flapping", "foley", "a photo of birds flying crows pigeons or wings in the sky", "bird wings flapping flutter takeoff", "one-shot", -10.5),
+    ("fol_liquid_pour", "Pouring Liquid / Drink", "foley", "a close-up photo of pouring water tea wine blood or cup", "liquid pouring into glass splash foley", "one-shot", -10.5),
+
+    # --- TRANSITIONS & SWEETENERS (lane = "transitions") ---
+    ("trn_whoosh_fast", "Fast Cut / Camera Whoosh", "transitions", "a motion-blurred fast action camera pan or dynamic transition", "fast air whoosh transition pass by", "one-shot", -8.5),
+    ("trn_riser_tense", "Suspense Riser Build", "transitions", "a tense dark dramatic silhouette shadow or suspenseful close-up", "tense cinematic riser swell building to hit", "evolving", -10.0),
+    ("trn_sub_drop", "Deep Sub Drop Transition", "transitions", "a bold title card logo slate or dramatic scene transition", "deep low sub bass drop cinematic transition", "one-shot", -8.0),
+]
+
+LANE_ORDER = ("ambience", "hits", "foley", "transitions")
+LANE_META = {
+    "ambience": {"title": "Ambience & Room Tone", "track_name": "SFX_Ambience", "default_gain": -17.0},
+    "hits": {"title": "Impacts & Spot Hits", "track_name": "SFX_Hits_Impacts", "default_gain": -5.5},
+    "foley": {"title": "Foley & Movement", "track_name": "SFX_Foley_Movement", "default_gain": -10.5},
+    "transitions": {"title": "Transitions & Risers", "track_name": "SFX_Transitions", "default_gain": -8.5},
+}
+
+
+# ------------------------------------------------------------------ Local Vision Model (CLIP-ViT ONNX)
+def vision_model_dir(data_root=None):
+    if os.environ.get("SFX_VISION_MODELS"):
+        return os.environ["SFX_VISION_MODELS"]
+    if data_root:
+        return os.path.join(data_root, "models", "clip")
+    import appdata as A
+    return os.path.join(A.data_dir(), "models", "clip")
+
+
+def vision_model_ready(vdir=None):
+    d = vdir or vision_model_dir()
+    for f in VISION_REQUIRED:
+        p = os.path.join(d, f)
+        if not os.path.isfile(p) or os.path.getsize(p) == 0:
+            return False
+    return True
+
+
+def find_vision_model_in(folder):
+    if not folder:
+        raise ValueError("No folder given.")
+    p = os.path.realpath(os.path.abspath(os.path.expanduser(str(folder).strip())))
+    if not os.path.isdir(p):
+        raise ValueError("That folder isn't there: %s" % folder)
+    cands = [p, os.path.dirname(p), os.path.join(p, "clip"), os.path.join(p, "models", "clip")]
+    try:
+        for sub in sorted(os.listdir(p)):
+            sp = os.path.join(p, sub)
+            if not sub.startswith(".") and os.path.isdir(sp):
+                cands.extend([sp, os.path.join(sp, "clip"), os.path.join(sp, "models", "clip")])
+    except OSError:
+        pass
+    for c in cands:
+        if vision_model_ready(c):
+            return c
+    raise ValueError("That folder doesn't hold the Search FX local vision model (look for tokenizer.json and onnx/vision_model_quantized.onnx).")
+
+
+class ClipVision(object):
+    """Pure-ONNX CLIP-ViT-B/32 visual encoder (~155 MB, MIT license). Caches bank text embeddings to disk so the
+    text encoder unloads immediately, and frees the vision session on .close() so idle RAM stays 0 MB."""
+
+    MEAN = np.array([0.48145466, 0.4578275, 0.40821073], dtype=np.float32).reshape(1, 3, 1, 1)
+    STD = np.array([0.26862954, 0.26130258, 0.27577711], dtype=np.float32).reshape(1, 3, 1, 1)
+
+    def __init__(self, vdir=None, threads=2):
+        self.vdir = vdir or vision_model_dir()
+        self.threads = max(1, int(threads or 2))
+        self._vs = None
+        self._ts = None
+        self._tok = None
+
+    def _make_session(self, rel):
+        import onnxruntime as ort
+        so = ort.SessionOptions()
+        so.intra_op_num_threads = self.threads
+        so.inter_op_num_threads = 1
+        so.enable_cpu_mem_arena = False
+        so.enable_mem_pattern = False
+        so.log_severity_level = 3
+        return ort.InferenceSession(os.path.join(self.vdir, rel), sess_options=so, providers=["CPUExecutionProvider"])
+
+    def close(self):
+        self._vs = None
+        self._ts = None
+        self._tok = None
+
+    @staticmethod
+    def _resize_crop_224(rgb):
+        """Fast pure-NumPy bilinear resize (shortest edge -> 224) + 224x224 center crop. Zero PIL/OpenCV needed."""
+        h, w = rgb.shape[:2]
+        if h <= 0 or w <= 0:
+            return np.zeros((224, 224, 3), dtype=np.float32)
+        scale = 224.0 / float(min(h, w))
+        nh, nw = max(224, int(round(h * scale))), max(224, int(round(w * scale)))
+        ys = np.clip((np.arange(nh, dtype=np.float32) + 0.5) * (h / float(nh)) - 0.5, 0, h - 1)
+        xs = np.clip((np.arange(nw, dtype=np.float32) + 0.5) * (w / float(nw)) - 0.5, 0, w - 1)
+        y0 = np.floor(ys).astype(np.int32)
+        x0 = np.floor(xs).astype(np.int32)
+        y1 = np.minimum(y0 + 1, h - 1)
+        x1 = np.minimum(x0 + 1, w - 1)
+        wy = (ys - y0).reshape(nh, 1, 1)
+        wx = (xs - x0).reshape(1, nw, 1)
+        src = rgb.astype(np.float32)
+        top = src[y0][:, x0] * (1.0 - wx) + src[y0][:, x1] * wx
+        bot = src[y1][:, x0] * (1.0 - wx) + src[y1][:, x1] * wx
+        out = top * (1.0 - wy) + bot * wy
+        cy, cx = (nh - 224) // 2, (nw - 224) // 2
+        return out[cy:cy + 224, cx:cx + 224]
+
+    def embed_images(self, frames):
+        if not frames:
+            return np.zeros((0, 512), dtype=np.float32)
+        if self._vs is None:
+            self._vs = self._make_session("onnx/vision_model_quantized.onnx")
+        batch = np.stack([self._resize_crop_224(f) for f in frames], axis=0) / 255.0
+        chw = np.transpose(batch, (0, 3, 1, 2)).astype(np.float32)
+        pix = (chw - self.MEAN) / self.STD
+        out = self._vs.run(None, {"pixel_values": pix})[0].astype(np.float32)
+        norms = np.linalg.norm(out, axis=1, keepdims=True)
+        return out / np.maximum(norms, 1e-8)
+
+    def embed_texts(self, texts):
+        if not texts:
+            return np.zeros((0, 512), dtype=np.float32)
+        if self._tok is None:
+            from tokenizers import Tokenizer
+            self._tok = Tokenizer.from_file(os.path.join(self.vdir, "tokenizer.json"))
+            self._tok.enable_padding(pad_id=49407, pad_token="<|endoftext|>")
+            self._tok.enable_truncation(max_length=77)
+        if self._ts is None:
+            self._ts = self._make_session("onnx/text_model_quantized.onnx")
+        encs = self._tok.encode_batch(list(texts))
+        ids = np.array([e.ids for e in encs], dtype=np.int64)
+        feed = {"input_ids": ids}
+        in_names = {i.name for i in self._ts.get_inputs()}
+        if "attention_mask" in in_names:
+            feed["attention_mask"] = np.array([e.attention_mask for e in encs], dtype=np.int64)
+        out = self._ts.run(None, feed)[0].astype(np.float32)
+        norms = np.linalg.norm(out, axis=1, keepdims=True)
+        return out / np.maximum(norms, 1e-8)
+
+    def bank_vectors(self):
+        sig_h = hashlib.sha1()
+        for row in SPOT_BANK:
+            sig_h.update((row[0] + "|" + row[3] + "\n").encode("utf-8"))
+        try:
+            st = os.stat(os.path.join(self.vdir, "onnx/text_model_quantized.onnx"))
+            sig_h.update(("%d:%d" % (st.st_size, int(st.st_mtime))).encode("utf-8"))
+        except OSError:
+            pass
+        sig = sig_h.hexdigest()[:16]
+        cache_p = os.path.join(self.vdir, "spot_bank_vectors.npz")
+        try:
+            if os.path.isfile(cache_p):
+                with np.load(cache_p) as z:
+                    if str(z["sig"]) == sig and z["vecs"].shape == (len(SPOT_BANK), 512):
+                        return z["vecs"].astype(np.float32)
+        except Exception:
+            pass
+        vecs = self.embed_texts([r[3] for r in SPOT_BANK])
+        self._ts = None
+        self._tok = None
+        try:
+            tmp = cache_p + ".%d.tmp.npz" % os.getpid()
+            np.savez(tmp, sig=np.array(sig), vecs=vecs)
+            os.replace(tmp, cache_p)
+        except Exception:
+            pass
+        return vecs
+
+
+# ------------------------------------------------------------------ Video & Audio Decoding (macOS AVFoundation + ffmpeg)
+_AV_CACHE = {}
+
+
+def _load_avfoundation():
+    if _AV_CACHE.get("ready"):
+        return _AV_CACHE
+    import objc
+    import Foundation
+    import Quartz
+    CMTime = objc.createStructType("CMTime", b"{CMTime=qiIq}", ["value", "timescale", "flags", "epoch"])
+    objc.registerMetaDataForSelector(b"AVAsset", b"duration", {"retval": {"type": b"{CMTime=qiIq}"}})
+    objc.registerMetaDataForSelector(b"AVAssetImageGenerator", b"copyCGImageAtTime:actualTime:error:", {
+        "retval": {"type": b"^{CGImage=}"},
+        "arguments": {2: {"type": b"{CMTime=qiIq}"}, 3: {"type": b"o^{CMTime=qiIq}"}, 4: {"type": b"o^@"}},
+    })
+    objc.registerMetaDataForSelector(b"AVAssetImageGenerator", b"setRequestedTimeToleranceBefore:",
+                                     {"arguments": {2: {"type": b"{CMTime=qiIq}"}}})
+    objc.registerMetaDataForSelector(b"AVAssetImageGenerator", b"setRequestedTimeToleranceAfter:",
+                                     {"arguments": {2: {"type": b"{CMTime=qiIq}"}}})
+    av = {}
+    objc.loadBundle("AVFoundation", av, bundle_path="/System/Library/Frameworks/AVFoundation.framework", scan_classes=True)
+    _AV_CACHE.update(ready=True, av=av, CMTime=CMTime, Foundation=Foundation, Quartz=Quartz)
+    return _AV_CACHE
+
+
+def probe_video(path):
+    p = os.path.realpath(os.path.abspath(os.path.expanduser(str(path or "").strip())))
+    if not os.path.isfile(p):
+        raise ValueError("Video file not found: %s" % path)
+    ext = os.path.splitext(p)[1].lower()
+    if ext not in VIDEO_EXT:
+        raise ValueError("Unsupported video format '%s'. Choose an .mp4, .mov, .m4v, or .webm file." % ext)
+
+    # 1. Native macOS AVFoundation (works on every Mac with zero external tools)
+    if sys.platform == "darwin":
+        try:
+            b = _load_avfoundation()
+            asset = b["av"]["AVURLAsset"].URLAssetWithURL_options_(b["Foundation"].NSURL.fileURLWithPath_(p), None)
+            dur_cm = asset.duration()
+            dur = (dur_cm.value / float(dur_cm.timescale)) if dur_cm.timescale else 0.0
+            vtracks = asset.tracksWithMediaType_("vide")
+            atracks = asset.tracksWithMediaType_("soun")
+            if vtracks and dur > 0:
+                tr = vtracks[0]
+                sz = tr.naturalSize()
+                fps = float(tr.nominalFrameRate() or 24.0)
+                if fps <= 1.0 or fps > 240.0:
+                    fps = 24.0
+                return {
+                    "path": p,
+                    "name": os.path.basename(p),
+                    "stem": os.path.splitext(os.path.basename(p))[0],
+                    "duration": round(float(dur), 4),
+                    "fps": round(fps, 3),
+                    "width": max(16, int(round(sz.width))),
+                    "height": max(16, int(round(sz.height))),
+                    "has_audio": bool(len(atracks) > 0),
+                }
+        except Exception:
+            pass
+
+    # 2. Fallback: ffprobe / ffmpeg
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        r = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries", "format=duration:stream=codec_type,width,height,r_frame_rate",
+             "-of", "json", p],
+            capture_output=True, text=True, timeout=30,
+        )
+        if r.returncode == 0:
+            d = json.loads(r.stdout or "{}")
+            dur = float((d.get("format") or {}).get("duration") or 0.0)
+            w, h, fps, has_a = 1920, 1080, 24.0, False
+            for st in (d.get("streams") or []):
+                if st.get("codec_type") == "video":
+                    w = int(st.get("width") or w)
+                    h = int(st.get("height") or h)
+                    rf = str(st.get("r_frame_rate") or "24/1")
+                    if "/" in rf:
+                        num, den = rf.split("/", 1)
+                        if float(den or 0) > 0:
+                            fps = float(num) / float(den)
+                elif st.get("codec_type") == "audio":
+                    has_a = True
+            if dur > 0:
+                return {
+                    "path": p,
+                    "name": os.path.basename(p),
+                    "stem": os.path.splitext(os.path.basename(p))[0],
+                    "duration": round(dur, 4),
+                    "fps": round(fps, 3),
+                    "width": w,
+                    "height": h,
+                    "has_audio": has_a,
+                }
+    raise RuntimeError("Couldn't read video details from %s." % os.path.basename(p))
+
+
+def _decode_frames_at_times(path, times, max_dim=256):
+    """Decode exact RGB frames at the requested timestamps (seconds). Uses AVFoundation on macOS, else ffmpeg."""
+    if not times:
+        return []
+    if sys.platform == "darwin":
+        try:
+            b = _load_avfoundation()
+            CMTime, Quartz, Foundation = b["CMTime"], b["Quartz"], b["Foundation"]
+            asset = b["av"]["AVURLAsset"].URLAssetWithURL_options_(Foundation.NSURL.fileURLWithPath_(path), None)
+            gen = b["av"]["AVAssetImageGenerator"].assetImageGeneratorWithAsset_(asset)
+            gen.setAppliesPreferredTrackTransform_(True)
+            gen.setMaximumSize_(Foundation.NSMakeSize(max_dim, max_dim))
+            tol = CMTime(int(0.04 * 600), 600, 1, 0)
+            gen.setRequestedTimeToleranceBefore_(tol)
+            gen.setRequestedTimeToleranceAfter_(tol)
+            cs = Quartz.CGColorSpaceCreateDeviceRGB()
+            flags = Quartz.kCGImageAlphaPremultipliedLast | Quartz.kCGBitmapByteOrder32Big
+            out = []
+            for t in times:
+                cg, _, _ = gen.copyCGImageAtTime_actualTime_error_(CMTime(max(0, int(round(t * 600))), 600, 1, 0), None, None)
+                if not cg:
+                    out.append(out[-1].copy() if out else np.zeros((max_dim, max_dim, 3), dtype=np.uint8))
+                    continue
+                w, h = Quartz.CGImageGetWidth(cg), Quartz.CGImageGetHeight(cg)
+                buf = bytearray(h * w * 4)
+                ctx = Quartz.CGBitmapContextCreate(buf, w, h, 8, w * 4, cs, flags)
+                Quartz.CGContextDrawImage(ctx, Quartz.CGRectMake(0, 0, w, h), cg)
+                arr = np.frombuffer(buf, dtype=np.uint8).reshape(h, w, 4)[:, :, :3].copy()
+                out.append(arr)
+            return out
+        except Exception:
+            pass
+
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        out = []
+        for t in times:
+            r = subprocess.run(
+                [ffmpeg, "-v", "error", "-ss", "%.3f" % max(0.0, t), "-i", path, "-frames:v", "1",
+                 "-vf", "scale=%d:%d:force_original_aspect_ratio=decrease" % (max_dim, max_dim),
+                 "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                capture_output=True, timeout=30,
+            )
+            # fallback fixed size so reshape is exact
+            if not r.stdout:
+                out.append(np.zeros((224, 224, 3), dtype=np.uint8))
+            else:
+                r2 = subprocess.run(
+                    [ffmpeg, "-v", "error", "-ss", "%.3f" % max(0.0, t), "-i", path, "-frames:v", "1",
+                     "-vf", "scale=224:224", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                    capture_output=True, timeout=30,
+                )
+                if len(r2.stdout) == 224 * 224 * 3:
+                    out.append(np.frombuffer(r2.stdout, dtype=np.uint8).reshape(224, 224, 3).copy())
+                else:
+                    out.append(np.zeros((224, 224, 3), dtype=np.uint8))
+        return out
+    raise RuntimeError("No video frame decoder available.")
+
+
+def _rgb_to_jpeg_b64(rgb, quality=0.72):
+    """Encode an (H, W, 3) uint8 RGB array to base64 JPEG using macOS Quartz ImageIO (zero Pillow needed)."""
+    if sys.platform == "darwin":
+        try:
+            import Foundation
+            import Quartz
+            h, w = rgb.shape[:2]
+            rgba = np.zeros((h, w, 4), dtype=np.uint8)
+            rgba[:, :, :3] = rgb
+            rgba[:, :, 3] = 255
+            raw = rgba.tobytes()
+            prov = Quartz.CGDataProviderCreateWithData(None, raw, len(raw), None)
+            cs = Quartz.CGColorSpaceCreateDeviceRGB()
+            flags = Quartz.kCGImageAlphaPremultipliedLast | Quartz.kCGBitmapByteOrder32Big
+            cg = Quartz.CGImageCreate(w, h, 8, 32, w * 4, cs, flags, prov, None, False, Quartz.kCGRenderingIntentDefault)
+            data = Foundation.NSMutableData.data()
+            dest = Quartz.CGImageDestinationCreateWithData(data, "public.jpeg", 1, None)
+            Quartz.CGImageDestinationAddImage(dest, cg, {Quartz.kCGImageDestinationLossyCompressionQuality: quality})
+            if Quartz.CGImageDestinationFinalize(dest):
+                return base64.b64encode(bytes(data)).decode("ascii")
+        except Exception:
+            pass
+    return ""
+
+
+def scan_cuts_and_motion(path, info, progress=None):
+    """Scan video at ~10-12 fps to locate frame-accurate scene cuts, visual impact spikes, and whip-pans."""
+    dur = float(info["duration"])
+    sample_fps = 12.0 if dur <= 120.0 else (8.0 if dur <= 360.0 else 5.0)
+    sw, sh = 160, 90
+    frames = None
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg:
+        try:
+            r = subprocess.run(
+                [ffmpeg, "-v", "error", "-i", path, "-vf", "fps=%.2f,scale=%d:%d" % (sample_fps, sw, sh),
+                 "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                capture_output=True, timeout=120,
+            )
+            frame_bytes = sw * sh * 3
+            n = len(r.stdout) // frame_bytes
+            if n >= 2:
+                frames = np.frombuffer(r.stdout[:n * frame_bytes], dtype=np.uint8).reshape(n, sh, sw, 3)
+        except Exception:
+            frames = None
+
+    if frames is None:
+        # Pure macOS AVFoundation fallback (works without ffmpeg!)
+        n_est = max(4, min(900, int(round(dur * min(sample_fps, 6.0)))))
+        sample_fps = n_est / max(0.2, dur)
+        ts = [min(dur - 0.02, i / sample_fps) for i in range(n_est)]
+        decoded = []
+        for idx, chunk_start in enumerate(range(0, len(ts), 24)):
+            sub = _decode_frames_at_times(path, ts[chunk_start:chunk_start + 24], max_dim=160)
+            for arr in sub:
+                # Quick nearest-neighbor downsample to 90x160 for uniform motion math
+                ah, aw = arr.shape[:2]
+                yi = np.linspace(0, ah - 1, sh).astype(np.int32)
+                xi = np.linspace(0, aw - 1, sw).astype(np.int32)
+                decoded.append(arr[yi][:, xi])
+            if progress:
+                progress("scan", min(len(ts), chunk_start + 24), len(ts))
+        frames = np.stack(decoded, axis=0) if decoded else np.zeros((2, sh, sw, 3), dtype=np.uint8)
+
+    n = len(frames)
+    dt = dur / float(max(1, n))
+    f32 = frames.astype(np.float32)
+
+    # Color histogram difference per frame (robust scene-cut signal) + center-weighted pixel motion
+    # Partition into 4x4 spatial color blocks -> 48 numbers per frame
+    bh, bw = sh // 3, sw // 4
+    blocks = f32[:, :bh * 3, :bw * 4, :].reshape(n, 3, bh, 4, bw, 3).mean(axis=(2, 4))  # (n, 3, 4, 3)
+    block_diff = np.abs(blocks[1:] - blocks[:-1]).mean(axis=(1, 2, 3))  # (n-1,)
+
+    # Center-weighted pixel motion (foreground action spikes)
+    wy = np.hanning(sh).reshape(1, sh, 1, 1) * 0.7 + 0.3
+    wx = np.hanning(sw).reshape(1, 1, sw, 1) * 0.7 + 0.3
+    pix_diff = (np.abs(f32[1:] - f32[:-1]) * wy * wx).mean(axis=(1, 2, 3))
+    luma = f32.mean(axis=(1, 2, 3))
+    luma_jump = np.abs(luma[1:] - luma[:-1])
+
+    # Scene cuts: sharp spikes in block_diff well above local rolling median, ignoring brief 1-4 frame flashes
+    # (lightning, gunshots, explosions) where the shot returns to the same composition right after the flash!
+    med = float(np.median(block_diff)) if len(block_diff) else 0.0
+    cut_thresh = max(24.0, med * 3.8)
+    min_shot_frames = max(2, int(round(0.55 / max(0.02, dt))))
+    flash_lookahead = max(2, int(round(0.25 / max(0.02, dt))))
+    cut_idxs = [0]
+    for i in range(1, len(block_diff)):
+        score = float(block_diff[i])
+        prev_s = float(block_diff[i - 1])
+        next_s = float(block_diff[i + 1]) if i + 1 < len(block_diff) else 0.0
+        if score >= cut_thresh and score >= prev_s and score >= next_s:
+            pre_idx = max(0, i - 1)
+            post_idx = min(n - 1, i + 1 + flash_lookahead)
+            sustained_diff = float(np.abs(blocks[post_idx] - blocks[pre_idx]).mean())
+            if sustained_diff < cut_thresh * 0.55:
+                continue  # transient flash inside the same shot -> keep as an impact peak, not a cut!
+            if (i + 1) - cut_idxs[-1] >= min_shot_frames:
+                cut_idxs.append(i + 1)
+    if n - cut_idxs[-1] < max(1, min_shot_frames // 2) and len(cut_idxs) > 1:
+        cut_idxs.pop()
+
+    # Snap cut timestamps to exact video frame grid
+    vid_fps = float(info.get("fps") or 24.0)
+    shots = []
+    for s_idx, f0 in enumerate(cut_idxs):
+        f1 = cut_idxs[s_idx + 1] if (s_idx + 1 < len(cut_idxs)) else n
+        t0 = 0.0 if s_idx == 0 else round(round((f0 * dt) * vid_fps) / vid_fps, 4)
+        t1 = dur if (s_idx + 1 == len(cut_idxs)) else round(round((f1 * dt) * vid_fps) / vid_fps, 4)
+        if t1 <= t0 + 0.15:
+            continue
+        # Find top motion/flash peak INSIDE this shot (excluding the 1st/last cut transition frame)
+        inner_lo = min(f1 - 1, f0 + 1)
+        inner_hi = max(inner_lo, f1 - 2)
+        peak_t = round((t0 + t1) * 0.5, 4)
+        peak_strength = 0.0
+        whip_transition = False
+        if inner_hi > inner_lo and inner_hi <= len(pix_diff):
+            seg = pix_diff[inner_lo:inner_hi] + 0.5 * luma_jump[inner_lo:inner_hi]
+            if len(seg):
+                rel_k = int(np.argmax(seg))
+                local_med = float(np.median(seg))
+                peak_val = float(seg[rel_k])
+                peak_strength = round(peak_val / max(3.5, local_med + 2.0), 3)
+                raw_pt = (inner_lo + rel_k + 0.5) * dt
+                peak_t = round(min(t1 - 0.04, max(t0 + 0.04, round(raw_pt * vid_fps) / vid_fps)), 4)
+        if f0 > 0 and f0 - 1 < len(pix_diff):
+            # High pre-cut motion blur / whip pan right into the cut
+            pre = float(pix_diff[max(0, f0 - 2):min(len(pix_diff), f0)].mean()) if f0 >= 2 else 0.0
+            whip_transition = bool(pre > max(16.0, med * 2.4))
+        shots.append({
+            "shot": len(shots) + 1,
+            "start": t0,
+            "end": t1,
+            "mid": round((t0 + t1) * 0.5, 4),
+            "peak_t": peak_t,
+            "peak_strength": peak_strength,
+            "whip_in": whip_transition,
+        })
+    if not shots:
+        shots = [{"shot": 1, "start": 0.0, "end": dur, "mid": round(dur * 0.5, 4),
+                  "peak_t": round(dur * 0.5, 4), "peak_strength": 1.0, "whip_in": False}]
+    return shots
+
+
+def analyze_guide_audio(path, info):
+    """Extract 16 kHz scratch audio envelope, speech-active mask (so SFX stay out of dialogue's way),
+    and sharp on-set acoustic transients (for ±1-frame hit snapping)."""
+    dur = float(info["duration"])
+    n_bins = max(1, int(math.ceil(dur / 0.025)))
+    empty = {"has_audio": False, "speech_bins": np.zeros(n_bins, dtype=bool), "transients": []}
+    if not info.get("has_audio") or sf is None:
+        return empty
+    tmp_wav = os.path.join(tempfile.gettempdir(), "sfx-spot-guide-%d.wav" % os.getpid())
+    pcm = None
+    sr = 16000
+    try:
+        if os.path.exists("/usr/bin/afconvert"):
+            rc = subprocess.run(["/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI16@16000", "-c", "1", path, tmp_wav],
+                                capture_output=True, timeout=45)
+            if rc.returncode == 0 and os.path.isfile(tmp_wav):
+                pcm, sr = sf.read(tmp_wav, dtype="float32")
+        if pcm is None and shutil.which("ffmpeg"):
+            rc = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", tmp_wav],
+                                capture_output=True, timeout=45)
+            if rc.returncode == 0 and os.path.isfile(tmp_wav):
+                pcm, sr = sf.read(tmp_wav, dtype="float32")
+    except Exception:
+        pcm = None
+    finally:
+        try:
+            if os.path.exists(tmp_wav):
+                os.remove(tmp_wav)
+        except OSError:
+            pass
+
+    if pcm is None or len(pcm) < 400:
+        return empty
+    if pcm.ndim > 1:
+        pcm = pcm.mean(axis=1)
+
+    hop = max(1, int(round(sr * 0.025)))
+    n_frames = len(pcm) // hop
+    if n_frames < 2:
+        return empty
+    win = pcm[:n_frames * hop].reshape(n_frames, hop)
+    rms = np.sqrt(np.mean(win * win, axis=1) + 1e-12)
+    db = 20.0 * np.log10(np.maximum(rms, 1e-6))
+
+    # Speech-band energy ratio (300 - 3400 Hz) + sustained cadence -> dialogue mask
+    spec = np.abs(np.fft.rfft(win, axis=1))
+    freqs = np.fft.rfftfreq(hop, d=1.0 / sr)
+    speech_band = (freqs >= 300.0) & (freqs <= 3400.0)
+    tot_e = np.sum(spec * spec, axis=1) + 1e-9
+    sp_ratio = np.sum(spec[:, speech_band] ** 2, axis=1) / tot_e
+    noise_floor = float(np.percentile(db, 25))
+    active = (db > max(-42.0, noise_floor + 7.0)) & (sp_ratio > 0.48)
+    # Smooth dialogue mask over ~250ms windows
+    kernel = np.ones(9, dtype=np.float32) / 9.0
+    speech_bins = np.convolve(active.astype(np.float32), kernel, mode="same") > 0.4
+
+    # Sharp acoustic transients (sudden >8 dB onset jump within 25-50ms)
+    onset = np.maximum(0.0, db[1:] - db[:-1])
+    transients = []
+    vid_fps = float(info.get("fps") or 24.0)
+    for k in range(1, len(onset) - 1):
+        if onset[k] >= 8.5 and db[k + 1] >= max(-34.0, noise_floor + 10.0):
+            if onset[k] >= onset[k - 1] and onset[k] >= onset[k + 1]:
+                t_sec = round(round(((k + 1) * 0.025) * vid_fps) / vid_fps, 4)
+                if not transients or (t_sec - transients[-1]) >= 0.22:
+                    transients.append(t_sec)
+    return {"has_audio": True, "speech_bins": speech_bins, "transients": transients}
+
+
+def _snap_to_guide_transient(t_hit, transients, max_dist=0.16):
+    if not transients:
+        return t_hit
+    best = min(transients, key=lambda x: abs(x - t_hit))
+    return best if abs(best - t_hit) <= max_dist else t_hit
+
+
+def _speech_overlap(speech_bins, t0, t1):
+    if speech_bins is None or not len(speech_bins):
+        return 0.0
+    i0 = max(0, min(len(speech_bins) - 1, int(t0 / 0.025)))
+    i1 = max(i0 + 1, min(len(speech_bins), int(math.ceil(t1 / 0.025))))
+    return float(speech_bins[i0:i1].mean())
+
+
+# ------------------------------------------------------------------ Spotting Planners (Local CLIP-ViT & Optional Gemini Turbo)
+def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=None, progress=None):
+    """100% offline visual spotting using CLIP-ViT-B/32 ONNX + 24/30fps cut & motion-peak timing."""
+    dur = float(info["duration"])
+    vid_fps = float(info.get("fps") or 24.0)
+    # Sample 2 keyframes per shot: shot midpoint (scene/ambience/foley) + motion peak (spot action/impact)
+    times = []
+    shot_frame_map = []
+    for sh in shots:
+        i_mid = len(times)
+        times.append(sh["mid"])
+        if abs(sh["peak_t"] - sh["mid"]) >= 0.25 and (sh["end"] - sh["start"]) >= 0.8:
+            i_pk = len(times)
+            times.append(sh["peak_t"])
+        else:
+            i_pk = i_mid
+        shot_frame_map.append((i_mid, i_pk))
+
+    if progress:
+        progress("vision", 0, len(times))
+    frames = _decode_frames_at_times(path, times, max_dim=256)
+    clip = ClipVision(vdir=vdir)
+    try:
+        bank_vecs = clip.bank_vectors()
+        img_vecs = clip.embed_images(frames)
+    finally:
+        clip.close()
+    if progress:
+        progress("vision", len(times), len(times))
+
+    sims = img_vecs @ bank_vecs.T  # (N_frames, N_bank)
+    idx_by_lane = {ln: [k for k, r in enumerate(SPOT_BANK) if r[2] == ln] for ln in LANE_ORDER}
+
+    min_peak = {"sparse": 1.85, "balanced": 1.38, "rich": 1.08}.get(density, 1.38)
+    foley_min_sim = {"sparse": 0.255, "balanced": 0.232, "rich": 0.212}.get(density, 0.232)
+    hit_min_sim = {"sparse": 0.242, "balanced": 0.220, "rich": 0.202}.get(density, 0.220)
+
+    cues = []
+    # 1. AMBIENCE: classify each shot's environment, then merge consecutive shots sharing the same ambience!
+    amb_runs = []
+    for s_i, sh in enumerate(shots):
+        i_mid, _ = shot_frame_map[s_i]
+        cand_idxs = idx_by_lane["ambience"]
+        best_k = cand_idxs[int(np.argmax(sims[i_mid, cand_idxs]))]
+        row = SPOT_BANK[best_k]
+        sc = float(sims[i_mid, best_k])
+        if amb_runs and amb_runs[-1]["cid"] == row[0]:
+            amb_runs[-1]["end"] = sh["end"]
+            amb_runs[-1]["score"] = max(amb_runs[-1]["score"], sc)
+        else:
+            amb_runs.append({
+                "cid": row[0], "label": row[1], "query": row[4], "shape": row[5],
+                "gain_db": row[6], "start": sh["start"], "end": sh["end"], "score": sc,
+            })
+
+    for run in amb_runs:
+        if (run["end"] - run["start"]) < 0.8 and len(amb_runs) > 1:
+            continue
+        sp_ov = _speech_overlap(guide["speech_bins"], run["start"], run["end"])
+        gain = round(run["gain_db"] - (3.0 if sp_ov > 0.35 else 0.0), 1)
+        cues.append({
+            "lane": "ambience",
+            "start": round(run["start"], 4),
+            "hit": round(run["start"], 4),
+            "end": round(run["end"], 4),
+            "label": run["label"],
+            "query": run["query"],
+            "shape": run["shape"],
+            "gain_db": gain,
+            "confidence": round(run["score"], 3),
+            "source": "local_vision",
+        })
+
+    # 2. IMPACTS / HITS & FOLEY & TRANSITIONS per shot
+    last_hit_t = -99.0
+    for s_i, sh in enumerate(shots):
+        i_mid, i_pk = shot_frame_map[s_i]
+        shot_dur = sh["end"] - sh["start"]
+
+        # Transition whoosh / riser at cut boundary when whip-pan motion detected (or rich mode fast cuts)
+        if s_i > 0 and (sh["whip_in"] or (density == "rich" and shot_dur <= 1.8 and s_i % 2 == 1)):
+            t_cut = sh["start"]
+            tr_idxs = idx_by_lane["transitions"]
+            tk = tr_idxs[int(np.argmax(sims[i_mid, tr_idxs]))]
+            trow = SPOT_BANK[tk]
+            cues.append({
+                "lane": "transitions",
+                "start": round(max(0.0, t_cut - 0.35), 4),
+                "hit": round(t_cut, 4),
+                "end": round(min(dur, t_cut + 0.9), 4),
+                "label": trow[1],
+                "query": trow[4],
+                "shape": trow[5],
+                "gain_db": trow[6],
+                "confidence": round(float(sims[i_mid, tk]), 3),
+                "source": "local_vision",
+            })
+
+        # Spot Impact Hit at frame-exact motion peak (snapped to guide audio transient if within 160ms!)
+        hit_idxs = idx_by_lane["hits"]
+        hk = hit_idxs[int(np.argmax(sims[i_pk, hit_idxs]))]
+        h_sim = float(sims[i_pk, hk])
+        hrow = SPOT_BANK[hk]
+        t_hit = _snap_to_guide_transient(sh["peak_t"], guide["transients"])
+        strong_motion = sh["peak_strength"] >= min_peak
+        strong_visual = h_sim >= (hit_min_sim + 0.025)
+        if (strong_motion and h_sim >= hit_min_sim) or strong_visual:
+            if (t_hit - last_hit_t) >= 0.45:
+                sp_ov = _speech_overlap(guide["speech_bins"], max(0.0, t_hit - 0.15), min(dur, t_hit + 0.4))
+                if not (sp_ov > 0.75 and not strong_motion):
+                    last_hit_t = t_hit
+                    cues.append({
+                        "lane": "hits",
+                        "start": round(max(0.0, t_hit - 0.25), 4),
+                        "hit": round(t_hit, 4),
+                        "end": round(min(dur, t_hit + 1.8), 4),
+                        "label": hrow[1],
+                        "query": hrow[4],
+                        "shape": hrow[5],
+                        "gain_db": round(hrow[6] - (2.5 if sp_ov > 0.4 else 0.0), 1),
+                        "confidence": round(h_sim, 3),
+                        "source": "local_vision",
+                    })
+
+        # Foley / Movement cue when visual foley similarity is strong
+        fol_idxs = idx_by_lane["foley"]
+        fk = fol_idxs[int(np.argmax(sims[i_mid, fol_idxs]))]
+        f_sim = float(sims[i_mid, fk])
+        frow = SPOT_BANK[fk]
+        if f_sim >= foley_min_sim and shot_dur >= 0.9:
+            sp_ov = _speech_overlap(guide["speech_bins"], sh["start"], sh["end"])
+            f_start = sh["start"]
+            f_end = min(sh["end"], sh["start"] + min(shot_dur, 6.0))
+            t_fhit = round(round((f_start + 0.12) * vid_fps) / vid_fps, 4)
+            cues.append({
+                "lane": "foley",
+                "start": round(f_start, 4),
+                "hit": min(round(f_end, 4), t_fhit),
+                "end": round(f_end, 4),
+                "label": frow[1],
+                "query": frow[4],
+                "shape": frow[5],
+                "gain_db": round(frow[6] - (3.0 if sp_ov > 0.4 else 0.0), 1),
+                "confidence": round(f_sim, 3),
+                "source": "local_vision",
+            })
+
+    return sorted(cues, key=lambda c: (c["hit"], LANE_ORDER.index(c["lane"])))
+
+
+def _plan_cues_gemini_turbo(path, info, shots, guide, api_key, density="balanced", progress=None):
+    """Optional free-tier Gemini Flash scene spotter anchored to our exact 24/30fps cut & motion-peak timestamps."""
+    dur = float(info["duration"])
+    sample_shots = shots[:24]  # cap keyframes cleanly so payload stays fast & compact
+    times = [sh["peak_t"] if sh["peak_strength"] >= 1.35 else sh["mid"] for sh in sample_shots]
+    frames = _decode_frames_at_times(path, times, max_dim=384)
+    parts = []
+    shot_lines = []
+    for sh, fr, ts in zip(sample_shots, frames, times):
+        b64 = _rgb_to_jpeg_b64(fr, quality=0.70)
+        shot_lines.append("Shot %d: %.2fs - %.2fs (motion peak at %.2fs, whip_cut=%s)" % (
+            sh["shot"], sh["start"], sh["end"], sh["peak_t"], "yes" if sh["whip_in"] else "no"))
+        if b64:
+            parts.append({"text": "Keyframe for Shot %d at %.2fs:" % (sh["shot"], ts)})
+            parts.append({"inline_data": {"mime_type": "image/jpeg", "data": b64}})
+
+    cue_budget = {"sparse": "4 to 8", "balanced": "6 to 16", "rich": "10 to 24"}.get(density, "6 to 16")
+    prompt = (
+        "You are a Hollywood supervising sound editor spotting sound effects for a %.2fs video (%.2f fps).\n"
+        "Exact frame-detected shots and motion peaks:\n%s\n\n"
+        "Return ONLY valid JSON with key \"cues\" containing %s sound effect cues across these 4 lanes:\n"
+        "- \"ambience\": continuous room tone or environment beds spanning scene cuts\n"
+        "- \"hits\": frame-accurate spot impacts/actions anchored to the motion peak timestamps\n"
+        "- \"foley\": footsteps, cloth, vehicles, props, movement\n"
+        "- \"transitions\": subtle air whooshes, risers, or sub drops at major cuts/reveals\n"
+        "Each cue object MUST have: {\"lane\": \"ambience|hits|foley|transitions\", \"start\": float, \"hit\": float, "
+        "\"end\": float, \"label\": \"short plain-English title\", \"query\": \"acoustic sound description for a sound-effects search engine (describe how the sound physically sounds, never story names or music)\", "
+        "\"shape\": \"steady|one-shot|evolving\", \"gain_db\": float}.\n"
+        "Never suggest background music or dialogue — sound effects, foley, ambiences, and transitions only."
+    ) % (dur, float(info.get("fps") or 24.0), "\n".join(shot_lines), cue_budget)
+    parts.append({"text": prompt})
+
+    payload = {
+        "contents": [{"parts": parts}],
+        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json"},
+    }
+    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=%s" % urllib.parse.quote(api_key.strip())
+    curl = shutil.which("curl")
+    raw_resp = None
+    if curl:
+        tmp_in = os.path.join(tempfile.gettempdir(), "sfx-gem-%d.json" % os.getpid())
+        try:
+            with open(tmp_in, "w", encoding="utf-8") as f:
+                json.dump(payload, f)
+            r = subprocess.run(
+                [curl, "-fsSL", "--max-time", "45", "-H", "Content-Type: application/json", "-d", "@" + tmp_in, url],
+                capture_output=True, text=True, timeout=55,
+            )
+            if r.returncode == 0 and r.stdout.strip():
+                raw_resp = json.loads(r.stdout)
+        finally:
+            try:
+                os.remove(tmp_in)
+            except OSError:
+                pass
+    if raw_resp is None:
+        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw_resp = json.loads(resp.read().decode("utf-8", "replace"))
+
+    txt = raw_resp["candidates"][0]["content"]["parts"][0]["text"]
+    parsed = json.loads(txt)
+    rows = parsed.get("cues") if isinstance(parsed, dict) else parsed
+    out = []
+    for row in (rows or []):
+        if not isinstance(row, dict):
+            continue
+        ln = str(row.get("lane") or "foley").lower()
+        if ln not in LANE_META:
+            ln = "hits" if "hit" in ln or "impact" in ln else ("ambience" if "amb" in ln else "foley")
+        st_t = max(0.0, min(dur - 0.05, float(row.get("start") or 0.0)))
+        ht_t = max(st_t, min(dur - 0.02, float(row.get("hit") if row.get("hit") is not None else st_t)))
+        if ln == "hits":
+            ht_t = _snap_to_guide_transient(ht_t, guide["transients"])
+            st_t = min(st_t, max(0.0, ht_t - 0.25))
+        en_t = max(ht_t + 0.2, min(dur, float(row.get("end") or (ht_t + 1.5))))
+        q = re.sub(r"\s+", " ", str(row.get("query") or row.get("label") or "")).strip()
+        if not q:
+            continue
+        out.append({
+            "lane": ln,
+            "start": round(st_t, 4),
+            "hit": round(ht_t, 4),
+            "end": round(en_t, 4),
+            "label": str(row.get("label") or q)[:64],
+            "query": q[:140],
+            "shape": str(row.get("shape") or ("steady" if ln == "ambience" else "one-shot")),
+            "gain_db": round(float(row.get("gain_db") if row.get("gain_db") is not None else LANE_META[ln]["default_gain"]), 1),
+            "confidence": 0.92,
+            "source": "gemini_turbo",
+        })
+    if not out:
+        raise RuntimeError("Gemini returned 0 usable sound cues.")
+    return sorted(out, key=lambda c: (c["hit"], LANE_ORDER.index(c["lane"])))
+
+
+# ------------------------------------------------------------------ Library Matching & Waveform-Peak Frame Snapping
+def _transient_offset_sec(peaks, dur, lane):
+    """Locate the exact onset/impact peak time inside a sound effect using its 160-bar waveform peaks."""
+    if not peaks or dur <= 0 or lane == "ambience":
+        return 0.0
+    arr = np.asarray(peaks, dtype=np.float32)
+    mx = float(arr.max()) if len(arr) else 0.0
+    if mx <= 1e-4:
+        return 0.0
+    if lane in ("hits", "transitions"):
+        # First sharp transient reaching >= 72% of max peak so the attack lands squarely on the visual hit frame
+        thresh = 0.72 * mx
+        idx = int(np.argmax(arr >= thresh))
+        return round(min(dur * 0.65, (idx + 0.35) / float(len(arr)) * dur), 4)
+    # Foley: skip leading dead air (< 18% of peak)
+    idx = int(np.argmax(arr >= 0.18 * mx))
+    return round(min(dur * 0.4, (idx / float(len(arr))) * dur), 4)
+
+
+def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=3):
+    """Match one spotted cue query against the user's local Search FX index and compute frame-exact peak sync."""
+    used_counts = used_counts if used_counts is not None else {}
+    ln = cue["lane"]
+    q = cue["query"]
+    dur_need = max(0.3, float(cue["end"]) - float(cue["start"]))
+
+    filters = {"mode": "sfx"}
+    if ln == "ambience":
+        filters["dur_min"] = min(4.0, max(1.5, dur_need * 0.5))
+    elif ln == "hits":
+        filters["dur_max"] = 18.0
+    elif ln == "transitions":
+        filters["dur_max"] = 15.0
+
+    hits = index.search(q, 24, filters, explain=True)
+    if len(hits) < top_n and ("dur_min" in filters or "dur_max" in filters):
+        hits = index.search(q, 24, {"mode": "sfx"}, explain=True)
+
+    # Keep Search FX's relevance ranking primary; use shape/duration only as a gentle tie-breaker
+    want_shape = cue.get("shape")
+    scored = []
+    for rank, h in enumerate(hits):
+        r = index.recs[h["i"]]
+        p = index.path(r)
+        if not os.path.isfile(p):
+            continue
+        bonus = 0.0
+        if want_shape and r.get("kind") == want_shape:
+            bonus += 0.08
+        if ln == "ambience" and float(r.get("dur") or 0) >= dur_need:
+            bonus += 0.12
+        reuse_pen = 0.22 * float(used_counts.get(h["i"], 0))
+        scored.append((bonus - reuse_pen - 0.24 * rank, h, r, p))
+    scored.sort(key=lambda x: -x[0])
+
+    cands = []
+    seen_names = set()
+    for _, h, r, p in scored:
+        base_stem = re.sub(r"[\s_\-]*\d+$", "", (r.get("name") or "").lower())
+        if len(cands) >= 1 and r.get("name") in seen_names:
+            continue
+        seen_names.add(r.get("name"))
+        sdur = float(r.get("dur") or 1.0)
+        pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
+        pk_off = _transient_offset_sec(pks, sdur, ln)
+        pr = L.public_record(r, p)
+        pr["i"] = h["i"]
+        pr["peak_offset"] = pk_off
+        pr["peaks_mini"] = [round(float(x), 3) for x in (pks[::2] if pks and len(pks) > 80 else (pks or []))]
+        for k in ("kw", "sound", "label"):
+            if k in h:
+                pr[k] = h[k]
+        cands.append(pr)
+        if len(cands) >= top_n:
+            break
+
+    if cands:
+        used_counts[cands[0]["i"]] = used_counts.get(cands[0]["i"], 0) + 1
+    cue_out = dict(cue)
+    cue_out["candidates"] = cands
+    cue_out["selected"] = 0
+    cue_out["muted"] = False
+    cue_out["nudge_sec"] = 0.0
+    _recompute_cue_placement(cue_out)
+    return cue_out
+
+
+def _recompute_cue_placement(cue, video_dur=None):
+    """Compute exact timeline_in, timeline_out, and source_in so the WAV's transient peak lands on cue['hit'] + nudge."""
+    cands = cue.get("candidates") or []
+    sel = min(max(0, int(cue.get("selected") or 0)), max(0, len(cands) - 1))
+    cue["selected"] = sel
+    nudge = float(cue.get("nudge_sec") or 0.0)
+    ln = cue.get("lane") or "hits"
+    hit_t = max(0.0, float(cue.get("hit") or 0.0) + nudge)
+
+    if not cands:
+        cue["timeline_in"] = round(max(0.0, float(cue.get("start") or 0.0) + nudge), 4)
+        cue["timeline_out"] = round(max(cue["timeline_in"] + 0.2, float(cue.get("end") or (hit_t + 1.0)) + nudge), 4)
+        cue["source_in"] = 0.0
+        return cue
+
+    cand = cands[sel]
+    sdur = max(0.15, float(cand.get("dur") or 1.0))
+    pk = max(0.0, float(cand.get("peak_offset") or 0.0))
+
+    if ln == "ambience":
+        t_in = max(0.0, float(cue.get("start") or 0.0) + nudge)
+        want_end = max(t_in + 0.4, float(cue.get("end") or (t_in + 3.0)) + nudge)
+        if video_dur:
+            want_end = min(video_dur, want_end)
+        clip_len = min(sdur, want_end - t_in)
+        cue["timeline_in"] = round(t_in, 4)
+        cue["timeline_out"] = round(t_in + clip_len, 4)
+        cue["source_in"] = 0.0
+    elif ln in ("hits", "transitions"):
+        # Align waveform peak directly onto hit_t, keeping up to 0.35s of natural pre-roll before the peak
+        max_pre = 0.65 if ln == "transitions" else 0.30
+        pre = min(pk, max_pre, hit_t)
+        src_in = max(0.0, pk - pre)
+        t_in = max(0.0, hit_t - pre)
+        play_len = min(sdur - src_in, 4.5 if ln == "hits" else 3.5)
+        t_out = t_in + max(0.15, play_len)
+        if video_dur:
+            t_out = min(video_dur, t_out)
+        cue["timeline_in"] = round(t_in, 4)
+        cue["timeline_out"] = round(max(t_in + 0.12, t_out), 4)
+        cue["source_in"] = round(src_in, 4)
+    else:
+        # Foley: start at shot/action start, trimming leading dead air
+        t_in = max(0.0, float(cue.get("start") or hit_t) + nudge)
+        src_in = min(pk, max(0.0, sdur - 0.25))
+        want_len = min(sdur - src_in, max(0.5, float(cue.get("end") or (t_in + 2.5)) - float(cue.get("start") or t_in)))
+        t_out = t_in + max(0.2, want_len)
+        if video_dur:
+            t_out = min(video_dur, t_out)
+        cue["timeline_in"] = round(t_in, 4)
+        cue["timeline_out"] = round(max(t_in + 0.15, t_out), 4)
+        cue["source_in"] = round(src_in, 4)
+    return cue
+
+
+def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="balanced",
+                       vdir=None, peaks_fn=None, progress=None):
+    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio -> Vision AI -> CLAP library match."""
+    if progress:
+        progress("probe", 0, 1)
+    info = probe_video(video_path)
+    if progress:
+        progress("scan", 0, 100)
+    shots = scan_cuts_and_motion(info["path"], info, progress=progress)
+    if progress:
+        progress("audio", 0, 1)
+    guide = analyze_guide_audio(info["path"], info)
+
+    engine_used = "local_vision"
+    raw_cues = None
+    use_gemini = (mode in ("gemini", "auto") and bool((gemini_key or "").strip()))
+    if use_gemini:
+        if progress:
+            progress("gemini", 0, len(shots))
+        try:
+            raw_cues = _plan_cues_gemini_turbo(info["path"], info, shots, guide, gemini_key, density=density, progress=progress)
+            engine_used = "gemini_turbo"
+        except Exception as e:
+            if mode == "gemini" and not vision_model_ready(vdir):
+                raise RuntimeError("Gemini Turbo spotting failed (%s), and the local vision model isn't installed yet." % e)
+            raw_cues = None
+
+    if raw_cues is None:
+        if not vision_model_ready(vdir):
+            raise RuntimeError("Install the local vision model (~155 MB, one-time) or add a free Gemini API key to spot videos.")
+        raw_cues = _plan_cues_local_clip(info["path"], info, shots, guide, density=density, vdir=vdir, progress=progress)
+        engine_used = "local_vision"
+
+    if progress:
+        progress("match", 0, len(raw_cues))
+    used_counts = {}
+    matched = []
+    for idx, c in enumerate(raw_cues):
+        c["id"] = "cue_%03d" % (idx + 1)
+        m = match_cue_to_library(index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=3)
+        _recompute_cue_placement(m, video_dur=info["duration"])
+        matched.append(m)
+        if progress:
+            progress("match", idx + 1, len(raw_cues))
+
+    return {
+        "ok": True,
+        "engine": engine_used,
+        "density": density,
+        "created_at": time.time(),
+        "video": info,
+        "shots": shots,
+        "guide_has_speech": bool(guide["has_audio"] and guide["speech_bins"].any()),
+        "cues": matched,
+    }
+
+
+# ------------------------------------------------------------------ Premiere Pro (.xml) & DaVinci Resolve (.fcpxml) Exporters
+def _fps_rate_spec(fps):
+    """Map floating-point video FPS to exact Premiere (timebase, ntsc) and FCPXML rational frameDuration."""
+    table = [
+        (23.976, 24, True, 1001, 24000),
+        (24.0, 24, False, 100, 2400),
+        (25.0, 25, False, 100, 2500),
+        (29.97, 30, True, 1001, 30000),
+        (30.0, 30, False, 100, 3000),
+        (48.0, 48, False, 100, 4800),
+        (50.0, 50, False, 100, 5000),
+        (59.94, 60, True, 1001, 60000),
+        (60.0, 60, False, 100, 6000),
+    ]
+    best = min(table, key=lambda r: abs(r[0] - float(fps or 24.0)))
+    if abs(best[0] - float(fps or 24.0)) <= 0.15:
+        return {"fps": best[1] * (1000.0 / 1001.0) if best[2] else float(best[1]),
+                "timebase": best[1], "ntsc": best[2], "fd_num": best[3], "fd_den": best[4]}
+    tb = max(1, int(round(float(fps or 24.0))))
+    return {"fps": float(tb), "timebase": tb, "ntsc": False, "fd_num": 1, "fd_den": tb}
+
+
+def _file_url(path):
+    p = os.path.abspath(path).replace("\\", "/")
+    if not p.startswith("/"):
+        p = "/" + p
+    return "file://localhost" + urllib.parse.quote(p, safe="/:")
+
+
+def _db_to_linear(db):
+    return round(float(10.0 ** (float(db) / 20.0)), 5)
+
+
+def _pack_non_overlapping_lanes(items):
+    """Greedy zero-overlap lane packer so no two clips ever collide on the same Premiere/Resolve audio track."""
+    lanes = []
+    for it in sorted(items, key=lambda x: (x["start_f"], x["end_f"])):
+        placed = False
+        for lane in lanes:
+            if lane[-1]["end_f"] <= it["start_f"]:
+                lane.append(it)
+                placed = True
+                break
+        if not placed:
+            lanes.append([it])
+    return lanes
+
+
+def _write_premiere_xmeml(out_xml, video, exported_cues, rate):
+    fps = rate["fps"]
+    tb_str = str(rate["timebase"])
+    ntsc_str = "TRUE" if rate["ntsc"] else "FALSE"
+    total_frames = max(1, int(round(float(video["duration"]) * fps)))
+
+    def add_rate(parent):
+        r = ET.SubElement(parent, "rate")
+        ET.SubElement(r, "timebase").text = tb_str
+        ET.SubElement(r, "ntsc").text = ntsc_str
+        return r
+
+    root = ET.Element("xmeml", {"version": "4"})
+    seq = ET.SubElement(root, "sequence", {"id": "searchfx-seq-1"})
+    ET.SubElement(seq, "name").text = "%s — Search FX Spotted" % video["stem"]
+    ET.SubElement(seq, "duration").text = str(total_frames)
+    add_rate(seq)
+    tc = ET.SubElement(seq, "timecode")
+    add_rate(tc)
+    ET.SubElement(tc, "string").text = "00:00:00:00"
+    ET.SubElement(tc, "frame").text = "0"
+    ET.SubElement(tc, "displayformat").text = "DF" if rate["ntsc"] and rate["timebase"] in (30, 60) else "NDF"
+
+    media = ET.SubElement(seq, "media")
+    # --- VIDEO TRACK V1 ---
+    v_sec = ET.SubElement(media, "video")
+    v_fmt = ET.SubElement(v_sec, "format")
+    v_sc = ET.SubElement(v_fmt, "samplecharacteristics")
+    add_rate(v_sc)
+    ET.SubElement(v_sc, "width").text = str(video["width"])
+    ET.SubElement(v_sc, "height").text = str(video["height"])
+    ET.SubElement(v_sc, "anamorphic").text = "FALSE"
+    ET.SubElement(v_sc, "pixelaspectratio").text = "square"
+    ET.SubElement(v_sc, "fielddominance").text = "none"
+
+    v_trk = ET.SubElement(v_sec, "track")
+    ET.SubElement(v_trk, "enabled").text = "TRUE"
+    ET.SubElement(v_trk, "locked").text = "FALSE"
+    v_ci = ET.SubElement(v_trk, "clipitem", {"id": "clipitem-video-1"})
+    ET.SubElement(v_ci, "name").text = video["name"]
+    ET.SubElement(v_ci, "enabled").text = "TRUE"
+    ET.SubElement(v_ci, "duration").text = str(total_frames)
+    add_rate(v_ci)
+    ET.SubElement(v_ci, "start").text = "0"
+    ET.SubElement(v_ci, "end").text = str(total_frames)
+    ET.SubElement(v_ci, "in").text = "0"
+    ET.SubElement(v_ci, "out").text = str(total_frames)
+    v_file = ET.SubElement(v_ci, "file", {"id": "file-video-1"})
+    ET.SubElement(v_file, "name").text = video["name"]
+    ET.SubElement(v_file, "pathurl").text = _file_url(video["path"])
+    add_rate(v_file)
+    ET.SubElement(v_file, "duration").text = str(total_frames)
+    vf_m = ET.SubElement(v_file, "media")
+    vf_v = ET.SubElement(vf_m, "video")
+    vf_vsc = ET.SubElement(vf_v, "samplecharacteristics")
+    add_rate(vf_vsc)
+    ET.SubElement(vf_vsc, "width").text = str(video["width"])
+    ET.SubElement(vf_vsc, "height").text = str(video["height"])
+    if video.get("has_audio"):
+        vf_a = ET.SubElement(vf_m, "audio")
+        vf_asc = ET.SubElement(vf_a, "samplecharacteristics")
+        ET.SubElement(vf_asc, "depth").text = "16"
+        ET.SubElement(vf_asc, "samplerate").text = "48000"
+        ET.SubElement(vf_a, "channelcount").text = "2"
+
+    # --- AUDIO SECTION ---
+    a_sec = ET.SubElement(media, "audio")
+    ET.SubElement(a_sec, "numOutputChannels").text = "2"
+    a_fmt = ET.SubElement(a_sec, "format")
+    a_sc = ET.SubElement(a_fmt, "samplecharacteristics")
+    ET.SubElement(a_sc, "depth").text = "24"
+    ET.SubElement(a_sc, "samplerate").text = "48000"
+
+    file_defs_written = set()
+    clip_counter = [1]
+
+    def append_audio_track(track_title, clip_rows, enabled=True):
+        trk = ET.SubElement(a_sec, "track")
+        ET.SubElement(trk, "name").text = track_title
+        ET.SubElement(trk, "enabled").text = "TRUE" if enabled else "FALSE"
+        ET.SubElement(trk, "locked").text = "FALSE"
+        for cr in clip_rows:
+            cid = "sfx-clip-%d" % clip_counter[0]
+            clip_counter[0] += 1
+            ci = ET.SubElement(trk, "clipitem", {"id": cid})
+            ET.SubElement(ci, "name").text = cr["clip_label"]
+            ET.SubElement(ci, "enabled").text = "TRUE"
+            ET.SubElement(ci, "duration").text = str(cr["file_frames"])
+            add_rate(ci)
+            ET.SubElement(ci, "start").text = str(cr["start_f"])
+            ET.SubElement(ci, "end").text = str(cr["end_f"])
+            ET.SubElement(ci, "in").text = str(cr["in_f"])
+            ET.SubElement(ci, "out").text = str(cr["out_f"])
+
+            fid = cr["file_id"]
+            if fid not in file_defs_written:
+                file_defs_written.add(fid)
+                fe = ET.SubElement(ci, "file", {"id": fid})
+                ET.SubElement(fe, "name").text = os.path.basename(cr["copied_path"])
+                ET.SubElement(fe, "pathurl").text = _file_url(cr["copied_path"])
+                add_rate(fe)
+                ET.SubElement(fe, "duration").text = str(cr["file_frames"])
+                fm = ET.SubElement(fe, "media")
+                fa = ET.SubElement(fm, "audio")
+                fasc = ET.SubElement(fa, "samplecharacteristics")
+                ET.SubElement(fasc, "depth").text = str(cr.get("bits") or 24)
+                ET.SubElement(fasc, "samplerate").text = str(cr.get("sr") or 48000)
+                ET.SubElement(fa, "channelcount").text = str(max(1, int(cr.get("ch") or 2)))
+            else:
+                ET.SubElement(ci, "file", {"id": fid})
+
+            st_tr = ET.SubElement(ci, "sourcetrack")
+            ET.SubElement(st_tr, "mediatype").text = "audio"
+            ET.SubElement(st_tr, "trackindex").text = "1"
+
+            # Native Premiere Audio Levels gain filter
+            flt = ET.SubElement(ci, "filter")
+            eff = ET.SubElement(flt, "effect")
+            ET.SubElement(eff, "name").text = "Audio Levels"
+            ET.SubElement(eff, "effectid").text = "audiolevels"
+            ET.SubElement(eff, "effectcategory").text = "audiolevels"
+            ET.SubElement(eff, "effecttype").text = "audiolevels"
+            ET.SubElement(eff, "mediatype").text = "audio"
+            prm = ET.SubElement(eff, "parameter", {"authoringApp": "PremierePro"})
+            ET.SubElement(prm, "parameterid").text = "level"
+            ET.SubElement(prm, "name").text = "Level"
+            ET.SubElement(prm, "valuemin").text = "0"
+            ET.SubElement(prm, "valuemax").text = "3.98109"
+            ET.SubElement(prm, "value").text = str(_db_to_linear(cr["gain_db"]))
+
+    # A1: Guide / Scratch Dialogue Audio from Video (when present)
+    if video.get("has_audio"):
+        g_trk = ET.SubElement(a_sec, "track")
+        ET.SubElement(g_trk, "name").text = "Video_Dialogue_Guide"
+        ET.SubElement(g_trk, "enabled").text = "TRUE"
+        ET.SubElement(g_trk, "locked").text = "FALSE"
+        g_ci = ET.SubElement(g_trk, "clipitem", {"id": "clipitem-video-audio-1"})
+        ET.SubElement(g_ci, "name").text = video["name"]
+        ET.SubElement(g_ci, "enabled").text = "TRUE"
+        ET.SubElement(g_ci, "duration").text = str(total_frames)
+        add_rate(g_ci)
+        ET.SubElement(g_ci, "start").text = "0"
+        ET.SubElement(g_ci, "end").text = str(total_frames)
+        ET.SubElement(g_ci, "in").text = "0"
+        ET.SubElement(g_ci, "out").text = str(total_frames)
+        ET.SubElement(g_ci, "file", {"id": "file-video-1"})
+        gst = ET.SubElement(g_ci, "sourcetrack")
+        ET.SubElement(gst, "mediatype").text = "audio"
+        ET.SubElement(gst, "trackindex").text = "1"
+
+    # A2..A5+: Active SFX Lanes (packed with zero overlaps)
+    for ln in LANE_ORDER:
+        items = [x for x in exported_cues if x["lane"] == ln and not x["is_alt"]]
+        if not items:
+            continue
+        sub_lanes = _pack_non_overlapping_lanes(items)
+        base_title = LANE_META[ln]["track_name"]
+        for idx_l, sub in enumerate(sub_lanes):
+            title = base_title if len(sub_lanes) == 1 else "%s_%d" % (base_title, idx_l + 1)
+            append_audio_track(title, sub, enabled=True)
+
+    # Bottom Muted Track(s): Alternates (Pick #2 ready right underneath on the timeline!)
+    alt_items = [x for x in exported_cues if x["is_alt"]]
+    if alt_items:
+        alt_lanes = _pack_non_overlapping_lanes(alt_items)
+        for idx_l, sub in enumerate(alt_lanes):
+            title = "SFX_Alternates_Muted" if len(alt_lanes) == 1 else "SFX_Alternates_Muted_%d" % (idx_l + 1)
+            append_audio_track(title, sub, enabled=False)
+
+    # Sequence Markers explaining every spotted cue
+    for cr in [x for x in exported_cues if not x["is_alt"]]:
+        mk = ET.SubElement(seq, "marker")
+        ET.SubElement(mk, "name").text = "[%s] %s" % (cr["lane"].upper(), cr["cue_label"])
+        ET.SubElement(mk, "comment").text = "Query: %s | Sound: %s" % (cr["query"], cr["sound_name"])
+        ET.SubElement(mk, "in").text = str(cr["hit_f"])
+        ET.SubElement(mk, "out").text = "-1"
+
+    ET.indent(root, space="  ")
+    xml_bytes = b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE xmeml>\n' + ET.tostring(root, encoding="utf-8")
+    with open(out_xml, "wb") as f:
+        f.write(xml_bytes)
+
+
+def _fmt_fcpxml_time(frames, rate):
+    """Exact rational FCPXML time string aligned to frameDuration (`frames * fd_num / fd_den` s)."""
+    num = int(frames) * int(rate["fd_num"])
+    den = int(rate["fd_den"])
+    fr = fractions.Fraction(num, den)
+    if fr.numerator == 0:
+        return "0s"
+    if fr.denominator == 1:
+        return "%ds" % fr.numerator
+    # Keep denominator a multiple of frame rate convention for Resolve compatibility
+    return "%d/%ds" % (num, den)
+
+
+def _write_resolve_fcpxml(out_fcpxml, video, exported_cues, rate):
+    fps = rate["fps"]
+    total_frames = max(1, int(round(float(video["duration"]) * fps)))
+    fd_str = "%d/%ds" % (rate["fd_num"], rate["fd_den"])
+    tot_str = _fmt_fcpxml_time(total_frames, rate)
+
+    root = ET.Element("fcpxml", {"version": "1.10"})
+    res = ET.SubElement(root, "resources")
+    ET.SubElement(res, "format", {
+        "id": "r1",
+        "name": "FFVideoFormatRateUndefined",
+        "frameDuration": fd_str,
+        "width": str(video["width"]),
+        "height": str(video["height"]),
+    })
+    v_asset = ET.SubElement(res, "asset", {
+        "id": "r_vid",
+        "name": video["name"],
+        "start": "0s",
+        "duration": tot_str,
+        "hasVideo": "1",
+        "hasAudio": "1" if video.get("has_audio") else "0",
+        "format": "r1",
+        "audioSources": "1" if video.get("has_audio") else "0",
+        "audioChannels": "2",
+        "audioRate": "48000",
+    })
+    ET.SubElement(v_asset, "media-rep", {"kind": "original-media", "src": _file_url(video["path"])})
+
+    written_assets = set()
+    for cr in exported_cues:
+        aid = "r_" + cr["file_id"].replace("-", "_")
+        cr["fcp_asset_id"] = aid
+        if aid in written_assets:
+            continue
+        written_assets.add(aid)
+        a_el = ET.SubElement(res, "asset", {
+            "id": aid,
+            "name": os.path.basename(cr["copied_path"]),
+            "start": "0s",
+            "duration": _fmt_fcpxml_time(cr["file_frames"], rate),
+            "hasVideo": "0",
+            "hasAudio": "1",
+            "audioSources": "1",
+            "audioChannels": str(max(1, int(cr.get("ch") or 2))),
+            "audioRate": str(cr.get("sr") or 48000),
+        })
+        ET.SubElement(a_el, "media-rep", {"kind": "original-media", "src": _file_url(cr["copied_path"])})
+
+    lib = ET.SubElement(root, "library")
+    ev = ET.SubElement(lib, "event", {"name": "Search FX Spotted"})
+    proj = ET.SubElement(ev, "project", {"name": "%s — Search FX Spotted" % video["stem"]})
+    seq = ET.SubElement(proj, "sequence", {
+        "format": "r1",
+        "duration": tot_str,
+        "tcStart": "0s",
+        "tcFormat": "DF" if rate["ntsc"] and rate["timebase"] in (30, 60) else "NDF",
+        "audioLayout": "stereo",
+        "audioRate": "48k",
+    })
+    spine = ET.SubElement(seq, "spine")
+    v_clip = ET.SubElement(spine, "asset-clip", {
+        "ref": "r_vid",
+        "offset": "0s",
+        "name": video["name"],
+        "start": "0s",
+        "duration": tot_str,
+        "format": "r1",
+        "tcFormat": "NDF",
+    })
+
+    # Attach active SFX cues as connected audio lanes (-1, -2, -3, ...) under the primary video clip
+    lane_idx = -1
+    for ln in LANE_ORDER:
+        items = [x for x in exported_cues if x["lane"] == ln and not x["is_alt"]]
+        if not items:
+            continue
+        for sub in _pack_non_overlapping_lanes(items):
+            for cr in sub:
+                dur_f = max(1, cr["end_f"] - cr["start_f"])
+                ac = ET.SubElement(v_clip, "asset-clip", {
+                    "ref": cr["fcp_asset_id"],
+                    "lane": str(lane_idx),
+                    "offset": _fmt_fcpxml_time(cr["start_f"], rate),
+                    "name": cr["clip_label"],
+                    "start": _fmt_fcpxml_time(cr["in_f"], rate),
+                    "duration": _fmt_fcpxml_time(dur_f, rate),
+                    "audioRole": "effects.%s" % ln,
+                })
+                ET.SubElement(ac, "adjust-volume", {"amount": "%.1fdB" % float(cr["gain_db"])})
+            lane_idx -= 1
+
+    # Disabled Alternates lane (`enabled="0"`) so Resolve/FCP editors can audition Pick #2 right on the timeline
+    alt_items = [x for x in exported_cues if x["is_alt"]]
+    for sub in _pack_non_overlapping_lanes(alt_items):
+        for cr in sub:
+            dur_f = max(1, cr["end_f"] - cr["start_f"])
+            ac = ET.SubElement(v_clip, "asset-clip", {
+                "ref": cr["fcp_asset_id"],
+                "lane": str(lane_idx),
+                "offset": _fmt_fcpxml_time(cr["start_f"], rate),
+                "name": "[ALT 2] " + cr["clip_label"],
+                "start": _fmt_fcpxml_time(cr["in_f"], rate),
+                "duration": _fmt_fcpxml_time(dur_f, rate),
+                "audioRole": "effects.alternates",
+                "enabled": "0",
+            })
+            ET.SubElement(ac, "adjust-volume", {"amount": "%.1fdB" % float(cr["gain_db"])})
+        lane_idx -= 1
+
+    for cr in [x for x in exported_cues if not x["is_alt"]]:
+        ET.SubElement(v_clip, "marker", {
+            "start": _fmt_fcpxml_time(cr["hit_f"], rate),
+            "duration": fd_str,
+            "value": "[%s] %s — %s" % (cr["lane"].upper(), cr["cue_label"], cr["sound_name"]),
+        })
+
+    ET.indent(root, space="  ")
+    xml_bytes = b'<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE fcpxml>\n' + ET.tostring(root, encoding="utf-8")
+    with open(out_fcpxml, "wb") as f:
+        f.write(xml_bytes)
+
+
+def export_spot_package(plan, index, dest_parent, include_alternates=True):
+    """Copy used SFX files into a self-contained project folder (never modifying originals) and generate
+    validated Premiere Pro (.xml) + DaVinci Resolve / Final Cut Pro (.fcpxml) timelines."""
+    if not plan or not plan.get("video"):
+        raise ValueError("No spotted video session to export yet.")
+    video = plan["video"]
+    dest_parent = os.path.realpath(os.path.abspath(os.path.expanduser(str(dest_parent or "").strip())))
+    if not dest_parent or not os.path.isdir(dest_parent):
+        raise ValueError("Destination folder not found: %s" % dest_parent)
+
+    safe_stem = re.sub(r"[^A-Za-z0-9._\- ]+", "_", video["stem"]).strip() or "Video"
+    pkg_dir = os.path.join(dest_parent, "SearchFX_Spotted_%s" % safe_stem)
+    sfx_dir = os.path.join(pkg_dir, "SFX")
+    os.makedirs(sfx_dir, exist_ok=True)
+
+    rate = _fps_rate_spec(video.get("fps") or 24.0)
+    fps = rate["fps"]
+    total_frames = max(1, int(round(float(video["duration"]) * fps)))
+
+    copied_map = {}   # original_path -> (copied_path, file_id)
+    file_seq = [1]
+
+    def stage_audio_copy(orig_path):
+        rp = os.path.realpath(orig_path)
+        if rp in copied_map:
+            return copied_map[rp]
+        if not os.path.isfile(rp):
+            return None, None
+        base = os.path.basename(rp)
+        stem, ext = os.path.splitext(base)
+        out_p = os.path.join(sfx_dir, base)
+        n = 2
+        while os.path.exists(out_p) and os.path.realpath(out_p) != rp:
+            # If already identical size from an earlier export of this scene, reuse it cleanly
+            if os.path.getsize(out_p) == os.path.getsize(rp):
+                break
+            out_p = os.path.join(sfx_dir, "%s_%d%s" % (stem, n, ext))
+            n += 1
+        if not os.path.exists(out_p):
+            shutil.copy2(rp, out_p)
+        fid = "sfx-file-%d" % file_seq[0]
+        file_seq[0] += 1
+        copied_map[rp] = (out_p, fid)
+        return out_p, fid
+
+    exported_cues = []
+    for cue in (plan.get("cues") or []):
+        if cue.get("muted"):
+            continue
+        cands = cue.get("candidates") or []
+        if not cands:
+            continue
+        _recompute_cue_placement(cue, video_dur=video["duration"])
+        sel = min(max(0, int(cue.get("selected") or 0)), len(cands) - 1)
+        picks_to_write = [(sel, False)]
+        if include_alternates and len(cands) > 1:
+            alt_idx = 1 if sel == 0 else 0
+            picks_to_write.append((alt_idx, True))
+
+        for c_idx, is_alt in picks_to_write:
+            cand = cands[c_idx]
+            orig_p = cand.get("path")
+            if not orig_p and index is not None and isinstance(cand.get("i"), int) and 0 <= cand["i"] < len(index.recs):
+                orig_p = index.path(index.recs[cand["i"]])
+            if not orig_p:
+                continue
+            copied_p, fid = stage_audio_copy(orig_p)
+            if not copied_p:
+                continue
+
+            sdur = max(0.15, float(cand.get("dur") or 1.0))
+            file_frames = max(1, int(round(sdur * fps)))
+            if is_alt:
+                tmp_cue = dict(cue, selected=c_idx)
+                _recompute_cue_placement(tmp_cue, video_dur=video["duration"])
+                t_in, t_out, s_in = tmp_cue["timeline_in"], tmp_cue["timeline_out"], tmp_cue["source_in"]
+            else:
+                t_in, t_out, s_in = cue["timeline_in"], cue["timeline_out"], cue["source_in"]
+
+            start_f = max(0, min(total_frames - 1, int(round(t_in * fps))))
+            dur_f = max(1, int(round((t_out - t_in) * fps)))
+            in_f = max(0, min(file_frames - 1, int(round(s_in * fps))))
+            if in_f + dur_f > file_frames:
+                dur_f = max(1, file_frames - in_f)
+            end_f = min(total_frames, start_f + dur_f)
+            dur_f = max(1, end_f - start_f)
+            out_f = min(file_frames, in_f + dur_f)
+            hit_f = max(start_f, min(end_f, int(round((float(cue.get("hit") or t_in) + float(cue.get("nudge_sec") or 0.0)) * fps))))
+
+            exported_cues.append({
+                "lane": cue.get("lane") or "hits",
+                "is_alt": is_alt,
+                "cue_label": cue.get("label") or cue.get("query") or "SFX",
+                "query": cue.get("query") or "",
+                "sound_name": cand.get("name") or os.path.basename(copied_p),
+                "clip_label": "%s — %s" % (cue.get("label") or "Cue", cand.get("name") or os.path.basename(copied_p)),
+                "copied_path": copied_p,
+                "file_id": fid,
+                "file_frames": file_frames,
+                "start_f": start_f,
+                "end_f": end_f,
+                "in_f": in_f,
+                "out_f": out_f,
+                "hit_f": hit_f,
+                "gain_db": float(cue.get("gain_db") if cue.get("gain_db") is not None else -6.0),
+                "sr": cand.get("sr") or 48000,
+                "ch": cand.get("ch") or 2,
+                "bits": cand.get("bits") or 24,
+            })
+
+    premiere_xml = os.path.join(pkg_dir, "%s_SearchFX_Premiere.xml" % safe_stem)
+    resolve_fcpxml = os.path.join(pkg_dir, "%s_SearchFX_Resolve.fcpxml" % safe_stem)
+    _write_premiere_xmeml(premiere_xml, video, exported_cues, rate)
+    _write_resolve_fcpxml(resolve_fcpxml, video, exported_cues, rate)
+
+    readme_p = os.path.join(pkg_dir, "README_IMPORT.txt")
+    L.write_text(readme_p, "\n".join([
+        "Search FX — Video Spotter Timeline Package",
+        "==========================================",
+        "Video: %s (%.2fs @ %.3f fps, %dx%d)" % (video["name"], video["duration"], video["fps"], video["width"], video["height"]),
+        "Copied Sound Files: %d audio files in SFX/ (original library untouched)" % len(copied_map),
+        "",
+        "Adobe Premiere Pro:",
+        "  - Drag '%s' into your Premiere Project panel (or choose File > Import)." % os.path.basename(premiere_xml),
+        "  - Open the imported '%s — Search FX Spotted' sequence." % video["stem"],
+        "  - Pick #2 alternates sit on the muted bottom track ('SFX_Alternates_Muted') for 1-click swapping.",
+        "",
+        "DaVinci Resolve / Final Cut Pro:",
+        "  - Drag '%s' into Resolve's Media Pool (or choose File > Import > Timeline...)." % os.path.basename(resolve_fcpxml),
+        "",
+    ]))
+
+    return {
+        "ok": True,
+        "folder": pkg_dir,
+        "sfx_dir": sfx_dir,
+        "premiere_xml": premiere_xml,
+        "resolve_fcpxml": resolve_fcpxml,
+        "copied_files": len(copied_map),
+        "placed_clips": sum(1 for x in exported_cues if not x["is_alt"]),
+        "alt_clips": sum(1 for x in exported_cues if x["is_alt"]),
+    }
+
+
+def open_in_nle(target, xml_path, fcpxml_path, pkg_dir):
+    """Launch or hand off the exported timeline directly to Premiere Pro, DaVinci Resolve, or Finder on macOS."""
+    if sys.platform != "darwin":
+        return {"ok": False, "error": "Direct NLE launch is only available on macOS."}
+    t = str(target or "").lower()
+    if t == "finder":
+        subprocess.Popen(["open", pkg_dir])
+        return {"ok": True, "opened": "Finder"}
+    if t == "premiere":
+        for app_name in ("Adobe Premiere Pro", "Adobe Premiere Pro 2026", "Adobe Premiere Pro 2025", "Adobe Premiere Pro 2024"):
+            rc = subprocess.run(["open", "-a", app_name, xml_path], capture_output=True)
+            if rc.returncode == 0:
+                return {"ok": True, "opened": app_name, "file": xml_path}
+        subprocess.Popen(["open", "-R", xml_path])
+        return {"ok": True, "opened": "Finder", "note": "Premiere Pro wasn't detected by standard name; revealed the Premiere .xml in Finder to drag into Premiere."}
+    if t == "resolve":
+        # Try DaVinci Resolve's built-in local Python Scripting API first if Resolve is running with scripting enabled
+        script_mod = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
+        if os.path.isdir(script_mod):
+            try:
+                sys.path.insert(0, script_mod)
+                import DaVinciResolveScript as dvr  # type: ignore
+                res_app = dvr.scriptapp("Resolve")
+                if res_app:
+                    pm = res_app.GetProjectManager()
+                    proj = pm.GetCurrentProject() if pm else None
+                    mp = proj.GetMediaPool() if proj else None
+                    if mp:
+                        tl = mp.ImportTimelineFromFile(fcpxml_path)
+                        if tl:
+                            return {"ok": True, "opened": "DaVinci Resolve (Imported directly into open project)", "file": fcpxml_path}
+            except Exception:
+                pass
+        rc = subprocess.run(["open", "-a", "DaVinci Resolve", fcpxml_path], capture_output=True)
+        if rc.returncode == 0:
+            return {"ok": True, "opened": "DaVinci Resolve", "file": fcpxml_path}
+        subprocess.Popen(["open", "-R", fcpxml_path])
+        return {"ok": True, "opened": "Finder", "note": "DaVinci Resolve wasn't found in Applications; revealed the .fcpxml in Finder."}
+    raise ValueError("Unknown target: %s" % target)
+
+
+# ------------------------------------------------------------------ Subprocess Worker Entry Point (`--sfx-run spotter`)
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description="Search FX Video Spotter worker")
+    ap.add_argument("--video", required=True)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--mode", default="auto", choices=("auto", "local", "gemini"))
+    ap.add_argument("--density", default="balanced", choices=("sparse", "balanced", "rich"))
+    a = ap.parse_args(argv)
+
+    def emit(phase, done=0, total=1):
+        print("@@" + json.dumps({"phase": phase, "done": done, "total": total}), flush=True)
+
+    emit("load_index", 0, 1)
+    if os.environ.get("SFX_APP") == "1":
+        import appdata as A
+        os.environ.setdefault("SFX_MODELS", A.model_dir())
+        ix = L.Index(sources=A.sources())
+        cfg = A.load_settings()
+        gem_key = str(cfg.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
+        vdir = vision_model_dir(A.data_dir())
+        peaks_cache = os.path.join(A.cache_dir(), "peaks")
+    else:
+        ix = L.Index()
+        gem_key = str(os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
+        vdir = vision_model_dir()
+        peaks_cache = None
+
+    def cached_peaks(index, r):
+        if peaks_cache:
+            key = r.get("fp") or hashlib.sha1(r["rel"].encode("utf-8", "replace")).hexdigest()[:20]
+            os.makedirs(peaks_cache, exist_ok=True)
+            cp = os.path.join(peaks_cache, "%s.json" % key)
+            pks = L.read_json(cp)
+            if isinstance(pks, list) and len(pks) >= 32:
+                return pks
+            pks = L.waveform_peaks(r, index.path(r), bins=160)
+            if pks:
+                try:
+                    L.write_json(cp, pks)
+                except OSError:
+                    pass
+            return pks
+        return L.waveform_peaks(r, index.path(r), bins=160)
+
+    res = spot_video_to_cues(
+        a.video,
+        ix,
+        mode=a.mode,
+        gemini_key=gem_key if a.mode != "local" else "",
+        density=a.density,
+        vdir=vdir,
+        peaks_fn=cached_peaks,
+        progress=emit,
+    )
+    L.write_json(a.out, res)
+    emit("done", len(res.get("cues") or []), len(res.get("cues") or []))
+
+
+if __name__ == "__main__":
+    main()

@@ -23,3 +23,5 @@ The listening model is not bundled inside Search FX.app or its repository. It is
 folder or downloaded on first use from Hugging Face (Xenova/larger_clap_general, an ONNX conversion of
 laion/larger_clap_general). Upstream laion/larger_clap_general weights are licensed under Apache-2.0 and the
 LAION-AI/CLAP project is released under CC0-1.0, permitting commercial use and redistribution with attribution.
+Video Spotter's on-demand local vision model (Xenova/clip-vit-base-patch32, converted from
+openai/clip-vit-base-patch32) is licensed under the MIT License.

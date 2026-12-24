@@ -4,20 +4,20 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.2.0/Search-FX-1.2.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.2.0-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.2.0 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.3.0/Search-FX-1.3.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v1.3.0-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.3.0 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.2.0/Search-FX-1.2.0-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.2.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.2.0 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.3.0/Search-FX-1.3.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v1.3.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.3.0 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.2.0">
-      <img src="https://img.shields.io/badge/Release-v1.2.0%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.2.0" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.3.0">
+      <img src="https://img.shields.io/badge/Release-v1.3.0%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.3.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
     </a>
     <img src="https://img.shields.io/badge/macOS-13.0%2B%20(Apple%20Silicon%20%2B%20Intel)-111111?style=for-the-badge" alt="macOS 13+" />
-    <img src="https://img.shields.io/badge/AI%20Engine-100%25%20Local%20ONNX%20CLAP-22C07A?style=for-the-badge" alt="100% Local ONNX CLAP" />
+    <img src="https://img.shields.io/badge/AI%20Engine-Local%20CLAP%20%2B%20Video%20Spotter-22C07A?style=for-the-badge" alt="Local CLAP + Video Spotter" />
     <img src="https://img.shields.io/badge/Zero%20Drain-0%25%20Idle%20CPU%20%C2%B7%201--Click%20OTA-8B6CF7?style=for-the-badge" alt="Zero Battery Drain & 1-Click OTA" />
     <img src="https://img.shields.io/badge/License-MIT-F2483B?style=for-the-badge" alt="MIT License" />
   </p>
@@ -25,7 +25,7 @@
 
 <p align="center">
   <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4" title="Click to watch the full 43.5s 1080p HD Launch Film with beat-locked score, live door-creak audition &amp; tactile UI sound">
-    <img src="docs/assets/search-fx-launch-preview.gif" width="100%" alt="Search FX v1.2.0 Launch Film Preview — Click for 1080p HD Video with Sound" />
+    <img src="docs/assets/search-fx-launch-preview.gif" width="100%" alt="Search FX v1.3.0 Launch Film Preview — Click for 1080p HD Video with Sound" />
   </a>
   <br/>
   <sub><strong>🎬 43.5s Launch Film Preview (What It Is · Why Filmmakers Need It · How To Use It)</strong> — <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4"><strong>▶ Watch / Download Full 1080p HD Launch Film With Sound ↗</strong></a></sub>
@@ -48,7 +48,12 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 - **Cryptic filenames stop hiding great sounds:** Sound packs bury thousands of recordings behind vendor codes. Search FX listens to every file once on your Mac (moving its listening windows onto the actual sound when a long take starts in silence) and tags what it hears by ear.
 - **100% Read-Only Safe — never touches your audio:** Search FX never moves, renames, converts, or modifies your sound files. It stores a compact hidden `.searchfx` index alongside the folder (or in `Application Support` if a drive is read-only), so plugging that drive into another Mac makes it searchable right away without listening twice.
 - **Names in minutes, listening in background chunks:** Adding a 15,000-sound drive makes every filename searchable within minutes, then fills in audio listening in 10-minute background chunks while rotating fairly across drives and noticing unplugged drives within 5 seconds.
-- **Built for real NLE timelines (`v1.2.0` Filmmaker Cut):**
+- **AI Video Spotter → Premiere Pro & DaVinci Resolve (`NEW in v1.3.0`):**
+  - **Drop any `.mp4` / `.mov` edit cut (`Video` tab or `g`):** Search FX detects exact `24 / 25 / 30 / 60 fps` scene cuts (ignoring brief lightning or muzzle flashes), locates exact visual impact frames, maps guide-track dialogue so SFX don't clash over spoken lines, and understands every shot visually **100% offline** using a compact ~155 MB CLIP-ViT ONNX vision model (plus an optional free **Gemini Flash Turbo** key for deeper story reasoning).
+  - **Waveform-Peak Transient Snapping:** Automatically pre-rolls sound files that start with leading silence so the actual audio waveform peak lands squarely on the exact visual hit frame (`±0 frames`).
+  - **Live Synced Preview & Top 3 Alternates:** Watch your video right inside Search FX with a 4-track visual timeline (*Ambience · Hits · Foley · Transitions*), flip any cue between **`Alt 1 · Alt 2 · Alt 3`** from your library while the video plays, nudge by `±2 frames`, or add custom cues at the playhead.
+  - **Zero-Plugin Premiere Pro (`.xml`) & DaVinci Resolve / Final Cut (`.fcpxml`) Link:** Copies used WAVs + a muted **Alternates** track into a self-contained project folder (`0` offline media, original library untouched) and lets you **`⤢ Drag`** the synced multi-track sequence straight from Search FX into Premiere's Project bin or Resolve's Media Pool.
+- **Built for real NLE timelines (`Filmmaker Cut`):**
   - **160-Bar Waveform Scrubber:** See every hit, gap, and decay tail in the docked player before you drop a clip.
   - **Starred Pulls (`★`) & One-Click Folder Copy:** Shortlist sounds across SFX and Music with `★` (or `p`), then click **Copy to folder…** to copy clean duplicates straight into your scene or episode `SFX/` folder.
   - **Native macOS Drag-to-Timeline (`⤢ Drag`) & `Copy file` (`f`):** Drag any result straight from Search FX onto **Adobe Premiere Pro**, **DaVinci Resolve**, **Final Cut Pro**, or **Finder** (strictly copy-only at the macOS `AppKit` level so originals never move).
@@ -67,12 +72,13 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-1.2.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-1.2.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-1.3.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-1.3.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
 3. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
-4. **Stay up to date in 1 click:** Click **Check for updates** in the Library sidebar any time to check both Search FX app releases and AI listening-model updates.
+4. **Auto-spot sound effects onto any video cut (`Video` tab or `g`):** Pick a rough cut or scene `.mp4`/`.mov`, preview the 4-track synced SFX mix live inside Search FX, swap `Alt 1 / 2 / 3` takes in one click, and drag **`⤢ Drag Premiere .xml`** or **`⤢ Drag Resolve .fcpxml`** straight into your editing timeline.
+5. **Stay up to date in 1 click:** Click **Check for updates** in the Library sidebar any time to check both Search FX app releases and AI listening-model updates.
 
 ### Keyboard Shortcuts
 
@@ -86,7 +92,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 | `f` / `c` | Copy audio file (for `⌘V` into Premiere/Finder) / Copy file path |
 | `Enter` | Reveal file in Finder |
 | `s` | Find acoustically similar sounds (*More like this*) |
-| `t` | Switch between **SFX** and **Music** |
+| `t` / `g` | Switch between **SFX** and **Music** / Open **AI Video Spotter** |
 | `/` / `h` | Focus search bar / Home (clear search & filters) |
 
 ---
@@ -108,7 +114,7 @@ With `Search FX.app` installed in `/Applications`, scripts and AI filmmaking age
 Search FX uses one shared Python engine (`engine/`), a zero-build single-file UI (`engine/ui/index.html`), and a lightweight native C launcher (`app/launcher/launcher.c`) that embeds standalone CPython 3.12 + PyObjC WebKit.
 
 ```bash
-# 1. Run all 6 automated test suites (every suite must end with ALL PASS)
+# 1. Run all 7 automated test suites (every suite must end with ALL PASS)
 pip3 install numpy onnxruntime tokenizers soundfile
 for t in tests/test_*.py; do python3 "$t" || break; done
 
@@ -116,8 +122,8 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 1.2.0 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 1.2.0 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 1.3.0 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 1.3.0 (Intel).dmg
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.
@@ -130,3 +136,5 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprintin
 - **LAION-CLAP Listening Model Weights (`Apache-2.0` / `CC0-1.0` — Commercial Use & Redistribution Permitted):**
   - Search FX does **not** bundle model weights inside this repository or the `.dmg` installer. On first setup, the app downloads the ONNX listening model on demand from [`Xenova/larger_clap_general`](https://huggingface.co/Xenova/larger_clap_general) (an ONNX conversion of [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general)), or copies an existing user-provided model folder.
   - Upstream [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general) weights are published under the **Apache License 2.0** (`license: apache-2.0`), and the upstream [`LAION-AI/CLAP`](https://github.com/LAION-AI/CLAP) codebase is published under **CC0-1.0** — both explicitly permit **commercial use, modification, and redistribution** subject to preserving the standard Apache-2.0 license and attribution notices.
+- **CLIP-ViT Local Vision Model (`MIT License` — Commercial Use & Redistribution Permitted):**
+  - Video Spotter's optional local vision download ([`Xenova/clip-vit-base-patch32`](https://huggingface.co/Xenova/clip-vit-base-patch32), an ONNX conversion of [`openai/clip-vit-base-patch32`](https://huggingface.co/openai/clip-vit-base-patch32)) is downloaded on demand (~155 MB) and licensed under the **MIT License**.
