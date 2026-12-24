@@ -280,16 +280,17 @@ PANEL_HTML = """<!doctype html>
     --green: #22c55e;
     --line: rgba(245, 239, 228, 0.14);
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; font-weight: 400 !important; font-synthesis-weight: none; }
+  b, strong, h1, h2, h3, h4 { font-weight: 400 !important; }
   body {
     margin: 0; padding: 10px;
     background: var(--bg); color: var(--ink);
-    font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    font: 400 12px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
     user-select: none;
   }
   .hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
-  .brand { font-weight: 800; font-size: 13px; letter-spacing: 0.03em; display: flex; align-items: center; gap: 6px; }
-  .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(245,158,11,0.16); color: var(--accent); font-weight: 700; }
+  .brand { font-weight: 400; font-size: 13px; letter-spacing: 0.03em; display: flex; align-items: center; gap: 6px; }
+  .badge { font-size: 10px; padding: 2px 7px; border-radius: 99px; background: rgba(245,158,11,0.16); color: var(--accent); font-weight: 400; }
   .conn { font-size: 11px; padding: 6px 8px; border-radius: 7px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
   .dot { width: 7px; height: 7px; border-radius: 50%; background: #ef4444; display: inline-block; margin-right: 5px; }
   .dot.on { background: var(--green); }
@@ -302,18 +303,18 @@ PANEL_HTML = """<!doctype html>
   input[type="text"]:focus { border-color: var(--accent); }
   button {
     background: var(--card); color: var(--ink); border: 1px solid var(--line);
-    border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+    border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 400; cursor: pointer;
   }
   button:hover { border-color: var(--accent); }
-  button.pri { background: var(--accent); color: #14110c; border-color: var(--accent); font-weight: 800; }
+  button.pri { background: var(--accent); color: #14110c; border-color: var(--accent); font-weight: 400; }
   .tabs { display: flex; gap: 4px; margin-bottom: 8px; }
-  .tab { flex: 1; text-align: center; padding: 5px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; font-weight: 700; font-size: 11px; }
+  .tab { flex: 1; text-align: center; padding: 5px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); cursor: pointer; font-weight: 400; font-size: 11px; }
   .tab.on { background: var(--accent); color: #14110c; border-color: var(--accent); }
   .list { display: flex; flex-direction: column; gap: 6px; max-height: calc(100vh - 215px); overflow-y: auto; padding-right: 2px; }
   .row { background: var(--card); border: 1px solid var(--line); border-radius: 7px; padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; }
   .row:hover { border-color: rgba(245,158,11,0.5); }
   .rtop { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .rname { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rname { font-weight: 400; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rmeta { font-size: 10px; color: var(--mute); }
   .ract { display: flex; gap: 5px; align-items: center; }
   .toast { position: fixed; left: 10px; right: 10px; bottom: 8px; background: #1f2937; color: #f9fafb; border: 1px solid var(--accent); padding: 6px 9px; border-radius: 7px; font-size: 11px; display: none; }

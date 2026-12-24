@@ -13,6 +13,7 @@ import atexit
 import json
 import os
 import py_compile
+import re
 import shutil
 import subprocess
 import sys
@@ -47,8 +48,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION is 2.1.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.1.0" and os.path.isfile(mit_lic_p)
+check("VERSION is 2.1.1 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.1.1" and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -187,6 +188,21 @@ check("UI serves SearchFX Studio Project Tree, Adaptive 9:16/16:9 Monitor, Resiz
       )),
       len(ui_html))
 
+check("UI enforces 100% Regular 400 typography (zero bold font weights or heavy display faces anywhere)",
+      "font-weight:400!important" in ui_html
+      and "Anton" not in ui_html and "Archivo" not in ui_html
+      and not re.search(r"font-weight\s*:\s*(?:[5-9]\d\d|bold|bolder)", ui_html)
+      and not re.search(r"font\s*:\s*(?:[5-9]\d\d|bold|bolder)\s+", ui_html))
+
+head_req = urllib.request.Request(SRV_URL + "spot_video", method="HEAD")
+with urllib.request.urlopen(head_req, timeout=10) as hr:
+    head_code = hr.status
+    head_ar = hr.headers.get("Accept-Ranges")
+    head_cl = int(hr.headers.get("Content-Length") or 0)
+check("HEAD /spot_video returns 200 OK with Accept-Ranges: bytes and Content-Length for AppleCoreMedia/WKWebView",
+      head_code == 200 and head_ar == "bytes" and head_cl > 1000,
+      {"code": head_code, "accept_ranges": head_ar, "len": head_cl})
+
 th1 = api("api/theme", {"theme": "cinema", "color_mode": "dark", "pair_font": True})
 th2 = api("api/theme", {"theme": "glassmorphism", "font_family": "avenir", "wallpaper": {"mode": "midnight-prism", "blur": 22, "dim": 30}})
 st_now = api("api/status")
@@ -221,6 +237,13 @@ while time.time() - t0 < 40:
 check("SFX + Music library indexed cleanly (2 SFX + 1 Music)",
       st_idx.get("files") == 3 and (st_idx.get("kinds") or {}).get("music", 0) >= 1,
       st_idx.get("kinds"))
+
+with urllib.request.urlopen(SRV_URL + "spot_clip_audio?i=0&start=0.2&dur=1.2", timeout=10) as cr:
+    clip_bytes = cr.read()
+    clip_ct = cr.headers.get("Content-Type")
+check("GET /spot_clip_audio returns compact windowed 48kHz WAV slice instead of multi-hundred-MB source WAV",
+      clip_ct == "audio/wav" and len(clip_bytes) > 1000 and clip_bytes[:4] == b"RIFF",
+      len(clip_bytes))
 
 p_res = api("api/studio", {"action": "create_project", "name": "Mythic Chronicle S1"})
 proj = p_res.get("project") or {}

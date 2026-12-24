@@ -19,6 +19,7 @@ results and folder list update when that finishes.
 import copy
 import hashlib
 import http.server
+import io
 import json
 import os
 import re
@@ -700,6 +701,91 @@ VIDEO_MIME = {
     ".mkv": "video/x-matroska",
     ".avi": "video/x-msvideo",
 }
+_PROXY_LOCK = threading.Lock()
+
+
+def _spot_video_proxy_path(video_path):
+    """Build or reuse a lightweight 720p H.264 yuv420p +faststart MP4 proxy for codecs WebKit can't play natively."""
+    st = os.stat(video_path)
+    sig = hashlib.sha1(("%s|%d|%d" % (video_path, st.st_size, int(st.st_mtime))).encode("utf-8", "replace")).hexdigest()[:16]
+    pdir = os.path.join(A.cache_dir() if APP_MODE else CACHE, "video_proxies")
+    os.makedirs(pdir, exist_ok=True)
+    out = os.path.join(pdir, "proxy_%s.mp4" % sig)
+    if os.path.isfile(out) and os.path.getsize(out) > 1024:
+        return out
+    with _PROXY_LOCK:
+        if os.path.isfile(out) and os.path.getsize(out) > 1024:
+            return out
+        ffmpeg = SP.find_ffmpeg()
+        if not ffmpeg:
+            return None
+        tmp = out + ".part.mp4"
+        cmd = [
+            ffmpeg, "-y", "-v", "error", "-i", video_path,
+            "-vf", "scale=-2:'min(720,ih)'",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "160k",
+            "-movflags", "+faststart", tmp,
+        ]
+        try:
+            if subprocess.run(cmd, capture_output=True, timeout=180).returncode == 0 and os.path.isfile(tmp):
+                os.replace(tmp, out)
+                return out
+        except Exception:
+            pass
+        try:
+            if os.path.exists(tmp):
+                os.remove(tmp)
+        except OSError:
+            pass
+    return None
+
+
+def _spot_clip_wav_bytes(path, start_sec=0.0, dur_sec=15.0):
+    """Read only the needed timeline window [start_sec, start_sec + dur_sec] as 48 kHz <=2ch 16-bit WAV bytes.
+    Prevents multi-hundred-MB long ambience/Ambisonic WAVs from starving WebKit HTTP connections or RAM."""
+    start_sec = max(0.0, float(start_sec or 0.0))
+    dur_sec = max(0.4, min(60.0, float(dur_sec or 15.0)))
+    try:
+        import numpy as np
+        import soundfile as sf
+        with sf.SoundFile(path, "r") as f:
+            sr = int(f.samplerate or 48000)
+            total_frames = len(f)
+            s_frame = min(total_frames, int(round(start_sec * sr)))
+            n_frames = max(0, min(total_frames - s_frame, int(round(dur_sec * sr))))
+            if n_frames <= 0:
+                pcm = np.zeros((int(0.1 * 48000), 1), dtype=np.int16)
+                out_sr = 48000
+            else:
+                f.seek(s_frame)
+                data = f.read(n_frames, dtype="float32", always_2d=True)
+                if data.shape[1] > 2:
+                    data = data[:, :2]
+                out_sr = sr
+                if sr > 48000:
+                    step = max(1, int(round(sr / 48000.0)))
+                    data = data[::step]
+                    out_sr = max(8000, sr // step)
+                pcm = np.clip(data * 32767.0, -32768.0, 32767.0).astype(np.int16)
+            bio = io.BytesIO()
+            sf.write(bio, pcm, out_sr, format="WAV", subtype="PCM_16")
+            return bio.getvalue()
+    except Exception:
+        pass
+    ffmpeg = SP.find_ffmpeg()
+    if ffmpeg:
+        try:
+            r = subprocess.run(
+                [ffmpeg, "-v", "error", "-ss", "%.3f" % start_sec, "-t", "%.3f" % dur_sec,
+                 "-i", path, "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"],
+                capture_output=True, timeout=30,
+            )
+            if r.returncode == 0 and len(r.stdout) > 44:
+                return r.stdout
+        except Exception:
+            pass
+    return None
 
 
 def _spot_file_sig():
@@ -984,6 +1070,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
+        if getattr(self, "_head_only", False):
+            return
         try:
             self.wfile.write(body)
         except (BrokenPipeError, ConnectionResetError):
@@ -1019,6 +1107,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1))
         self.end_headers()
+        if getattr(self, "_head_only", False):
+            return
         try:
             with open(path, "rb") as f:
                 f.seek(start)
@@ -1072,6 +1162,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    def do_HEAD(self):
+        self._head_only = True
+        try:
+            return self.do_GET()
+        finally:
+            self._head_only = False
+
     def do_GET(self):
         if not self._local():
             return self._send(403, {"error": "local only"})
@@ -1113,8 +1210,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
             vp = ((sess or {}).get("video") or {}).get("path") or ""
             if not vp or not os.path.isfile(vp):
                 return self._send(404, {"error": "video not found"})
+            if q.get("proxy", [""])[0] == "1":
+                px = _spot_video_proxy_path(vp)
+                if px and os.path.isfile(px):
+                    return self._file(px, "video/mp4")
             ext = os.path.splitext(vp)[1].lower()
             return self._file(vp, VIDEO_MIME.get(ext, "video/mp4"))
+        if u.path == "/spot_clip_audio":
+            touch_active()
+            if index is None:
+                return self._send(503, {"error": "loading"})
+            index, i, r = self._rec(q)
+            if r is None or not os.path.exists(index.path(r)):
+                return self._send(404, {"error": "file not found"})
+            try:
+                s_in = float(q.get("start", ["0"])[0] or 0.0)
+                dur_s = float(q.get("dur", ["15"])[0] or 15.0)
+            except ValueError:
+                s_in, dur_s = 0.0, 15.0
+            wav_b = _spot_clip_wav_bytes(index.path(r), s_in, dur_s)
+            if wav_b:
+                return self._send(200, wav_b, "audio/wav")
+            p = preview_path(index, r)
+            if p:
+                return self._file(p, "audio/wav")
+            return self._file(index.path(r), L.MIME.get(r.get("ext", "wav"), "application/octet-stream"))
         if index is None:
             return self._send(503, {"error": "loading"})
         if u.path == "/api/status":
