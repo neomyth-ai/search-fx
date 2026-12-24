@@ -137,6 +137,7 @@ def info_plist(version, build):
         "NSDownloadsFolderUsageDescription": usage,
         "NSRemovableVolumesUsageDescription": usage,
         "NSNetworkVolumesUsageDescription": usage,
+        "NSAppleEventsUsageDescription": "Search FX connects with Premiere Pro, DaVinci Resolve, and Finder so you can send spotted sound effects and timelines in one click.",
         # the window shows the app's own engine on http://127.0.0.1 (this Mac only)
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
     }
@@ -186,7 +187,7 @@ def main():
     copy_tree(os.path.join(ROOT, "engine"), os.path.join(res, "engine"))
     shutil.copy(os.path.join(ROOT, "VERSION"), os.path.join(res, "VERSION"))
     shutil.copy(os.path.join(ROOT, "app", "SearchFX.icns"), os.path.join(res, "SearchFX.icns"))
-    for f in ("LICENSE.txt", "THIRD-PARTY-NOTICES.txt"):
+    for f in ("LICENSE", "LICENSE.txt", "STUDIO-LICENSE.txt", "THIRD-PARTY-NOTICES.txt"):
         p = os.path.join(ROOT, f)
         if os.path.exists(p):
             shutil.copy(p, os.path.join(res, f))

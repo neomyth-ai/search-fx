@@ -1,0 +1,29 @@
+SearchFX Studio — NeoMyth.ai Source-Available & Free Beta License
+Copyright (c) 2026 NeoMyth.ai. All Rights Reserved.
+
+1. Scope (Dual-Licensed Repository)
+   - The core Search FX sound-library indexing and search engine (`engine/sfxlib.py`,
+     `engine/build_index.py`, `engine/sfx.py`) remains licensed under the MIT License
+     in `LICENSE`.
+   - The SearchFX Studio post-production suite — including `engine/studio.py`,
+     `engine/nle_extensions.py`, the SearchFX Studio multi-project video & music timeline
+     workspace, and the Adobe Premiere Pro / DaVinci Resolve extension bundles — is
+     proprietary software owned by NeoMyth.ai and governed by this license.
+
+2. Permitted Free Beta & Personal / Studio Production Use
+   - Filmmakers, video editors, sound designers, and production teams may download,
+     install, and use SearchFX Studio free of charge during the Free Beta period to
+     create commercial and non-commercial films, series, advertisements, and videos.
+   - You may inspect and run the source code locally on your own machines for personal
+     use, testing, and evaluation.
+
+3. Commercial Redistribution & Resale Restrictions
+   - You may NOT sell, sublicense, rent, lease, white-label, rebrand, host as a paid
+     or ad-supported service, or redistribute SearchFX Studio (or derivative works of
+     the SearchFX Studio modules and NLE extensions) for commercial gain without prior
+     written authorization from NeoMyth.ai.
+   - Future releases or standalone editions of SearchFX Studio may introduce paid Pro /
+     Studio license tiers managed by NeoMyth.ai.
+
+4. Disclaimer
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.

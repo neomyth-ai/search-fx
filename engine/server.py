@@ -16,6 +16,7 @@ are picked up automatically once a folder has stopped changing, and the
 results and folder list update when that finishes.
 """
 
+import copy
 import hashlib
 import http.server
 import json
@@ -29,12 +30,15 @@ import sys
 import threading
 import time
 import urllib.parse
+import uuid
 import webbrowser
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import sfxlib as L  # noqa: E402
 import spotter as SP  # noqa: E402
+import studio as ST  # noqa: E402
+import nle_extensions as NX  # noqa: E402
 
 APP_MODE = os.environ.get("SFX_APP") == "1"
 if APP_MODE:
@@ -62,7 +66,9 @@ SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
 CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
 FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
 
-ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "build_index.py", "ui/index.html")
+ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "build_index.py", "ui/index.html")
+STUDIO = ST.StudioManager(SUPPORT)
+EXT_TOKEN = uuid.uuid4().hex
 
 
 def code_version():
@@ -704,22 +710,9 @@ def _spot_file_sig():
         return None
 
 
-def _load_spot_session():
+def _sync_spot_mirror(sess):
     with _SPOT_LOCK:
-        disk_sig = _spot_file_sig()
-        if STATE["spot"]["session"] is None or (disk_sig is not None and disk_sig != STATE["spot"].get("file_sig")):
-            saved = L.read_json(SPOT_SESSION_PATH)
-            if isinstance(saved, dict) and isinstance(saved.get("video"), dict):
-                vp = saved["video"].get("path") or ""
-                if vp and os.path.isfile(vp):
-                    STATE["spot"]["session"] = saved
-                    STATE["spot"]["file_sig"] = disk_sig
-        return STATE["spot"]["session"]
-
-
-def _save_spot_session(sess):
-    with _SPOT_LOCK:
-        STATE["spot"]["session"] = sess
+        STATE["spot"]["session"] = copy.deepcopy(sess) if isinstance(sess, dict) else sess
         os.makedirs(SUPPORT, exist_ok=True)
         if sess is None:
             try:
@@ -730,6 +723,46 @@ def _save_spot_session(sess):
         else:
             L.write_json(SPOT_SESSION_PATH, sess)
             STATE["spot"]["file_sig"] = _spot_file_sig()
+
+
+def _load_spot_session():
+    with _SPOT_LOCK:
+        disk_sig = _spot_file_sig()
+        # Honor direct on-disk edits to spot_session.json (and first-boot migration into Studio)
+        if disk_sig is not None and STATE["spot"].get("file_sig") is not None and disk_sig != STATE["spot"].get("file_sig"):
+            saved = L.read_json(SPOT_SESSION_PATH)
+            if isinstance(saved, dict) and isinstance(saved.get("video"), dict):
+                STATE["spot"]["session"] = copy.deepcopy(saved)
+                STATE["spot"]["file_sig"] = disk_sig
+                STUDIO.save_active_session(saved, push_history=False)
+                return copy.deepcopy(saved)
+        st_sess = STUDIO.load_active_session(SPOT_SESSION_PATH)
+        if isinstance(st_sess, dict) and isinstance(st_sess.get("video"), dict):
+            vp = st_sess["video"].get("path") or ""
+            st_sess["video"]["online"] = bool(vp and os.path.isfile(vp))
+            STATE["spot"]["session"] = copy.deepcopy(st_sess)
+            if disk_sig is None:
+                L.write_json(SPOT_SESSION_PATH, st_sess)
+                disk_sig = _spot_file_sig()
+            STATE["spot"]["file_sig"] = disk_sig
+            return copy.deepcopy(st_sess)
+        if STATE["spot"]["session"] is None or (disk_sig is not None and disk_sig != STATE["spot"].get("file_sig")):
+            saved = L.read_json(SPOT_SESSION_PATH)
+            if isinstance(saved, dict) and isinstance(saved.get("video"), dict):
+                vp = saved["video"].get("path") or ""
+                if not vp or os.path.isfile(vp):
+                    STATE["spot"]["session"] = copy.deepcopy(saved)
+                    STATE["spot"]["file_sig"] = disk_sig
+                    STUDIO.save_active_session(saved, push_history=False)
+        cur = STATE["spot"]["session"]
+        return copy.deepcopy(cur) if isinstance(cur, dict) else cur
+
+
+def _save_spot_session(sess, push_history=True, prev_sess=None):
+    with _SPOT_LOCK:
+        prior = prev_sess if prev_sess is not None else STATE["spot"].get("session")
+        STUDIO.save_active_session(sess, push_history=bool(push_history and prior is not None and sess is not None), prev_sess=prior)
+        _sync_spot_mirror(sess)
 
 
 def spot_payload():
@@ -750,6 +783,7 @@ def spot_payload():
         "job": job,
         "session": sess,
         "last_export": exp,
+        "studio": STUDIO.snapshot(SPOT_SESSION_PATH, A.load_settings() if APP_MODE else {}),
     }
 
 
@@ -890,6 +924,9 @@ def status_payload(index):
         s["vision_model"] = A.vision_ready()
         s["vision_install"] = dict(VISION.state) if VISION else None
         s["editor"] = A.editor_settings_public(cfg)
+        s["theme"] = A.theme_settings_public(cfg)
+        s["extensions"] = NX.extensions_status()
+        s["studio"] = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
         s["spot_running"] = bool(STATE["spot"]["job"].get("running"))
         s["ota"] = OTA.snapshot() if OTA else None
         s["report"] = any(x["report"] for x in s["locations"])
@@ -940,6 +977,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if self._ext_authed():
+            self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "*")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-SFX, X-SFX-Token")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -999,14 +1040,37 @@ class Handler(http.server.BaseHTTPRequestHandler):
         except Exception:
             return index, None, None
 
+    def _ext_authed(self):
+        tok = (self.headers.get("X-SFX-Token") or "").strip()
+        return bool(tok and tok == EXT_TOKEN)
+
     def _local(self, post=False):
-        """Only this Mac's own page may use the engine. A web page elsewhere can't reach it under another host
-        name (DNS rebinding), and in the app can't post without the app's own header (that needs permission
-        the engine never gives)."""
+        """Only this Mac's own page (or local Premiere/Resolve plugin bearing the 0600 runtime token) may use
+        the engine. A web page elsewhere can't reach it under another host name (DNS rebinding), and in the app
+        can't post without X-SFX: 1 or X-SFX-Token."""
         host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
         if host not in ("127.0.0.1", "localhost", "::1", ""):
             return False
-        return not (post and APP_MODE and self.headers.get("X-SFX") != "1")
+        if self._ext_authed():
+            return True
+        if post and APP_MODE:
+            origin = (self.headers.get("Origin") or "").strip().lower()
+            if origin and not (origin.startswith("http://127.0.0.1:") or origin.startswith("http://localhost:")):
+                return False
+            if self.headers.get("X-SFX") != "1":
+                return False
+        return True
+
+    def do_OPTIONS(self):
+        host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]").lower()
+        if host not in ("127.0.0.1", "localhost", "::1", ""):
+            return self._send(403, {"error": "local only"})
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "http://127.0.0.1")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-SFX, X-SFX-Token")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         if not self._local():
@@ -1031,6 +1095,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, OTA.snapshot())
         if u.path == "/api/permissions" and APP_MODE:
             return self._send(200, A.permissions_status())
+        if u.path == "/api/theme":
+            cfg = A.theme_settings_public() if APP_MODE else {"theme": "neobrutalism", "color_mode": "light", "font_family": "mono", "wallpaper": {"mode": "none", "blur": 14, "dim": 18}}
+            return self._send(200, {"ok": True, "theme": cfg})
+        if u.path == "/api/extensions":
+            return self._send(200, {"ok": True, "extensions": NX.extensions_status()})
+        if u.path == "/api/studio":
+            touch_active()
+            _load_spot_session()
+            return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, A.load_settings() if APP_MODE else {}), "spot": spot_payload()})
         if u.path == "/api/spot":
             touch_active()
             return self._send(200, spot_payload())
@@ -1207,6 +1280,37 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(400, {"ok": False, "error": str(e)})
                 return self._send(200, {"ok": True, "editor": ed})
             return self._send(400, {"ok": False, "error": "unknown editor action"})
+        if u.path == "/api/theme":
+            if APP_MODE:
+                th = A.set_theme_settings(
+                    theme=body.get("theme"),
+                    color_mode=body.get("color_mode"),
+                    font_family=body.get("font_family"),
+                    wallpaper=body.get("wallpaper"),
+                    pair_font=bool(body.get("pair_font", False)),
+                )
+            else:
+                th = {
+                    "theme": body.get("theme") or "neobrutalism",
+                    "color_mode": body.get("color_mode") or "light",
+                    "font_family": body.get("font_family") or "mono",
+                    "wallpaper": body.get("wallpaper") or {"mode": "aurora-mesh", "blur": 14, "dim": 18},
+                }
+            return self._send(200, {"ok": True, "theme": th})
+        if u.path == "/api/extensions":
+            act = body.get("action") or "status"
+            base_root = body.get("base_root") if os.environ.get("SFX_ALLOW_TEST_EXT_ROOT") == "1" else None
+            if act == "install":
+                st = NX.install_extensions(base_root=base_root, enable_csxs_debug=(base_root is None))
+                return self._send(200, {"ok": True, "extensions": st})
+            if act == "reveal" and sys.platform == "darwin":
+                which = body.get("target") or "premiere"
+                paths = NX.extension_paths(base_root)
+                target_p = paths["resolve_script"] if which == "resolve" else paths["premiere_dir"]
+                if os.path.exists(target_p):
+                    subprocess.Popen(["open", "-R", target_p])
+                return self._send(200, {"ok": True, "path": target_p, "extensions": NX.extensions_status(base_root)})
+            return self._send(200, {"ok": True, "extensions": NX.extensions_status(base_root)})
         index = ix()
         if index is None:
             return self._send(503, {"error": "loading"})
@@ -1268,6 +1372,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     staged = os.path.join(pdir, os.path.basename(p))
                     if not os.path.exists(staged):
                         shutil.copy2(p, staged)
+                if body.get("stage_only"):
+                    return self._send(200, {"ok": True, "path": staged, "dest_dir": pdir, "project_pinned": is_pinned, "staged_only": True})
                 res = A.send_clip_to_nle(staged, target=body.get("target"), auto_place=body.get("auto_place")) if APP_MODE else {
                     "ok": True, "path": staged, "nle": "finder", "nle_name": "Finder", "note": "Copied to pulls folder",
                 }
@@ -1276,6 +1382,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, dict(res, dest_dir=pdir, project_pinned=is_pinned))
         if u.path == "/api/spot":
             return self.spot_action(body, index)
+        if u.path == "/api/studio":
+            return self.studio_action(body, index)
         if u.path == "/api/reveal":
             try:
                 r = index.recs[int(body.get("i"))]
@@ -1905,6 +2013,173 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         return self._send(400, {"ok": False, "error": "Unknown spot action."})
 
+    # --- SearchFX Studio Project Management, 6-Track Timeline & Master Mixdown
+    def studio_action(self, body, index):
+        cfg = A.load_settings() if APP_MODE else {}
+        act = str(body.get("action") or "status").strip()
+
+        if act == "activate_license":
+            if not APP_MODE:
+                return self._send(400, {"ok": False, "error": "Studio license keys are managed in the Mac app."})
+            ent = A.set_studio_license_key(body.get("license_key") or "")
+            return self._send(200, {"ok": True, "entitlement": ent, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, A.load_settings())})
+
+        ent = ST.studio_entitlement(cfg)
+        if not ent["unlocked"] and act != "status":
+            return self._send(402, {"ok": False, "error": "SearchFX Studio requires a license key.", "entitlement": ent})
+
+        if act == "status":
+            _load_spot_session()
+            return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+        try:
+            if act == "create_project":
+                root_override = body.get("root_dir")
+                if body.get("choose_root") and not root_override and sys.platform == "darwin":
+                    root_override, err = choose_folder(None, "Choose where to create this SearchFX Studio project folder")
+                    if err:
+                        return self._send(400, {"ok": False, "error": err})
+                    if not root_override:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                proj = STUDIO.create_project(body.get("name"), custom_root=root_override)
+                _sync_spot_mirror(None)
+                return self._send(200, {"ok": True, "project": proj, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "select_project":
+                proj = STUDIO.select_project(body.get("id"))
+                _sync_spot_mirror(STUDIO.load_active_session())
+                return self._send(200, {"ok": True, "project": proj, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "rename_project":
+                proj = STUDIO.rename_project(body.get("id"), body.get("name"))
+                return self._send(200, {"ok": True, "project": proj, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "delete_project":
+                STUDIO.delete_project(body.get("id"))
+                _sync_spot_mirror(STUDIO.load_active_session())
+                return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "reveal_project":
+                snap = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
+                proj = next((p for p in snap["projects"] if p["id"] == (body.get("id") or snap["active_project_id"])), None)
+                if proj and sys.platform == "darwin" and os.path.isdir(proj["root_dir"]):
+                    subprocess.Popen(["open", proj["root_dir"]])
+                return self._send(200, {"ok": True, "path": proj["root_dir"] if proj else ""})
+
+            if act == "create_folder":
+                fld = STUDIO.create_folder(body.get("project_id"), body.get("name"), parent_id=body.get("parent_id") or "")
+                return self._send(200, {"ok": True, "folder": fld, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "rename_folder":
+                fld = STUDIO.rename_folder(body.get("project_id"), body.get("id"), body.get("name"))
+                return self._send(200, {"ok": True, "folder": fld, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "delete_folder":
+                STUDIO.delete_folder(body.get("project_id"), body.get("id"))
+                return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "create_episode":
+                vp = body.get("video_path") or ""
+                if body.get("choose_video") and not vp:
+                    if sys.platform != "darwin":
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    vp, err = choose_video_file("Choose video cut for this SearchFX Studio episode")
+                    if err:
+                        return self._send(400, {"ok": False, "error": err})
+                    if not vp:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                ep, sess = STUDIO.create_episode(
+                    project_id=body.get("project_id") or "",
+                    folder_id=body.get("folder_id") or "",
+                    name=body.get("name") or "",
+                    video_path=vp,
+                    duration=body.get("duration") or 30.0,
+                    fps=body.get("fps") or 24.0,
+                    copy_video=bool(body.get("copy_video", False)),
+                )
+                _sync_spot_mirror(sess)
+                if vp and body.get("auto_spot", True) and len(index.recs) > 0:
+                    mode = body.get("mode") or cfg.get("spot_engine") or "auto"
+                    density = body.get("density") or "balanced"
+                    start_spot_job(ep["video_path"], mode=mode if mode in ("auto", "local", "gemini") else "auto",
+                                   density=density if density in ("sparse", "balanced", "rich") else "balanced")
+                return self._send(200, {"ok": True, "episode": ep, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "select_episode":
+                ep, sess = STUDIO.select_episode(body.get("id"))
+                _sync_spot_mirror(sess)
+                return self._send(200, {"ok": True, "episode": ep, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "duplicate_episode":
+                ep, sess = STUDIO.duplicate_episode(body.get("id"), new_name=body.get("name") or "")
+                _sync_spot_mirror(sess)
+                return self._send(200, {"ok": True, "episode": ep, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "rename_episode":
+                ep = STUDIO.rename_episode(body.get("id"), body.get("name") or "", folder_id=body.get("folder_id"))
+                return self._send(200, {"ok": True, "episode": ep, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "delete_episode":
+                STUDIO.delete_episode(body.get("id"))
+                _sync_spot_mirror(STUDIO.load_active_session())
+                return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "undo":
+                prev = STUDIO.undo()
+                if prev is None:
+                    return self._send(200, {"ok": False, "nothing_to_undo": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+                _sync_spot_mirror(prev)
+                return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "redo":
+                nxt = STUDIO.redo()
+                if nxt is None:
+                    return self._send(200, {"ok": False, "nothing_to_redo": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+                _sync_spot_mirror(nxt)
+                return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act in ("drop_library_item", "auto_score_music", "trim_clip", "split_clip", "duplicate_clip",
+                       "add_marker", "update_marker", "delete_marker", "toggle_lane_lock", "set_auto_duck"):
+                sess = _load_spot_session()
+                res = STUDIO.apply_timeline_action(sess, dict(body, sub_action=act), index, peaks_fn=peaks_for)
+                _sync_spot_mirror(res["session"])
+                out = {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()}
+                for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music"):
+                    if k in res:
+                        out[k] = res[k]
+                return self._send(200, out)
+
+            if act == "export_mixdown":
+                sess = _load_spot_session()
+                if not sess:
+                    return self._send(400, {"ok": False, "error": "Select or spot an episode timeline first."})
+                snap = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
+                dest = body.get("dest")
+                if body.get("choose") and not dest and sys.platform == "darwin":
+                    dest, err = choose_folder(snap.get("active_project_exports_dir") or None,
+                                              "Choose destination folder for 48 kHz WAV Mix, Stems & Preview MP4")
+                    if err:
+                        return self._send(400, {"ok": False, "error": err})
+                    if not dest:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                if not dest:
+                    base_exp = snap.get("active_project_exports_dir") or (A.cache_dir() if APP_MODE else CACHE)
+                    stem = re.sub(r"[^\w\-\.]+", "_", str((sess.get("video") or {}).get("stem") or "Studio_Cut"))
+                    dest = os.path.join(base_exp, "%s_Studio_Master" % stem)
+                mix = ST.render_studio_mixdown(
+                    sess, index, dest,
+                    include_stems=bool(body.get("include_stems", True)),
+                    mux_video=bool(body.get("mux_video", True)),
+                )
+                if body.get("reveal", True) and sys.platform == "darwin" and os.path.isdir(mix["folder"]):
+                    subprocess.Popen(["open", mix["folder"]])
+                return self._send(200, {"ok": True, "mixdown": mix, "studio": snap})
+
+        except (ValueError, RuntimeError, OSError) as e:
+            return self._send(400, {"ok": False, "error": str(e)})
+
+        return self._send(400, {"ok": False, "error": "Unknown studio action: %s" % act})
+
 
 def locations_changed(sync_ids):
     """After a location was added, removed, renamed, switched on or off: reload, then update the new ones."""
@@ -2017,6 +2292,10 @@ def start_app(port=None):
     global SRV
     srv = Server(("127.0.0.1", PORT if port is None else port), Handler)
     SRV = srv
+    try:
+        NX.write_runtime_discovery(SUPPORT, srv.server_address[1], EXT_TOKEN)
+    except Exception:
+        pass
     threading.Thread(target=boot, daemon=True).start()
     return srv, "http://127.0.0.1:%d/" % srv.server_address[1]
 
@@ -2084,6 +2363,10 @@ def main():
             print("Something else is using port %d. Close any other Search FX window and try again." % PORT)
             return
     SRV = srv
+    try:
+        NX.write_runtime_discovery(SUPPORT, srv.server_address[1], EXT_TOKEN)
+    except Exception:
+        pass
     threading.Thread(target=boot, daemon=True).start()
     print("Search FX by NeoMyth.AI: %s  (close this window to quit)" % url, flush=True)
     if "--no-browser" not in sys.argv:

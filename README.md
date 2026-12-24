@@ -1,25 +1,25 @@
 <div align="center">
   <img src="docs/assets/app-icon.png" width="118" alt="Search FX App Icon" />
-  <h1>Search FX</h1>
-  <p><strong>Find any sound effect or music cue by how it actually sounds — 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
+  <h1>Search FX &amp; SearchFX Studio</h1>
+  <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.4.0/Search-FX-1.4.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.4.0-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.4.0 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.0.0/Search-FX-2.0.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.0.0-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.0.0 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.4.0/Search-FX-1.4.0-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.4.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.4.0 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.0.0/Search-FX-2.0.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.0.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.0.0 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.4.0">
-      <img src="https://img.shields.io/badge/Release-v1.4.0%20Editor's%20Cut-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.4.0" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.0.0">
+      <img src="https://img.shields.io/badge/Release-v2.0.0%20SearchFX%20Studio-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.0.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
     </a>
     <img src="https://img.shields.io/badge/macOS-13.0%2B%20(Apple%20Silicon%20%2B%20Intel)-111111?style=for-the-badge" alt="macOS 13+" />
-    <img src="https://img.shields.io/badge/AI%20Engine-Local%20CLAP%20%2B%20Video%20Spotter-22C07A?style=for-the-badge" alt="Local CLAP + Video Spotter" />
-    <img src="https://img.shields.io/badge/Zero%20Drain-0%25%20Idle%20CPU%20%C2%B7%201--Click%20OTA-8B6CF7?style=for-the-badge" alt="Zero Battery Drain & 1-Click OTA" />
-    <img src="https://img.shields.io/badge/License-MIT-F2483B?style=for-the-badge" alt="MIT License" />
+    <img src="https://img.shields.io/badge/Studio-6--Track%20Timeline%20%2B%20Premiere%20%26%20Resolve%20Plugins-22C07A?style=for-the-badge" alt="SearchFX Studio 6-Track Timeline + Premiere & Resolve Plugins" />
+    <img src="https://img.shields.io/badge/Themes-5%20Canopy%20Designs%20%C3%97%20Light%2FDark%20%C3%97%205%20Fonts-8B6CF7?style=for-the-badge" alt="5 Canopy Themes x Light/Dark x 5 Fonts" />
+    <img src="https://img.shields.io/badge/License-MIT%20Core%20%2B%20Studio%20Free%20Beta-F2483B?style=for-the-badge" alt="MIT Core + Studio Free Beta" />
   </p>
 </div>
 
@@ -45,6 +45,15 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
+- **SearchFX Studio (`NEW in v2.0.0` — Complete Multi-Project Sound & Music Post Suite):**
+  - **Hierarchical Studio Project Manager:** Organize series, client films, and reels into **Projects → Folders → Nested Subfolders → Episodes / Video Cuts** (or blank audio sequences), automatically maintaining clean `01_Videos/`, `02_SFX/`, `03_Music/`, and `04_Exports/` folders on disk.
+  - **Pro 6-Track Sound & Music Editing Timeline (`Guide` · `Ambience` · `Hits` · `Foley` · `Transitions` · `Music / Score`):** Scrub a zoomable SMPTE ruler (`00:00:00:00`), drop color-coded **Timeline Markers** (`Shift+M`) with director notes, razor-**Split** clips at the playhead (`x`), **trim left/right clip edges** non-destructively, adjust per-clip **Gain (`dB`)** and **Fade-In / Fade-Out**, lock/solo/mute tracks, browse and drop SFX or Music from the **In-Studio Library Drawer**, click **`🎵 Auto-Score`** with automatic dialogue ducking, and step back/forward with 30-step **`⌘Z` / `⇧⌘Z` Undo & Redo**.
+  - **All 3 Sound Post Workflows in One App:**
+    1. **Finish Inside SearchFX Studio:** Click **`🎚 Render WAV & MP4…`** to mix a sample-accurate **48 kHz 24-bit Stereo WAV Master**, per-lane **WAV Stems**, and a muxed **Preview `.mp4`** with `-1.0 dBTP` ceiling protection.
+    2. **Drag Direct Timelines:** **`⤢ Drag Premiere .xml`** or **`⤢ Drag Resolve .fcpxml`** (complete with copied WAVs, Music track, muted Alternates track, and Markers — `0` offline media) straight into your cut.
+    3. **Docked Premiere Pro Extension & DaVinci Resolve Plugin (`🧩 NLE Plugin`):** 1-click installer adds **`Window → Extensions → SearchFX Studio`** directly inside **Adobe Premiere Pro (2020–2027+)** (search by ear & insert onto `A1–A6` at the Premiere playhead or import full Studio cuts) plus **`Workspace → Scripts → Utility → SearchFX_Studio`** inside **DaVinci Resolve**.
+  - **Canopy Theme & Typography Studio (`🎨 Themes`):** Switch live between **5 Design Languages** (*Neo-Brutalism*, *Cinema Console*, *Canopy Aurora*, *Frosted Glass* with scenic blur & scrim, and *Editorial Bento*) in **Light or Dark mode**, paired with **5 Mix-and-Match Typefaces** (*Space/SF Mono*, *New York Serif*, *Avenir Next*, *SF Rounded*, *Helvetica/Inter*).
+  - **Seamless 5-Step Onboarding & Live macOS Permissions Door (`✦ Setup & Tour`):** Explains every macOS permission in plain filmmaker English with live green `✓ Ready` checks for external `/Volumes` drives, folders, Accessibility, both offline AI models, and 1-click NLE plugin setup.
 - **Cryptic filenames stop hiding great sounds:** Sound packs bury thousands of recordings behind vendor codes. Search FX listens to every file once on your Mac (moving its listening windows onto the actual sound when a long take starts in silence) and tags what it hears by ear.
 - **100% Read-Only Safe — never touches your audio:** Search FX never moves, renames, converts, or modifies your sound files. It stores a compact hidden `.searchfx` index alongside the folder (or in `Application Support` if a drive is read-only), so plugging that drive into another Mac makes it searchable right away without listening twice.
 - **Names in minutes, listening in background chunks:** Adding a 15,000-sound drive makes every filename searchable within minutes, then fills in audio listening in 10-minute background chunks while rotating fairly across drives and noticing unplugged drives within 5 seconds.
@@ -77,7 +86,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-1.4.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-1.4.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-2.0.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.0.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
@@ -100,9 +109,11 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 | `f` / `c` | Copy audio file or trimmed sub-clip (for `⌘V` into Premiere/Finder) / Copy file path |
 | `Enter` | Reveal file in Finder |
 | `s` | Find acoustically similar sounds (*More like this*) |
-| `t` / `g` | Switch between **SFX** and **Music** / Open **AI Video Spotter** |
-| `n` / `b` *(in Video)* | 1-click **↻ Next** / **◀ Previous** alternative sound from library + instant video audition |
-| `c` / `m` / `Enter` *(in Video)* | **✎ Change…** (describe replacement) / **⚑ Mark Frame** pin / **✓ Approve & Jump to Next Cue** |
+| `t` / `g` | Switch between **SFX** and **Music** / Open **SearchFX Studio** |
+| `⌘Z` / `⇧⌘Z` *(in Studio)* | Multi-step **Undo** / **Redo** across all timeline & cue edits |
+| `x` / `Shift+M` *(in Studio)* | **✂ Split** selected clip at red playhead / Add color-coded **⚑ SMPTE Timeline Marker** |
+| `n` / `b` *(in Studio)* | 1-click **↻ Next** / **◀ Previous** alternative sound from library + instant video audition |
+| `c` / `m` / `Enter` *(in Studio)* | **✎ Change…** (describe replacement) / **⚑ Mark Frame** pin / **✓ Approve & Jump to Next Cue** |
 | `/` / `h` | Focus search bar / Home (clear search & filters) |
 
 ---
@@ -124,7 +135,7 @@ With `Search FX.app` installed in `/Applications`, scripts and AI filmmaking age
 Search FX uses one shared Python engine (`engine/`), a zero-build single-file UI (`engine/ui/index.html`), and a lightweight native C launcher (`app/launcher/launcher.c`) that embeds standalone CPython 3.12 + PyObjC WebKit.
 
 ```bash
-# 1. Run all 8 automated test suites (every suite must end with ALL PASS)
+# 1. Run all 9 automated test suites (every suite must end with ALL PASS)
 pip3 install numpy onnxruntime tokenizers soundfile
 for t in tests/test_*.py; do python3 "$t" || break; done
 
@@ -132,8 +143,8 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 1.3.0 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 1.3.0 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.0.0 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.0.0 (Intel).dmg
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.
@@ -142,7 +153,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprintin
 
 ## License & AI Model Weights
 
-- **Search FX Application & Source Code:** Released under the **MIT License** · Copyright © 2026 [NeoMyth.ai](https://github.com/neomyth-ai). Third-party open-source package notices are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+- **Search FX Core Search Engine (`LICENSE` — MIT License):** Core local sound-effects & music search, indexing, and playback (`engine/sfxlib.py`, `engine/build_index.py`, `engine/sfx.py`) are released under the **MIT License** · Copyright © 2026 [NeoMyth.ai](https://github.com/neomyth-ai). Third-party open-source package notices are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+- **SearchFX Studio & NLE Extension Suite (`STUDIO-LICENSE.txt` — Free Beta / Commercial Resale Reserved):** `SearchFX Studio` multi-project management, the 6-track sound & music timeline & 48 kHz mixdown engine (`engine/studio.py`), and the Adobe Premiere Pro / DaVinci Resolve plugins (`engine/nle_extensions.py`) are free to use for personal and commercial film/video production during Free Beta under [STUDIO-LICENSE.txt](STUDIO-LICENSE.txt), with commercial redistribution, rebranding, and resale rights reserved by **NeoMyth.ai**.
 - **LAION-CLAP Listening Model Weights (`Apache-2.0` / `CC0-1.0` — Commercial Use & Redistribution Permitted):**
   - Search FX does **not** bundle model weights inside this repository or the `.dmg` installer. On first setup, the app downloads the ONNX listening model on demand from [`Xenova/larger_clap_general`](https://huggingface.co/Xenova/larger_clap_general) (an ONNX conversion of [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general)), or copies an existing user-provided model folder.
   - Upstream [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general) weights are published under the **Apache License 2.0** (`license: apache-2.0`), and the upstream [`LAION-AI/CLAP`](https://github.com/LAION-AI/CLAP) codebase is published under **CC0-1.0** — both explicitly permit **commercial use, modification, and redistribution** subject to preserving the standard Apache-2.0 license and attribution notices.

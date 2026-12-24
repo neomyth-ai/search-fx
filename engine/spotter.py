@@ -115,12 +115,13 @@ SPOT_BANK = [
     ("trn_sub_drop", "Deep Sub Drop Transition", "transitions", "a bold title card logo slate or dramatic scene transition", "deep low sub bass drop cinematic transition", "one-shot", -8.0),
 ]
 
-LANE_ORDER = ("ambience", "hits", "foley", "transitions")
+LANE_ORDER = ("ambience", "hits", "foley", "transitions", "music")
 LANE_META = {
     "ambience": {"title": "Ambience & Room Tone", "track_name": "SFX_Ambience", "default_gain": -17.0},
     "hits": {"title": "Impacts & Spot Hits", "track_name": "SFX_Hits_Impacts", "default_gain": -5.5},
     "foley": {"title": "Foley & Movement", "track_name": "SFX_Foley_Movement", "default_gain": -10.5},
     "transitions": {"title": "Transitions & Risers", "track_name": "SFX_Transitions", "default_gain": -8.5},
+    "music": {"title": "Music & Score", "track_name": "Music_Score", "default_gain": -14.0},
 }
 
 
@@ -1047,11 +1048,13 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
     q = cue["query"]
     dur_need = max(0.3, float(cue["end"]) - float(cue["start"]))
 
-    filters = {"mode": "sfx"}
+    filters = {"mode": "music" if ln == "music" else "sfx"}
     if dur_min_override is not None:
         filters["dur_min"] = float(dur_min_override)
     elif ln == "ambience":
         filters["dur_min"] = min(4.0, max(1.5, dur_need * 0.5))
+    elif ln == "music":
+        filters["dur_min"] = min(8.0, max(2.0, dur_need * 0.35))
 
     if dur_max_override is not None:
         filters["dur_max"] = float(dur_max_override)
@@ -1063,7 +1066,9 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
     pool_k = max(60, top_n * 3)
     hits = index.search(q, pool_k, filters, explain=True)
     if len(hits) < min(top_n, 6) and ("dur_min" in filters or "dur_max" in filters):
-        hits = index.search(q, pool_k, {"mode": "sfx"}, explain=True)
+        hits = index.search(q, pool_k, {"mode": filters["mode"]}, explain=True)
+    if not hits and ln == "music":
+        hits = index.search(q, pool_k, {}, explain=True)
 
     # Keep Search FX's relevance ranking primary; use shape/duration only as a gentle tie-breaker
     want_shape = cue.get("shape")
@@ -1128,13 +1133,17 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
 
 
 def _recompute_cue_placement(cue, video_dur=None):
-    """Compute exact timeline_in, timeline_out, and source_in so the WAV's transient peak lands on cue['hit'] + nudge."""
+    """Compute exact timeline_in, timeline_out, and source_in so the WAV's transient peak lands on cue['hit'] + nudge.
+    Preserves manual NLE edge trims when cue['custom_trim'] is True."""
     cands = cue.get("candidates") or []
     sel = min(max(0, int(cue.get("selected") or 0)), max(0, len(cands) - 1))
     cue["selected"] = sel
     nudge = float(cue.get("nudge_sec") or 0.0)
     ln = cue.get("lane") or "hits"
     hit_t = max(0.0, float(cue.get("hit") or 0.0) + nudge)
+
+    cue.setdefault("fade_in", 0.35 if ln == "music" else (0.18 if ln == "ambience" else 0.015))
+    cue.setdefault("fade_out", 0.80 if ln == "music" else (0.22 if ln == "ambience" else 0.06))
 
     if not cands:
         cue["timeline_in"] = round(max(0.0, float(cue.get("start") or 0.0) + nudge), 4)
@@ -1144,11 +1153,25 @@ def _recompute_cue_placement(cue, video_dur=None):
 
     cand = cands[sel]
     sdur = max(0.15, float(cand.get("dur") or 1.0))
+
+    if cue.get("custom_trim"):
+        t_in = max(0.0, float(cue.get("timeline_in") or 0.0))
+        s_in = max(0.0, min(sdur - 0.05, float(cue.get("source_in") or 0.0)))
+        max_out = t_in + max(0.05, sdur - s_in)
+        if video_dur:
+            max_out = min(float(video_dur), max_out)
+        t_out = min(max_out, max(t_in + 0.08, float(cue.get("timeline_out") or max_out)))
+        cue["timeline_in"] = round(t_in, 4)
+        cue["timeline_out"] = round(t_out, 4)
+        cue["source_in"] = round(s_in, 4)
+        return cue
+
     pk = max(0.0, float(cand.get("peak_offset") or 0.0))
 
-    if ln == "ambience":
+    if ln in ("ambience", "music"):
         t_in = max(0.0, float(cue.get("start") or 0.0) + nudge)
-        want_end = max(t_in + 0.4, float(cue.get("end") or (t_in + 3.0)) + nudge)
+        default_span = 12.0 if ln == "music" else 3.0
+        want_end = max(t_in + 0.4, float(cue.get("end") or (t_in + default_span)) + nudge)
         if video_dur:
             want_end = min(video_dur, want_end)
         clip_len = min(sdur, want_end - t_in)
@@ -1456,7 +1479,13 @@ def _write_premiere_xmeml(out_xml, video, exported_cues, rate):
             title = "SFX_Alternates_Muted" if len(alt_lanes) == 1 else "SFX_Alternates_Muted_%d" % (idx_l + 1)
             append_audio_track(title, sub, enabled=False)
 
-    # Sequence Markers explaining every spotted cue
+    # Sequence Markers explaining every spotted cue + user timeline markers
+    for um in (video.get("_user_markers") or []):
+        mk = ET.SubElement(seq, "marker")
+        ET.SubElement(mk, "name").text = str(um.get("name") or "Marker")
+        ET.SubElement(mk, "comment").text = str(um.get("note") or um.get("color") or "")
+        ET.SubElement(mk, "in").text = str(max(0, min(total_frames - 1, int(round(float(um.get("time") or 0.0) * fps)))))
+        ET.SubElement(mk, "out").text = "-1"
     for cr in [x for x in exported_cues if not x["is_alt"]]:
         mk = ET.SubElement(seq, "marker")
         ET.SubElement(mk, "name").text = "[%s] %s" % (cr["lane"].upper(), cr["cue_label"])
@@ -1593,6 +1622,13 @@ def _write_resolve_fcpxml(out_fcpxml, video, exported_cues, rate):
             ET.SubElement(ac, "adjust-volume", {"amount": "%.1fdB" % float(cr["gain_db"])})
         lane_idx -= 1
 
+    for um in (video.get("_user_markers") or []):
+        mf = max(0, min(total_frames - 1, int(round(float(um.get("time") or 0.0) * fps))))
+        ET.SubElement(v_clip, "marker", {
+            "start": _fmt_fcpxml_time(mf, rate),
+            "duration": fd_str,
+            "value": "%s%s" % (um.get("name") or "Marker", (" — " + um["note"]) if um.get("note") else ""),
+        })
     for cr in [x for x in exported_cues if not x["is_alt"]]:
         ET.SubElement(v_clip, "marker", {
             "start": _fmt_fcpxml_time(cr["hit_f"], rate),
@@ -1718,8 +1754,9 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
 
     premiere_xml = os.path.join(pkg_dir, "%s_SearchFX_Premiere.xml" % safe_stem)
     resolve_fcpxml = os.path.join(pkg_dir, "%s_SearchFX_Resolve.fcpxml" % safe_stem)
-    _write_premiere_xmeml(premiere_xml, video, exported_cues, rate)
-    _write_resolve_fcpxml(resolve_fcpxml, video, exported_cues, rate)
+    video_with_markers = dict(video, _user_markers=list(plan.get("markers") or []))
+    _write_premiere_xmeml(premiere_xml, video_with_markers, exported_cues, rate)
+    _write_resolve_fcpxml(resolve_fcpxml, video_with_markers, exported_cues, rate)
 
     readme_p = os.path.join(pkg_dir, "README_IMPORT.txt")
     L.write_text(readme_p, "\n".join([
@@ -1759,10 +1796,23 @@ def open_in_nle(target, xml_path, fcpxml_path, pkg_dir):
         subprocess.Popen(["open", pkg_dir])
         return {"ok": True, "opened": "Finder"}
     if t == "premiere":
-        for app_name in ("Adobe Premiere Pro", "Adobe Premiere Pro 2026", "Adobe Premiere Pro 2025", "Adobe Premiere Pro 2024"):
+        prem_apps = []
+        try:
+            for e in sorted(os.listdir("/Applications"), reverse=True):
+                full = os.path.join("/Applications", e)
+                if "premiere pro" in e.lower():
+                    if e.endswith(".app") and os.path.isdir(full):
+                        prem_apps.append(full)
+                    elif os.path.isdir(full):
+                        for sub in sorted(os.listdir(full), reverse=True):
+                            if "premiere pro" in sub.lower() and sub.endswith(".app") and "uninstall" not in sub.lower():
+                                prem_apps.append(os.path.join(full, sub))
+        except OSError:
+            pass
+        for app_name in prem_apps + ["Adobe Premiere Pro", "Adobe Premiere Pro 2027", "Adobe Premiere Pro 2026", "Adobe Premiere Pro 2025"]:
             rc = subprocess.run(["open", "-a", app_name, xml_path], capture_output=True)
             if rc.returncode == 0:
-                return {"ok": True, "opened": app_name, "file": xml_path}
+                return {"ok": True, "opened": os.path.splitext(os.path.basename(app_name))[0], "file": xml_path}
         subprocess.Popen(["open", "-R", xml_path])
         return {"ok": True, "opened": "Finder", "note": "Premiere Pro wasn't detected by standard name; revealed the Premiere .xml in Finder to drag into Premiere."}
     if t == "resolve":

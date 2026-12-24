@@ -457,7 +457,7 @@
   body.minimode{overflow:hidden}
   body.minimode .shell{height:100vh;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:9px;padding:9px 10px 11px}
   body.minimode.spotmode .shell{grid-template-rows:auto minmax(0,1fr)}
-  body.minimode .side,body.minimode #home,body.minimode #tourBtn,body.minimode .brand .by,body.minimode #go,body.minimode .row .path,body.minimode .row .kindsel,body.minimode .row [data-a="copy"],body.minimode .row [data-a="tag"],body.minimode .row [data-a="similar"],body.minimode .keys{display:none!important}
+  body.minimode .side,body.minimode #home,body.minimode #tourBtn,body.minimode #themeBtn,body.minimode .brand .by,body.minimode #go,body.minimode .row .path,body.minimode .row .kindsel,body.minimode .row [data-a="copy"],body.minimode .row [data-a="tag"],body.minimode .row [data-a="similar"],body.minimode .keys{display:none!important}
   body.minimode .topbar{display:flex;flex-wrap:wrap;gap:7px;padding:8px 10px;border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
   body.minimode .logo{width:34px;height:34px;flex-basis:34px;border-radius:9px;box-shadow:2px 2px 0 var(--red)}
   body.minimode .logo svg{width:22px;height:22px}
@@ -486,9 +486,191 @@
   body.minimode .spot-upper{grid-template-columns:1fr}
   body.minimode .scue{grid-template-columns:28px 68px 56px minmax(0,1fr);row-gap:6px;padding:7px 8px}
   body.minimode .sc-alts,body.minimode .sc-tools{grid-column:1/-1;justify-content:flex-start}
+
+  /* ==================================================================
+     v2.0.0: Canopy 5 Themes × Light/Dark Polarity × 5 Typefaces + SearchFX Studio
+     ================================================================== */
+  :root{--paper-2:#FFFFFF;--wp-blur:14px;--wp-dim:.18}
+  .wp-layer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .25s ease;background:radial-gradient(circle at 16% 18%,#2dd4bf 0%,transparent 48%),radial-gradient(circle at 84% 22%,#6366f1 0%,transparent 52%),radial-gradient(circle at 52% 85%,#f59e0b 0%,transparent 55%),#0b111e}
+  .wp-layer[data-wp="cinema-amber"]{background:radial-gradient(circle at 22% 20%,rgba(245,158,11,.55),transparent 52%),radial-gradient(circle at 80% 78%,rgba(220,38,38,.38),transparent 55%),#0c0a08}
+  .wp-layer[data-wp="midnight-prism"]{background:radial-gradient(circle at 18% 25%,#ec4899 0%,transparent 48%),radial-gradient(circle at 80% 25%,#3b82f6 0%,transparent 50%),radial-gradient(circle at 50% 85%,#8b5cf6 0%,transparent 55%),#090b14}
+  .wp-layer[data-wp="alpine-mist"]{background:radial-gradient(circle at 20% 20%,#38bdf8 0%,transparent 52%),radial-gradient(circle at 82% 72%,#34d399 0%,transparent 54%),#dbeafe}
+  .wp-layer[data-wp="none"]{opacity:0!important}
+  .wp-scrim{position:absolute;inset:0;background:rgba(10,12,16,var(--wp-dim,.18))}
+  .shell{position:relative;z-index:1}
+
+  /* 5 Mix-and-Match Typefaces */
+  html[data-font="editorial"]{--body:ui-serif,"New York",Charter,Georgia,serif;--head:ui-serif,"New York",Charter,Georgia,serif;--display:ui-serif,"New York",Didot,Georgia,serif}
+  html[data-font="avenir"]{--body:"Avenir Next",Avenir,-apple-system,sans-serif;--head:"Avenir Next",Avenir,sans-serif;--display:"Avenir Next Condensed","Avenir Next","Archivo",sans-serif}
+  html[data-font="rounded"]{--body:ui-rounded,"SF Pro Rounded","Inter",-apple-system,sans-serif;--head:ui-rounded,"SF Pro Rounded","Archivo",sans-serif;--display:ui-rounded,"SF Pro Rounded","Anton",sans-serif}
+  html[data-font="swiss"]{--body:"Helvetica Neue","Inter",-apple-system,sans-serif;--head:"Helvetica Neue","Inter",sans-serif;--display:"Helvetica Neue","Archivo",sans-serif}
+
+  /* 1 · Neo-Brutalism Dark */
+  html[data-theme="neobrutalism"][data-mode="dark"]{
+    --cream:#151412;--paper:#1F1D1A;--paper-2:#2A2723;--ink:#F6F0E4;--mute:#ABA394;
+    --yellow:#FFD23F;--yellow-2:#4A3D12;--blue:#4F8BFF;--blue-2:#1B2D52;--green:#25C67E;--green-2:#143B2A;
+    --red:#F4584B;--red-2:#471E1B;--purple:#9C82FF;--purple-2:#2C224E;--pink:#FF8FB8;
+    --b:2.5px solid #F6F0E4;--sh:5px 5px 0 #000;--sh-s:3px 3px 0 #000;--sh-l:7px 7px 0 #000;
+  }
+  /* 2 · Cinema Console (Light & Dark) */
+  html[data-theme="cinema"][data-mode="dark"]{
+    --cream:#0B0A09;--paper:#151311;--paper-2:#1E1B18;--ink:#F3EDE2;--mute:#9C9386;
+    --yellow:#F59E0B;--yellow-2:#3B2708;--blue:#38BDF8;--blue-2:#102A3B;--green:#22C55E;--green-2:#11321F;
+    --red:#EF4444;--red-2:#3D1515;--purple:#A855F7;--purple-2:#2A163D;--pink:#F472B6;
+    --b:1.5px solid rgba(243,237,226,.22);--sh:0 10px 26px rgba(0,0,0,.55);--sh-s:0 4px 12px rgba(0,0,0,.42);--sh-l:0 16px 36px rgba(0,0,0,.65);
+  }
+  html[data-theme="cinema"][data-mode="light"]{
+    --cream:#EFEAE1;--paper:#FAF7F1;--paper-2:#FFFFFF;--ink:#1A1714;--mute:#6E665C;
+    --yellow:#F59E0B;--yellow-2:#FEF3C7;--blue:#0284C7;--blue-2:#E0F2FE;--green:#16A34A;--green-2:#DCFCE7;
+    --red:#DC2626;--red-2:#FEE2E2;--purple:#7C3AED;--purple-2:#EDE9FE;--pink:#EC4899;
+    --b:1.5px solid rgba(26,23,20,.22);--sh:0 8px 22px rgba(26,23,20,.12);--sh-s:0 3px 9px rgba(26,23,20,.09);--sh-l:0 14px 30px rgba(26,23,20,.16);
+  }
+  /* 3 · Canopy Aurora (Light & Dark) */
+  html[data-theme="aurora"][data-mode="dark"]{
+    --cream:#081018;--paper:#101B27;--paper-2:#172636;--ink:#E8F6F5;--mute:#8AA6B5;
+    --yellow:#2DD4BF;--yellow-2:#0F3835;--blue:#38BDF8;--blue-2:#0F2D42;--green:#34D399;--green-2:#0E3629;
+    --red:#FB7185;--red-2:#3F1622;--purple:#818CF8;--purple-2:#1E224A;--pink:#F472B6;
+    --b:1.5px solid rgba(45,212,191,.28);--sh:0 10px 28px rgba(3,8,15,.55);--sh-s:0 4px 12px rgba(3,8,15,.4);--sh-l:0 16px 36px rgba(3,8,15,.65);
+  }
+  html[data-theme="aurora"][data-mode="light"]{
+    --cream:#EBF5F4;--paper:#F8FCFC;--paper-2:#FFFFFF;--ink:#0D1E26;--mute:#53707C;
+    --yellow:#14B8A6;--yellow-2:#CCFBF1;--blue:#0284C7;--blue-2:#E0F2FE;--green:#10B981;--green-2:#D1FAE5;
+    --red:#E11D48;--red-2:#FFE4E6;--purple:#6366F1;--purple-2:#E0E7FF;--pink:#EC4899;
+    --b:1.5px solid rgba(13,30,38,.18);--sh:0 8px 22px rgba(13,30,38,.09);--sh-s:0 3px 10px rgba(13,30,38,.07);--sh-l:0 14px 30px rgba(13,30,38,.13);
+  }
+  /* 4 · Frosted Glass (Light & Dark) */
+  html[data-theme="glassmorphism"] .wp-layer{opacity:1}
+  html[data-theme="glassmorphism"][data-mode="dark"]{
+    --cream:transparent;--paper:rgba(17,22,33,.66);--paper-2:rgba(28,35,50,.76);--ink:#F3F6FC;--mute:#A2B0C6;
+    --yellow:#38BDF8;--yellow-2:rgba(56,189,248,.22);--blue:#60A5FA;--blue-2:rgba(96,165,250,.22);--green:#34D399;--green-2:rgba(52,211,153,.22);
+    --red:#FB7185;--red-2:rgba(251,113,133,.22);--purple:#C084FC;--purple-2:rgba(192,132,252,.22);--pink:#F472B6;
+    --b:1px solid rgba(255,255,255,.22);--sh:0 12px 32px rgba(0,0,0,.42);--sh-s:0 4px 14px rgba(0,0,0,.3);--sh-l:0 18px 42px rgba(0,0,0,.5);
+  }
+  html[data-theme="glassmorphism"][data-mode="light"]{
+    --cream:transparent;--paper:rgba(255,255,255,.68);--paper-2:rgba(255,255,255,.85);--ink:#0F172A;--mute:#475569;
+    --yellow:#38BDF8;--yellow-2:rgba(56,189,248,.22);--blue:#2563EB;--blue-2:rgba(37,99,235,.15);--green:#10B981;--green-2:rgba(16,185,129,.18);
+    --red:#E11D48;--red-2:rgba(225,29,72,.15);--purple:#7C3AED;--purple-2:rgba(124,58,237,.16);--pink:#EC4899;
+    --b:1px solid rgba(15,23,42,.16);--sh:0 10px 28px rgba(15,23,42,.12);--sh-s:0 4px 12px rgba(15,23,42,.08);--sh-l:0 18px 36px rgba(15,23,42,.16);
+  }
+  html[data-theme="glassmorphism"] .panel,html[data-theme="glassmorphism"] .row,html[data-theme="glassmorphism"] .player,html[data-theme="glassmorphism"] .spot-hdr,html[data-theme="glassmorphism"] .spot-tl,html[data-theme="glassmorphism"] .scue,html[data-theme="glassmorphism"] .dlg,html[data-theme="glassmorphism"] .tourdlg{
+    backdrop-filter:blur(var(--wp-blur,14px)) saturate(145%);-webkit-backdrop-filter:blur(var(--wp-blur,14px)) saturate(145%);
+  }
+  /* 5 · Editorial Bento (Light & Dark) */
+  html[data-theme="bento"][data-mode="light"]{
+    --cream:#F3F4F7;--paper:#FFFFFF;--paper-2:#F8F9FB;--ink:#12141A;--mute:#646B7A;
+    --yellow:#F97316;--yellow-2:#FFEDD5;--blue:#4F46E5;--blue-2:#E0E7FF;--green:#10B981;--green-2:#D1FAE5;
+    --red:#EF4444;--red-2:#FEE2E2;--purple:#8B5CF6;--purple-2:#EDE9FE;--pink:#EC4899;
+    --b:1.5px solid #D8DCE6;--sh:0 8px 20px rgba(18,20,26,.07);--sh-s:0 2px 7px rgba(18,20,26,.05);--sh-l:0 16px 32px rgba(18,20,26,.11);
+  }
+  html[data-theme="bento"][data-mode="dark"]{
+    --cream:#0E1015;--paper:#171A22;--paper-2:#202430;--ink:#F4F6FB;--mute:#949DB0;
+    --yellow:#FB923C;--yellow-2:#3E200B;--blue:#6366F1;--blue-2:#1E204A;--green:#34D399;--green-2:#103729;
+    --red:#F87171;--red-2:#3F171A;--purple:#A78BFA;--purple-2:#2A1F4A;--pink:#F472B6;
+    --b:1.5px solid rgba(244,246,251,.16);--sh:0 10px 26px rgba(0,0,0,.48);--sh-s:0 3px 10px rgba(0,0,0,.36);--sh-l:0 16px 36px rgba(0,0,0,.58);
+  }
+
+  /* High-Contrast Dark Mode Surface Normalization (zero white-on-white buttons!) */
+  html[data-mode="dark"] .topbar{background:#0D0C0B;border-color:rgba(255,255,255,.2);box-shadow:var(--sh)}
+  html[data-mode="dark"] .btn.y,html[data-mode="dark"] .stat.y,html[data-mode="dark"] .stat.g,html[data-mode="dark"] .play,html[data-mode="dark"] .pb.big,html[data-mode="dark"] .mode.on{color:#111111!important}
+  html[data-mode="dark"] .btn.w,html[data-mode="dark"] .seg button:not(.on),html[data-mode="dark"] .loc,html[data-mode="dark"] .pcard,html[data-mode="dark"] .tour-tab:not(.on),html[data-mode="dark"] .altb:not(.on),html[data-mode="dark"] .sc-ok:not(.on),html[data-mode="dark"] .sc-mk:not(.on),html[data-mode="dark"] .sc-chg,html[data-mode="dark"] .tpill,html[data-mode="dark"] .pstep,html[data-mode="dark"] .star:not(.on),html[data-mode="dark"] .t:not(.d),html[data-mode="dark"] .tl-smb:not(.solo):not(.mute),html[data-mode="dark"] .dlg input[type=text],html[data-mode="dark"] .sc-qrow input,html[data-mode="dark"] .scrub .track{
+    background:var(--paper-2);color:var(--ink);border-color:rgba(255,255,255,.26);
+  }
+  html[data-mode="dark"] select{
+    background:var(--paper-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23F3EDE2' stroke-width='2.4'/%3E%3C/svg%3E") no-repeat right 11px center;
+    color:var(--ink);border-color:rgba(255,255,255,.26);
+  }
+  html[data-mode="dark"] .btn.k,html[data-mode="dark"] .ph,html[data-mode="dark"] .count{background:#F3EDE2;color:#111111}
+  html[data-mode="dark"] .row.sel,html[data-mode="dark"] .scue.sel{background:var(--yellow-2)}
+  html[data-mode="dark"] .scue.live:not(.sel){background:var(--blue-2)}
+  html[data-mode="dark"] .scue.marked{background:var(--purple-2)}
+  html[data-mode="dark"] .tl-track{background:var(--paper-2)}
+  html[data-mode="dark"] .tl-cut{background:rgba(255,255,255,.2)}
+  html[data-mode="dark"] .shot-grp{background:var(--paper-2);color:var(--ink)}
+  html[data-mode="dark"] .path,html[data-mode="dark"] .tour-lead,html[data-mode="dark"] .wcard p,html[data-mode="dark"] .spot-ecard p,html[data-mode="dark"] .dlg p{color:var(--mute)}
+  html[data-mode="dark"] .tl-clip.ln-hits{color:#111111}
+  html[data-mode="dark"] .spot-mon .btn,html[data-mode="dark"] .spot-exp .btn{background:var(--paper-2);color:var(--ink);border-color:rgba(255,255,255,.28)}
+  html[data-mode="dark"] .spot-mon .btn.y,html[data-mode="dark"] .spot-exp .btn.y{background:var(--yellow);color:#111111!important}
+  html[data-mode="dark"] .spot-exp .btn.dragh{background:var(--green);color:#111111!important}
+  html[data-theme]:not([data-theme="neobrutalism"]) .btn,html[data-theme]:not([data-theme="neobrutalism"]) .row,html[data-theme]:not([data-theme="neobrutalism"]) .pb{box-shadow:var(--sh-s)}
+  html[data-theme]:not([data-theme="neobrutalism"]) .btn:hover,html[data-theme]:not([data-theme="neobrutalism"]) .row:hover{box-shadow:var(--sh)}
+
+  /* Canopy Theme Studio Modal Cards */
+  .th-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:10px 0 14px}
+  .th-card{background:var(--paper-2);border:2px solid var(--ink);border-radius:12px;padding:10px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;transition:transform .08s}
+  .th-card:hover{transform:translateY(-2px)}
+  .th-card.on{outline:3px solid var(--yellow);box-shadow:var(--sh-s)}
+  .th-sw{display:flex;gap:4px}
+  .th-sw i{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(0,0,0,.25);display:inline-block}
+  .th-card b{font:800 12px/1.2 var(--body)}
+  .th-card span{font:600 10.5px/1.25 var(--body);color:var(--mute)}
+  .fn-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 12px}
+  .fn-card{background:var(--paper-2);border:2px solid var(--ink);border-radius:10px;padding:8px;cursor:pointer;text-align:center}
+  .fn-card.on{background:var(--yellow);color:#111!important;font-weight:800}
+  .fn-card .fa{font-size:18px;line-height:1.1;margin-bottom:3px;font-weight:700}
+  .fn-card .fl{font-size:10.5px;line-height:1.2}
+  @media (max-width:760px){.th-grid,.fn-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+  /* ---- SearchFX Studio Sidebar Project Manager & Library Drawer ---- */
+  .home.themebtn{box-shadow:4px 4px 0 var(--pink);padding:0 12px;font-size:12.5px;white-space:nowrap}
+  body.spotmode #libMainPanel,body.spotmode #filterPanel{display:none!important}
+  body:not(.spotmode) #studioSidePanel{display:none!important}
+  .st-side{display:flex;flex-direction:column;gap:12px;min-height:0}
+  .st-tier{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+  .st-badge{font:800 9.5px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;background:var(--green-2);color:var(--ink);border:1.5px solid var(--ink);border-radius:99px;padding:3px 8px}
+  .st-pbar{display:flex;gap:6px;align-items:center}
+  .st-pbar select{flex:1;padding:7px 26px 7px 9px;font-size:12px;font-weight:800}
+  .st-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
+  .st-acts .btn.sm{padding:6px 6px;font-size:11px;text-align:center}
+  .st-tree{display:flex;flex-direction:column;gap:4px;max-height:245px;overflow-y:auto;margin-top:9px;padding-right:2px}
+  .st-fld{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px;border-radius:8px;background:var(--paper-2);border:1.5px solid rgba(128,128,128,.28);font:800 11.5px/1.2 var(--body)}
+  .st-fld .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:flex;align-items:center;gap:5px}
+  .st-fld .fb{display:inline-flex;gap:3px;flex:none}
+  .st-ib{border:0;background:none;color:var(--mute);font:800 11.5px/1 var(--mono);padding:2px 4px;border-radius:5px;cursor:pointer}
+  .st-ib:hover{background:var(--yellow);color:#111}
+  .st-ep{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;border:1.8px solid transparent;cursor:pointer;font:700 12px/1.25 var(--body);transition:background .08s}
+  .st-ep:hover{background:var(--paper-2);border-color:rgba(128,128,128,.3)}
+  .st-ep.on{background:var(--yellow);color:#111!important;border-color:var(--ink);font-weight:800;box-shadow:var(--sh-s)}
+  .st-ep .en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+  .st-ep .em{font:700 10px/1 var(--mono);opacity:.78;white-space:nowrap}
+  .st-drawer{display:flex;flex-direction:column;gap:7px}
+  .st-dbar{display:flex;gap:5px}
+  .st-dbar input{flex:1;min-width:0;border:var(--b);border-radius:8px;padding:6px 9px;font:600 12px/1.2 var(--body);background:var(--paper-2);color:var(--ink);outline:none}
+  .st-dlist{display:flex;flex-direction:column;gap:5px;max-height:240px;overflow-y:auto;padding-right:2px}
+  .st-ditem{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;background:var(--paper-2);border:1.5px solid rgba(128,128,128,.28);font-size:11.5px}
+  .st-ditem b{display:block;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:165px}
+  .st-ditem span{font:600 10px/1.2 var(--mono);color:var(--mute)}
+
+  /* ---- Pro 6-Track Sound & Music Editing Timeline ---- */
+  .st-tbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding-bottom:6px;border-bottom:1.5px dashed rgba(128,128,128,.3)}
+  .st-tbl,.st-tbr{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+  .st-smpte{font:700 11.5px/1 var(--mono);background:var(--ink);color:var(--yellow);padding:5px 8px;border-radius:7px;letter-spacing:.04em}
+  html[data-mode="dark"] .st-smpte{background:#090908;color:var(--yellow);border:1px solid rgba(255,255,255,.2)}
+  .tl-scroll{position:relative;overflow-x:auto;overflow-y:hidden;padding-bottom:3px}
+  .tl-canvas{position:relative;min-width:100%}
+  .tl-ruler{display:grid;grid-template-columns:118px minmax(0,1fr);gap:8px;align-items:end;margin-bottom:4px}
+  .tl-rtrack{position:relative;height:22px;background:var(--paper-2);border:1.5px solid var(--ink);border-radius:6px;cursor:pointer;overflow:hidden}
+  .tl-tick{position:absolute;bottom:0;width:1px;height:7px;background:var(--mute);pointer-events:none}
+  .tl-ticklbl{position:absolute;top:2px;font:700 9px/1 var(--mono);color:var(--mute);transform:translateX(3px);pointer-events:none;white-space:nowrap}
+  .tl-mkr{position:absolute;top:1px;bottom:1px;width:14px;margin-left:-7px;cursor:pointer;z-index:8;display:grid;place-items:center;font:900 11px/1 var(--body)}
+  .tl-mkr.c-gold{color:#D97706}.tl-mkr.c-red{color:#EF4444}.tl-mkr.c-emerald{color:#10B981}.tl-mkr.c-cyan{color:#06B6D4}.tl-mkr.c-violet{color:#8B5CF6}
+  .tl-row{grid-template-columns:118px minmax(0,1fr)!important}
+  .tl-smb.lock{background:var(--purple);color:#fff}
+  .tl-track.locked{background:repeating-linear-gradient(45deg,rgba(128,128,128,.08),rgba(128,128,128,.08) 6px,transparent 6px,transparent 12px)}
+  .tl-clip.ln-music{background:#FFE1EC;color:#111}
+  .tl-clip.ln-guide{background:rgba(128,128,128,.22);border-style:dashed;pointer-events:none;font-weight:700}
+  .sc-ln.ln-music{background:#FFE1EC;color:#111}
+  .tl-clip .cl-h{position:absolute;top:0;bottom:0;width:7px;background:rgba(17,17,17,.24);cursor:ew-resize;opacity:0;transition:opacity .1s}
+  .tl-clip:hover .cl-h,.tl-clip.sel .cl-h{opacity:1}
+  .tl-clip .cl-hl{left:0;border-right:1.5px solid var(--ink)}
+  .tl-clip .cl-hr{right:0;border-left:1.5px solid var(--ink)}
+  .st-insp{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--paper);border:var(--b);border-radius:12px;box-shadow:var(--sh-s);padding:7px 12px;font-size:11.5px}
+  .st-insp .il,.st-insp .ir{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+  .st-insp input[type=number]{width:58px;border:1.8px solid var(--ink);border-radius:6px;padding:3px 6px;font:700 11px/1 var(--mono);background:var(--paper-2);color:var(--ink)}
+  .tour-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}
 </style>
 </head>
 <body>
+<div id="wpLayer" class="wp-layer" data-wp="aurora-mesh" aria-hidden="true"><div class="wp-scrim" id="wpScrim"></div></div>
 <div class="shell">
   <header class="topbar">
     <a class="brand" id="brand" href="/" title="Home (h)">
@@ -498,10 +680,11 @@
     <div class="toolbar">
       <button class="home" id="home" title="Home: clear the search and filters (h)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.2L12 3.5l9 7.7" fill="none" stroke="#111" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v10h5v-6h3v6h5V10" fill="none" stroke="#111" stroke-width="2.6" stroke-linejoin="round"/></svg>Home</button>
       <button class="home tourbtn" id="tourBtn" title="Guided setup, macOS permissions & quick filmmaker tour" hidden>✦ Setup &amp; Tour</button>
-      <div class="modes" id="modes" role="tablist" aria-label="Search sound effects, music, or spot a video">
+      <button class="home themebtn" id="themeBtn" title="Canopy Theme & Typography Studio — 5 Design Languages × Light/Dark × 5 Fonts">🎨 Themes</button>
+      <div class="modes" id="modes" role="tablist" aria-label="Search sound effects, music, or open SearchFX Studio">
         <button class="mode on" data-kind="sfx" role="tab" aria-selected="true" title="Sound effects (t)"><span class="ml">SFX</span><span class="mc" id="cSfx">…</span></button>
         <button class="mode" data-kind="music" role="tab" aria-selected="false" title="Music (t)"><span class="ml">Music</span><span class="mc" id="cMusic">…</span></button>
-        <button class="mode" data-kind="video" role="tab" aria-selected="false" title="Spot sound effects onto a video cut for Premiere Pro or DaVinci Resolve (g)"><span class="ml">Video</span><span class="mc" id="cVideo">AI Spot</span></button>
+        <button class="mode" data-kind="video" role="tab" aria-selected="false" title="SearchFX Studio: Multi-project video sound & music editing timeline + Premiere/Resolve link (g)"><span class="ml">Studio</span><span class="mc" id="cVideo">AI Edit</span></button>
       </div>
       <label class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="#111" stroke-width="2.8"/><path d="M15.5 15.5L22 22" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
         <input id="q" autocomplete="off" spellcheck="false" placeholder="Describe the sound: slow wooden door creak in a stone hall"></label>
@@ -513,7 +696,7 @@
   </header>
 
   <aside class="side">
-    <section class="panel">
+    <section class="panel" id="libMainPanel">
       <div class="ph">Library</div>
       <div class="stats">
         <div class="stat y"><span class="tl">Sounds</span><span class="tv" id="tSounds">…</span></div>
@@ -562,6 +745,53 @@
       <div class="fgroup"><label class="flabel" for="folder">Folder</label><select id="folder"><option value="">All folders</option></select></div>
       </div>
     </section>
+
+    <div class="st-side" id="studioSidePanel">
+      <section class="panel">
+        <div class="st-tier">
+          <span class="ph" style="margin:0">SearchFX Studio</span>
+          <span class="st-badge" id="stTierBadge">Free Beta</span>
+        </div>
+        <div class="st-pbar" style="margin-top:8px">
+          <select id="stProjSel" title="Active SearchFX Studio Project"></select>
+          <button class="btn sm" id="stProjMenuBtn" title="Project options (Rename, Reveal folders, Delete)">⋯</button>
+        </div>
+        <div class="st-acts">
+          <button class="btn sm y" id="stNewProjBtn" title="Create a new project workspace">+ Project</button>
+          <button class="btn sm" id="stNewFldBtn" title="Create a folder or subfolder">+ Folder</button>
+          <button class="btn sm y" id="stNewEpBtn" title="Add a video cut or blank audio timeline">+ Episode</button>
+        </div>
+        <div class="st-tree" id="stTree"></div>
+      </section>
+
+      <section class="panel st-drawer">
+        <div class="st-tier">
+          <span class="ph" style="margin:0">SFX &amp; Music Drawer</span>
+          <select id="stLibMode" style="width:auto;padding:4px 22px 4px 7px;font-size:11px">
+            <option value="sfx">Sound Effects</option>
+            <option value="music">Music &amp; Score</option>
+          </select>
+        </div>
+        <div class="st-dbar">
+          <input id="stLibQ" type="text" placeholder="Search SFX or Music to drop…" spellcheck="false">
+          <button class="btn sm y" id="stLibGo">Find</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px">
+          <span style="font-weight:700;color:var(--mute)">Drop target track:</span>
+          <select id="stDropLane" style="width:auto;padding:4px 22px 4px 8px;font-size:11px">
+            <option value="auto">Auto (SFX→Hits / Music→Music)</option>
+            <option value="music">Music / Score</option>
+            <option value="hits">Hits</option>
+            <option value="ambience">Ambience</option>
+            <option value="foley">Foley</option>
+            <option value="transitions">Transitions</option>
+          </select>
+        </div>
+        <div class="st-dlist" id="stLibList">
+          <div class="am-sub">Type any description above to audition and drop SFX or Music straight onto your timeline playhead.</div>
+        </div>
+      </section>
+    </div>
   </aside>
 
   <main class="main">
@@ -656,14 +886,60 @@
           </div>
 
           <div class="spot-tl">
+            <div class="st-tbar">
+              <div class="st-tbl">
+                <button class="btn sm" id="stUndoBtn" title="Undo timeline edit (⌘Z)" disabled>↶ Undo</button>
+                <button class="btn sm" id="stRedoBtn" title="Redo timeline edit (⇧⌘Z)" disabled>↷ Redo</button>
+                <button class="btn sm" id="stSplitBtn" title="Split selected clip at red playhead (x)">✂ Split</button>
+                <button class="btn sm" id="stDupBtn" title="Duplicate selected clip">⧉ Dup</button>
+                <button class="btn sm" id="stAddMarkerBtn" title="Add color-coded timeline marker with note at playhead (Shift+M)">⚑ + Marker</button>
+                <button class="btn sm y" id="stAutoScoreBtn" title="Auto-pick and place a matching Music / Score cue from your library">🎵 Auto-Score</button>
+                <label class="switch" style="font-size:11px" title="Automatically duck Music track under spoken dialogue"><input type="checkbox" id="stAutoDuckChk" checked><span class="sw"></span>Auto-Duck</label>
+              </div>
+              <div class="st-tbr">
+                <span style="font:700 10.5px/1 var(--mono);color:var(--mute)">Zoom</span>
+                <input type="range" id="stZoom" min="1" max="8" step="0.25" value="1" style="width:74px;height:10px" title="Zoom timeline horizontally">
+                <button class="btn sm" id="stZoomFit" title="Fit entire timeline in view">Fit</button>
+                <span class="st-smpte" id="stSmpte">00:00:00:00</span>
+              </div>
+            </div>
             <div class="tl-head">
-              <span id="spotSummaryLbl">4-Track Spotted Timeline</span>
-              <span>Drag clip to slide timing · <kbd>S</kbd>/<kbd>M</kbd> solo or mute track · <kbd>n</kbd> Next · <kbd>c</kbd> Change</span>
+              <span id="spotSummaryLbl">6-Track Studio Timeline</span>
+              <span>Drag clip or trim edges · <kbd>S</kbd>olo <kbd>M</kbd>ute <kbd>🔒</kbd>Lock · <kbd>x</kbd> Split · <kbd>⌘Z</kbd> Undo</span>
             </div>
-            <div class="tl-wrap" id="spotTlWrap">
-              <div class="tl-lanes" id="spotTlLanes"></div>
-              <div class="tl-ph" id="spotPh" style="left:112px"></div>
+            <div class="tl-scroll" id="spotTlScroll">
+              <div class="tl-canvas" id="spotTlWrap">
+                <div class="tl-ruler">
+                  <span style="font:800 9px/1 var(--mono);color:var(--mute);text-transform:uppercase">SMPTE / Markers</span>
+                  <div class="tl-rtrack" id="spotRuler" title="Click or drag ruler to scrub playhead · Click marker flag to edit"></div>
+                </div>
+                <div class="tl-lanes" id="spotTlLanes"></div>
+                <div class="tl-ph" id="spotPh" style="left:126px"></div>
+              </div>
             </div>
+          </div>
+        </div>
+
+        <div class="st-insp" id="stClipInsp" hidden>
+          <div class="il">
+            <b id="stInspName">Selected Clip</b>
+            <label>Track
+              <select id="stInspLane" style="width:auto;padding:4px 22px 4px 7px;font-size:11px">
+                <option value="ambience">Ambience</option>
+                <option value="hits">Hits</option>
+                <option value="foley">Foley</option>
+                <option value="transitions">Transitions</option>
+                <option value="music">Music / Score</option>
+              </select>
+            </label>
+            <label>Gain (dB) <input type="number" id="stInspGain" step="0.5" min="-42" max="12"></label>
+            <label>Fade In (s) <input type="number" id="stInspFadeIn" step="0.05" min="0" max="10"></label>
+            <label>Fade Out (s) <input type="number" id="stInspFadeOut" step="0.05" min="0" max="10"></label>
+            <button class="btn sm y" id="stInspApply">Apply</button>
+          </div>
+          <div class="ir">
+            <button class="btn sm" id="stInspChange">✎ Change…</button>
+            <button class="btn sm y" id="stInspNext">↻ Next</button>
           </div>
         </div>
 
@@ -699,16 +975,18 @@
         <div class="spot-exp">
           <div class="el">
             <div>
-              <div class="etitle">Timeline Link · Premiere Pro &amp; DaVinci Resolve</div>
-              <div class="esub" id="spotExpStatus">Copies used WAVs + muted Alternates track into your project folder (0 offline media).</div>
+              <div class="etitle">SearchFX Studio Finish &amp; NLE Link · Premiere Pro &amp; DaVinci Resolve</div>
+              <div class="esub" id="spotExpStatus">Finish 48 kHz WAV/MP4 inside Studio, drag XML/FCPXML timelines, or use the docked Premiere/Resolve plugin.</div>
             </div>
           </div>
           <div class="er">
-            <button class="btn sm y" id="spotExportBtn" title="Choose your episode/project folder and write Premiere .xml + Resolve .fcpxml + copied SFX">Export to Folder…</button>
+            <button class="btn sm y" id="stMixdownBtn" title="Render 48 kHz 24-bit Stereo WAV Master + Stems + Preview MP4 right inside SearchFX Studio">🎚 Render WAV &amp; MP4…</button>
+            <button class="btn sm" id="spotExportBtn" title="Choose your episode/project folder and write Premiere .xml + Resolve .fcpxml + copied SFX">Export XML Folder…</button>
             <button class="btn sm w dragh" id="spotDragPremiere" title="Drag straight into Adobe Premiere Pro's Project panel">⤢ Drag Premiere .xml</button>
             <button class="btn sm w dragh" id="spotDragResolve" title="Drag straight into DaVinci Resolve's Media Pool or Final Cut Pro">⤢ Drag Resolve .fcpxml</button>
             <button class="btn sm" id="spotOpenPremiere" title="Send timeline directly to Adobe Premiere Pro">Open in Premiere</button>
             <button class="btn sm" id="spotOpenResolve" title="Import timeline directly into DaVinci Resolve">Open in Resolve</button>
+            <button class="btn sm" id="stExtBtn" title="1-click install docked Premiere Pro Extension & DaVinci Resolve Script">🧩 NLE Plugin</button>
           </div>
         </div>
       </div>
@@ -789,8 +1067,23 @@ const $ = s => document.querySelector(s);
 // the engine only takes changes from its own page: every POST carries the app's header
 { const _fetch = window.fetch.bind(window);
   window.fetch = (u, o) => { o = o || {}; if (String(o.method || 'GET').toUpperCase() === 'POST') o.headers = Object.assign({'X-SFX': '1'}, o.headers || {}); return _fetch(u, o); }; }
-const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', view: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: [], lastStatus: null, perms: null, tourStep: 0, tourAutoShown: false, dismissedOta: '', dismissedModelRev: '', spot: null, spotSelId: '', spotVidKey: '', mini: false, floatTop: true, editor: null, trim: null, pitchSt: 0, subclipPath: '', subclipKey: '', subclipBusy: false, spotGroupShots: true, spotRapid: false, spotSoloLane: '', spotMutedLanes: {}, spotLiveId: ''};
+const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', view: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: [], lastStatus: null, perms: null, tourStep: 0, tourAutoShown: false, dismissedOta: '', dismissedModelRev: '', spot: null, spotSelId: '', spotVidKey: '', mini: false, floatTop: true, editor: null, trim: null, pitchSt: 0, subclipPath: '', subclipKey: '', subclipBusy: false, spotGroupShots: true, spotRapid: false, spotSoloLane: '', spotMutedLanes: {}, spotLiveId: '', theme: {theme: 'neobrutalism', color_mode: 'light', font_family: 'mono', wallpaper: {mode: 'aurora-mesh', blur: 14, dim: 18}}, studio: null, extensions: null, tlZoom: 1, stLibRes: [], vClock: {playing: false, t: 0, lastAt: 0, raf: 0}};
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
+function applyThemeDom(th){
+  if (!th || typeof th !== 'object') return;
+  S.theme = Object.assign({}, S.theme, th);
+  const h = document.documentElement;
+  h.dataset.theme = S.theme.theme || 'neobrutalism';
+  h.dataset.mode = S.theme.color_mode || 'light';
+  h.dataset.font = S.theme.font_family || 'mono';
+  const wp = S.theme.wallpaper || {};
+  const wl = document.getElementById('wpLayer');
+  if (wl) wl.dataset.wp = wp.mode || 'aurora-mesh';
+  h.style.setProperty('--wp-blur', (wp.blur != null ? wp.blur : 14) + 'px');
+  h.style.setProperty('--wp-dim', ((wp.dim != null ? wp.dim : 18) / 100).toFixed(2));
+  try { localStorage.setItem('searchfx.theme', JSON.stringify(S.theme)); } catch (e) {}
+}
+try { const cachedTh = JSON.parse(localStorage.getItem('searchfx.theme') || 'null'); if (cachedTh) applyThemeDom(cachedTh); else applyThemeDom(S.theme); } catch (e) { applyThemeDom(S.theme); }
 const audio = new Audio(); audio.preload = 'auto';
 const ICON = {
   play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
@@ -1015,10 +1308,13 @@ function renderOta(s){
 
 function renderApp(s){
   S.locs = s.locations || []; S.model = !!s.model; S.editor = s.editor || S.editor;
+  if (s.theme) applyThemeDom(s.theme);
+  if (s.extensions) S.extensions = s.extensions;
+  if (s.studio) { S.studio = s.studio; renderStudioSidebar(); }
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '1.4.0');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.0.0');
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   renderOta(s);
   const none = !S.locs.length;
@@ -2041,13 +2337,14 @@ async function checkAllUpdates(){
 }
 
 const TOUR_STEPS = [
-  ['Step 1', 'Permissions & Mac Care'],
-  ['Step 2', 'Sound Folders'],
-  ['Step 3', 'Listening Model'],
-  ['Step 4', 'Filmmaker Tour'],
+  ['Step 1', 'Welcome & Studio'],
+  ['Step 2', 'Permissions Door'],
+  ['Step 3', 'Sound Folders'],
+  ['Step 4', 'Offline AI Models'],
+  ['Step 5', 'Premiere & Themes'],
 ];
 async function refreshPerms(){
-  try { S.perms = await (await fetch('/api/permissions')).json(); } catch (e) {}
+  try { S.perms = await (await fetch('/api/permissions')).json(); if (S.perms && S.perms.nle_extensions) S.extensions = S.perms.nle_extensions; } catch (e) {}
   if (!$('#tourModal').hidden) paintTour();
 }
 function openTour(step){
@@ -2067,47 +2364,78 @@ async function closeTour(markDone){
 function paintTour(){
   const s = S.lastStatus || {}, p = S.perms || {}, step = S.tourStep;
   const locs = s.locations || [];
-  const mi = s.model_install || {}, mu = s.model_update || {};
+  const mi = s.model_install || {}, mu = s.model_update || {}, vi = s.vision_install || {};
+  const ex = S.extensions || p.nle_extensions || {};
   const stepDone = [
+    true,
     p.volumes_ok !== false && p.storage_ok !== false,
     locs.length > 0,
-    !!s.model,
-    !!s.onboarding_done,
+    !!(s.model && s.vision_model),
+    !!(s.onboarding_done || ex.premiere_installed || ex.resolve_installed),
   ];
   $('#tourTabs').innerHTML = TOUR_STEPS.map(([k, t], idx) =>
     `<button class="tour-tab${idx === step ? ' on' : ''}${stepDone[idx] ? ' done' : ''}" data-step="${idx}"><span class="tn">${esc(k)}${stepDone[idx] ? ' · ✓' : ''}</span>${esc(t)}</button>`
   ).join('');
   $('#tourTabs').querySelectorAll('.tour-tab').forEach(b => b.onclick = () => { S.tourStep = +b.dataset.step; paintTour(); });
   $('#tourBack').hidden = step === 0;
-  $('#tourNext').textContent = step === 3 ? 'Finish & Start Searching' : 'Next →';
+  $('#tourNext').textContent = step === 4 ? 'Finish & Start Creating' : 'Next →';
 
   const body = $('#tourBody');
   if (step === 0) {
-    const extCount = p.external_drives || 0;
-    const volsBadge = p.volumes_ok === false ? '<span class="pbadge warn">Needs permission</span>' : `<span class="pbadge">✓ Ready${extCount ? ` · ${extCount} drive${extCount === 1 ? '' : 's'}` : ''}</span>`;
-    const diskBadge = p.storage_ok === false ? `<span class="pbadge warn">${p.free_gb || 0} GB free</span>` : `<span class="pbadge">✓ ${p.free_gb ? p.free_gb + ' GB free' : 'Ready'}</span>`;
     body.innerHTML = `
-      <p class="tour-lead">Give Search FX clean read access to your sound drives once, so everything runs smoothly alongside Premiere Pro, DaVinci Resolve, and Final Cut.</p>
+      <p class="tour-lead">Welcome to <b>Search FX v2.0</b> — your local sound &amp; music engine plus <b>SearchFX Studio</b> for multi-project video sound editing, music scoring, and 1-click Premiere Pro &amp; DaVinci Resolve delivery.</p>
       <div class="pgrid">
         <div class="pcard">
-          <div class="ptop"><b>External Drives &amp; Folders</b>${volsBadge}</div>
-          <p>macOS asks permission the first time an app reads an external drive, Desktop, or Documents folder. Click below to grant read access to any sound drive.</p>
+          <div class="ptop"><b>1 · Search FX Library &amp; Mini-Dock</b><span class="pbadge">SFX + Music</span></div>
+          <p>Describe any sound or score cue the way you'd brief on set. Trim single hits on the 160-bar waveform, shift varispeed pitch, or dock the compact <b>◫ Mini</b> strip right beside your NLE.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>2 · SearchFX Studio Projects</b><span class="pbadge">Projects · Folders</span></div>
+          <p>Organize entire series and films into <b>Projects → Folders → Subfolders → Episodes</b> with automatic on-disk <code>01_Videos</code>, <code>02_SFX</code>, <code>03_Music</code>, and <code>04_Exports</code> folders.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>3 · Pro 6-Track Sound &amp; Music Timeline</b><span class="pbadge">SMPTE · Undo</span></div>
+          <p>Scrub frame-accurately, drop color-coded <b>Markers</b>, razor-split clips, trim edges, add fades, click <b>🎵 Auto-Score</b> with dialogue ducking, and render <b>48 kHz 24-bit WAV + MP4</b> mixes right inside Studio.</p>
+        </div>
+        <div class="pcard">
+          <div class="ptop"><b>4 · 3 Ways into Premiere &amp; Resolve</b><span class="pbadge">0 Offline Media</span></div>
+          <p>Finish right inside SearchFX Studio, <b>⤢ Drag .xml / .fcpxml</b> multi-track timelines directly into your cut, or open the docked <b>SearchFX Studio</b> panel inside Premiere Pro &amp; Resolve.</p>
+        </div>
+      </div>`;
+  } else if (step === 1) {
+    const extCount = p.external_drives || 0;
+    const volsBadge = p.volumes_ok === false ? '<span class="pbadge warn">Grant access</span>' : `<span class="pbadge">✓ Ready${extCount ? ` · ${extCount} drive${extCount === 1 ? '' : 's'}` : ''}</span>`;
+    const homeOk = p.desktop_ok !== false && p.documents_ok !== false && p.movies_ok !== false;
+    const homeBadge = homeOk ? '<span class="pbadge">✓ Ready</span>' : '<span class="pbadge warn">Grant in Settings</span>';
+    const axBadge = p.accessibility_ok ? '<span class="pbadge">✓ Trusted</span>' : '<span class="pbadge warn">Optional</span>';
+    body.innerHTML = `
+      <p class="tour-lead">Here is every macOS permission Search FX uses and exactly why — open these doors once so your external sound drives and NLE shortcuts work seamlessly:</p>
+      <div class="pgrid">
+        <div class="pcard">
+          <div class="ptop"><b>External Sound Drives (/Volumes)</b>${volsBadge}</div>
+          <p><b>Why:</b> Lets Search FX read your external SFX &amp; music SSDs without ever moving or modifying a single audio file.</p>
           <div class="pacts">
             <button class="btn sm y" id="tGrantDrive">Grant Drive Access…</button>
-            <button class="btn sm" id="tOpenPriv">macOS Privacy Settings…</button>
+            <button class="btn sm" id="tOpenPriv">Files &amp; Folders Settings…</button>
           </div>
         </div>
         <div class="pcard">
-          <div class="ptop"><b>Strictly Read-Only on Sounds</b><span class="pbadge">✓ Protected</span></div>
-          <p>Search FX never moves, renames, or modifies your audio files. It stores a compact portable <code>.searchfx</code> index so any Mac can search your drive right away.</p>
+          <div class="ptop"><b>Movies, Desktop &amp; Documents</b>${homeBadge}</div>
+          <p><b>Why:</b> Lets SearchFX Studio read your rough-cut videos and save self-contained <code>02_SFX</code> &amp; <code>04_Exports</code> packages cleanly.</p>
+          <div class="pacts">
+            <button class="btn sm" id="tOpenPriv2">Open macOS Privacy…</button>
+          </div>
         </div>
         <div class="pcard">
-          <div class="ptop"><b>Zero Battery Drain &amp; Lean RAM</b><span class="pbadge">✓ ${p.efficiency_qos !== false ? 'E-Core QoS' : 'Active'}</span></div>
-          <p>Uses 0% CPU when idle, pins background indexing to Apple Silicon Efficiency cores, auto-pauses heavy listening on battery, and unloads idle AI memory after 3 minutes.</p>
+          <div class="ptop"><b>Accessibility (1-Key Playhead Drop)</b>${axBadge}</div>
+          <p><b>Why:</b> Optional — lets pressing <kbd>d</kbd> trigger Overwrite at your Premiere/Resolve playhead automatically (or use our 1-click Premiere Extension without Accessibility!).</p>
+          <div class="pacts">
+            <button class="btn sm" id="tOpenAx">Grant Accessibility…</button>
+          </div>
         </div>
         <div class="pcard">
-          <div class="ptop"><b>Local AI Storage &amp; OTA Updates</b>${diskBadge}</div>
-          <p>Everything runs 100% locally on this Mac — no cloud uploads, no accounts. App updates and listening-model improvements install in 1 click inside Search FX.</p>
+          <div class="ptop"><b>Zero Battery Drain &amp; Read-Only Vault</b><span class="pbadge">✓ ${p.efficiency_qos !== false ? 'E-Core QoS' : 'Protected'}</span></div>
+          <p>0% idle CPU, Apple Silicon Efficiency-core indexing, automatic battery pause, and <b>${p.free_gb || 'plenty of'} GB</b> free local storage.</p>
         </div>
       </div>`;
     const gd = $('#tGrantDrive');
@@ -2121,83 +2449,161 @@ function paintTour(){
       }
       refreshPerms();
     };
-    const op = $('#tOpenPriv');
-    if (op) op.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy'})});
-  } else if (step === 1) {
+    const op = $('#tOpenPriv'); if (op) op.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'files'})});
+    const op2 = $('#tOpenPriv2'); if (op2) op2.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'files'})});
+    const oa = $('#tOpenAx'); if (oa) oa.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'accessibility'})});
+  } else if (step === 2) {
     body.innerHTML = `
       <p class="tour-lead">Point Search FX at every folder where you keep sound effects or music — on this Mac, an external SSD, or a shared studio drive.</p>
-      <div style="margin-bottom:14px"><button class="btn y" id="tAddFolder">+ Add Sound Folders…</button></div>
+      <div style="margin-bottom:14px"><button class="btn y" id="tAddFolder">+ Add Sound &amp; Music Folders…</button></div>
       ${locs.length ? `<div class="loclist">${locs.map(l => `<div class="loc"><span class="dot"></span><div class="ln"><div class="lt"><b>${esc(l.name)}</b><span class="lc">${l.loaded ? plural(l.files, 'sound') : 'Reading…'}</span></div><div class="lp">${esc(l.path)}</div><div class="ls">${esc(locLine(l))}</div></div></div>`).join('')}</div>`
-      : '<div class="pcard"><b>No sound folders added yet</b><p>Click <b>+ Add Sound Folders…</b> above to pick your first library folder. You can add or pause folders any time from the Library sidebar.</p></div>'}`;
+      : '<div class="pcard"><b>No sound folders added yet</b><p>Click <b>+ Add Sound &amp; Music Folders…</b> above to pick your first library folder. You can add or pause folders any time from the Library sidebar.</p></div>'}`;
     const af = $('#tAddFolder');
     if (af) af.onclick = async () => { await addLocations(); refreshPerms(); };
-  } else if (step === 2) {
+  } else if (step === 3) {
     const busy = /copying|downloading|starting|updating/.test(mi.state || '');
+    const vBusy = /copying|downloading|starting/.test(vi.state || '');
     const mb_ = x => (x / 1e6).toFixed(0);
     const pct = busy && mi.total ? Math.round(100 * (mi.done / mi.total)) : 0;
+    const vPct = vBusy && vi.total ? Math.round(100 * (vi.done / vi.total)) : 0;
+    const vReady = !!(s.vision_model || p.vision_ready);
     body.innerHTML = `
-      <p class="tour-lead">The local CLAP listening model (~785 MB, downloaded once) lets Search FX hear inside your files so you can search by description — like <i>"wet footsteps in a stone alley"</i> or <i>"slow tense cello pulse"</i>.</p>
-      <div class="pcard">
-        <div class="ptop">
-          <b>${s.model ? 'AI Listening Model Installed' : (busy ? 'Installing AI Listening Model…' : 'Install the AI Listening Model')}</b>
-          <span class="pbadge${s.model ? '' : ' warn'}">${s.model ? '✓ Ready' : (busy ? pct + '%' : 'Recommended')}</span>
+      <p class="tour-lead">Install both offline AI engines once so Search FX can hear inside audio files and watch video cuts 100% locally on your Mac:</p>
+      <div class="pgrid">
+        <div class="pcard">
+          <div class="ptop">
+            <b>1 · CLAP Audio Listening (~785 MB)</b>
+            <span class="pbadge${s.model ? '' : ' warn'}">${s.model ? '✓ Installed' : (busy ? pct + '%' : 'Recommended')}</span>
+          </div>
+          <p>${s.model
+            ? `Hears inside cryptic vendor filenames${mu.current_rev ? ' (rev ' + esc(mu.current_rev) + ')' : ''}. Auto-checks for accuracy updates.`
+            : (busy ? `${mi.state === 'copying' ? 'Copying' : 'Downloading'} · ${mb_(mi.done || 0)} / ${mb_(mi.total || 0)} MB…` : 'Lets you search SFX & Music by how they actually sound.')}</p>
+          ${busy ? `<div class="progress"><div style="width:${pct}%"></div></div>` : ''}
+          <div class="pacts">
+            ${s.model
+              ? `<button class="btn sm y" id="tCheckModelUpd">Check updates</button><button class="btn sm" id="tPickModel">Switch folder…</button>`
+              : (busy ? '' : `<button class="btn sm y" id="tInstallModel">${s.model_from_drive ? 'Copy from drive' : 'Download (~785 MB)'}</button><button class="btn sm" id="tPickModel">Use folder…</button>`)}
+          </div>
         </div>
-        <p>${s.model
-          ? `Installed on this Mac${mu.current_rev ? ' (rev ' + esc(mu.current_rev) + ')' : ''}. Search FX automatically checks every 7 days for listening-model updates so matching stays sharp.`
-          : (busy
-            ? `${mi.state === 'copying' ? 'Copying from drive' : 'Downloading'} · ${mb_(mi.done || 0)} of ${mb_(mi.total || 0)} MB…`
-            : (s.model_from_drive
-              ? 'A connected Search FX drive already has the listening model — copy it in seconds with zero download!'
-              : 'Download once (~785 MB with automatic resume), or point Search FX to a folder if a teammate shared the model files.'))}</p>
-        ${busy ? `<div class="progress"><div style="width:${pct}%"></div></div>` : ''}
-        <div class="pacts">
-          ${s.model
-            ? `<button class="btn sm y" id="tCheckModelUpd">Check for model updates</button><button class="btn sm" id="tPickModel">Switch model folder…</button>`
-            : (busy ? '' : `<button class="btn sm y" id="tInstallModel">${s.model_from_drive ? 'Copy from drive' : 'Download (~785 MB)'}</button><button class="btn sm" id="tPickModel">Use a model folder…</button>`)}
+        <div class="pcard">
+          <div class="ptop">
+            <b>2 · CLIP-ViT Video Vision (~155 MB)</b>
+            <span class="pbadge${vReady ? '' : ' warn'}">${vReady ? '✓ Installed' : (vBusy ? vPct + '%' : 'For Studio')}</span>
+          </div>
+          <p>${vReady
+            ? 'Watches your video cuts locally to recognize scenes, actions, and impact frames with zero cloud uploads.'
+            : (vBusy ? `Downloading · ${mb_(vi.done || 0)} / ${mb_(vi.total || 0)} MB…` : 'Powers automatic scene & sound spotting inside SearchFX Studio.')}</p>
+          ${vBusy ? `<div class="progress"><div style="width:${vPct}%"></div></div>` : ''}
+          <div class="pacts">
+            ${vReady
+              ? '<button class="btn sm" id="tPickVis">Switch folder…</button>'
+              : (vBusy ? '' : '<button class="btn sm y" id="tInstallVis">Download (~155 MB)</button><button class="btn sm" id="tPickVis">Use folder…</button>')}
+          </div>
         </div>
       </div>`;
-    const im = $('#tInstallModel');
-    if (im) im.onclick = async () => { im.disabled = true; await fetch('/api/model', {method: 'POST', body: '{}'}); setTimeout(() => status(true), 300); };
-    const pm = $('#tPickModel');
-    if (pm) pm.onclick = pickModelFolder;
-    const cm = $('#tCheckModelUpd');
-    if (cm) cm.onclick = async () => {
+    const im = $('#tInstallModel'); if (im) im.onclick = async () => { im.disabled = true; await fetch('/api/model', {method: 'POST', body: '{}'}); setTimeout(() => status(true), 300); };
+    const pm = $('#tPickModel'); if (pm) pm.onclick = pickModelFolder;
+    const cm = $('#tCheckModelUpd'); if (cm) cm.onclick = async () => {
       cm.disabled = true; cm.textContent = 'Checking…';
       const d = await (await fetch('/api/model', {method: 'POST', body: JSON.stringify({action: 'check_update', force: true})})).json();
       await status(true);
-      const u = (d && d.model_update) || {};
-      toast(u.available ? 'A newer listening model is ready — click Update model in the banner!' : 'Listening model is up to date', 3000);
+      toast(((d && d.model_update) || {}).available ? 'A newer listening model is ready!' : 'Listening model is up to date', 3000);
     };
+    const iv = $('#tInstallVis'); if (iv) iv.onclick = async () => { iv.disabled = true; await installVisionModel(); };
+    const pv = $('#tPickVis'); if (pv) pv.onclick = pickVisionFolder;
   } else {
+    const bothOk = !!(ex.premiere_installed && ex.resolve_installed);
     body.innerHTML = `
-      <p class="tour-lead">Four filmmaker tools built to get the right sound onto your timeline in seconds:</p>
+      <p class="tour-lead">Connect your editing software in one click and choose your studio look &amp; feel:</p>
       <div class="pgrid">
         <div class="pcard">
-          <div class="ptop"><b>1 · Describe by Ear + SFX / Music</b><span class="pbadge"><kbd>t</kbd> switch</span></div>
-          <p>Describe how a moment sounds on set instead of guessing vendor filenames. Flip between <b>SFX</b> and <b>Music</b> at the top or press <kbd>t</kbd>.</p>
+          <div class="ptop"><b>Premiere Pro &amp; DaVinci Resolve Plugin</b><span class="pbadge${bothOk ? '' : ' warn'}">${bothOk ? '✓ Installed' : '1-Click Setup'}</span></div>
+          <p>Installs the dockable <b>SearchFX Studio</b> panel inside Adobe Premiere Pro (<i>Window → Extensions → SearchFX Studio</i>) and the 1-click timeline importer in DaVinci Resolve (<i>Workspace → Scripts → Utility</i>).</p>
+          <div class="pacts">
+            <button class="btn sm y" id="tInstallExt">${bothOk ? '↻ Reinstall NLE Plugins' : '🧩 Install Premiere & Resolve Plugins'}</button>
+          </div>
         </div>
         <div class="pcard">
-          <div class="ptop"><b>2 · 160-Bar Waveform Scrubber</b><span class="pbadge"><kbd>space</kbd> play</span></div>
-          <p>Step through hits with <kbd>↑</kbd> <kbd>↓</kbd> and click anywhere on the bottom waveform to jump straight to the impact, swell, or tail.</p>
-        </div>
-        <div class="pcard">
-          <div class="ptop"><b>3 · Starred Pulls Shortlist ★</b><span class="pbadge"><kbd>p</kbd> star · <kbd>v</kbd> view</span></div>
-          <p>Press <kbd>p</kbd> (or click ★) while auditioning, open <b>★ Pulls</b>, and click <b>Copy to folder…</b> to drop clean copies into your episode folder.</p>
-        </div>
-        <div class="pcard">
-          <div class="ptop"><b>4 · Video AI Spotter → Premiere / Resolve</b><span class="pbadge"><kbd>g</kbd> video · <kbd>n</kbd> next</span></div>
-          <p>Switch to <b>Video</b> (<kbd>g</kbd>), drop any edit cut for frame-synced AI sound spotting, click <b>↻ Next</b> (<kbd>n</kbd>) for endless library alternatives or <b>✎ Change…</b> (<kbd>c</kbd>) to redirect any cue in plain English, and drag the <code>.xml</code> / <code>.fcpxml</code> straight into Premiere or Resolve.</p>
+          <div class="ptop"><b>Canopy Themes &amp; Typography</b><span class="pbadge">${esc((S.theme.theme || 'neobrutalism').toUpperCase())} · ${esc((S.theme.color_mode || 'light').toUpperCase())}</span></div>
+          <p>Pick between <b>Neo-Brutalism</b>, <b>Cinema Console</b>, <b>Canopy Aurora</b>, <b>Frosted Glass</b>, and <b>Editorial Bento</b> in Light or Dark mode with 5 mix-and-match fonts.</p>
+          <div class="pacts">
+            <button class="btn sm y" id="tOpenThemes">🎨 Open Theme Studio…</button>
+          </div>
         </div>
       </div>`;
+    const ie = $('#tInstallExt');
+    if (ie) ie.onclick = async () => {
+      ie.disabled = true; ie.textContent = 'Installing…';
+      const d = await (await fetch('/api/extensions', {method: 'POST', body: JSON.stringify({action: 'install'})})).json();
+      if (d.ok) { S.extensions = d.extensions; toast('Installed Premiere Pro CEP Panel & DaVinci Resolve Script!', 3400); refreshPerms(); }
+    };
+    const ot = $('#tOpenThemes');
+    if (ot) ot.onclick = () => openThemeStudio();
   }
 }
 
-// ================================================================== Video Spotter (v1.3)
+// ================================================================== SearchFX Studio & Video Spotter (v2.0)
 const SpotAudio = {ctx: null, bufs: new Map(), loading: new Map(), nodes: [], masterVol: 1.0, raf: 0};
+
+function hasRealVideo(){
+  const sess = S.spot && S.spot.session;
+  return !!(sess && sess.video && sess.video.path && sess.video.online !== false);
+}
+function curSpotTime(){
+  if (hasRealVideo()) { const v = $('#spotVid'); return (v && v.currentTime) || 0; }
+  return S.vClock.t || 0;
+}
+function isSpotPlaying(){
+  if (hasRealVideo()) { const v = $('#spotVid'); return !!(v && !v.paused); }
+  return !!S.vClock.playing;
+}
+function setSpotTime(t){
+  const sess = S.spot && S.spot.session;
+  const durV = (sess && sess.video && sess.video.duration) || 30;
+  const clamped = Math.max(0, Math.min(durV, +t || 0));
+  if (hasRealVideo()) {
+    const v = $('#spotVid');
+    if (v) v.currentTime = clamped;
+  } else {
+    S.vClock.t = clamped;
+    S.vClock.lastAt = performance.now();
+    if (S.vClock.playing) scheduleSpotVoices();
+  }
+  paintSpotTime();
+}
+function toggleSpotPlayback(){
+  if (hasRealVideo()) {
+    const v = $('#spotVid');
+    if (!v) return;
+    v.paused ? v.play().catch(() => {}) : v.pause();
+    return;
+  }
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  if (S.vClock.playing) {
+    S.vClock.playing = false;
+    stopSpotVoices();
+    paintSpotTime();
+  } else {
+    if (S.vClock.t >= (sess.video.duration || 30) - 0.05) S.vClock.t = 0;
+    S.vClock.playing = true;
+    S.vClock.lastAt = performance.now();
+    scheduleSpotVoices();
+  }
+}
+function formatSmpteJs(sec, fps){
+  const f = Math.max(1, Math.round(fps || 24));
+  const tot = Math.max(0, Math.round(Math.max(0, sec || 0) * (fps || 24)));
+  const ff = tot % f, ts = Math.floor(tot / f);
+  const ss = ts % 60, mm = Math.floor(ts / 60) % 60, hh = Math.floor(ts / 3600);
+  const pad = n => String(n).padStart(2, '0');
+  return `${pad(hh)}:${pad(mm)}:${pad(ss)}:${pad(ff)}`;
+}
 
 function pauseSpotPlayback(){
   const v = $('#spotVid');
   if (v && !v.paused) v.pause();
+  S.vClock.playing = false;
   stopSpotVoices();
 }
 
@@ -2252,14 +2658,12 @@ function preloadSpotSessionBuffers(sess){
 
 async function scheduleSpotVoices(){
   stopSpotVoices();
-  const v = $('#spotVid');
   const sess = S.spot && S.spot.session;
-  if (!v || v.paused || !sess || !sess.cues) return;
+  if (!isSpotPlaying() || !sess || !sess.cues) return;
   if (!SpotAudio.ctx) SpotAudio.ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (SpotAudio.ctx.state === 'suspended') { try { await SpotAudio.ctx.resume(); } catch (e) {} }
 
-  const vNow = v.currentTime || 0;
-  const ctxBase = SpotAudio.ctx.currentTime;
+  const vNow = curSpotTime();
   for (const c of sess.cues) {
     if (c.muted || !c.candidates || !c.candidates.length) continue;
     if (S.spotSoloLane && c.lane !== S.spotSoloLane) continue;
@@ -2269,8 +2673,8 @@ async function scheduleSpotVoices(){
     const tIn = +c.timeline_in || 0, tOut = +c.timeline_out || 0, sIn = +c.source_in || 0;
     if (tOut <= vNow + 0.02) continue;
     const scheduleOne = buf => {
-      if (!buf || v.paused) return;
-      const curV = v.currentTime || 0;
+      if (!buf || !isSpotPlaying()) return;
+      const curV = curSpotTime();
       if (tOut <= curV + 0.02) return;
       const curCtx = SpotAudio.ctx.currentTime;
       const waitSec = Math.max(0, tIn - curV);
@@ -2285,11 +2689,15 @@ async function scheduleSpotVoices(){
       const g = SpotAudio.ctx.createGain();
       const lin = Math.pow(10, ((+c.gain_db || -6) / 20)) * SpotAudio.masterVol;
       const startAt = curCtx + waitSec;
-      const fadeIn = c.lane === 'ambience' ? 0.18 : 0.015;
-      const fadeOut = c.lane === 'ambience' ? 0.22 : 0.06;
-      g.gain.setValueAtTime(0.0001, startAt);
-      g.gain.linearRampToValueAtTime(Math.max(0.0001, lin), startAt + Math.min(fadeIn, playDur * 0.4));
-      if (playDur > fadeOut * 1.5) {
+      const fadeIn = c.fade_in != null ? +c.fade_in : (c.lane === 'music' ? 0.45 : c.lane === 'ambience' ? 0.18 : 0.015);
+      const fadeOut = c.fade_out != null ? +c.fade_out : (c.lane === 'music' ? 0.85 : c.lane === 'ambience' ? 0.22 : 0.06);
+      if (fadeIn > 0.005 && alreadyIntoClip < 0.02) {
+        g.gain.setValueAtTime(0.0001, startAt);
+        g.gain.linearRampToValueAtTime(Math.max(0.0001, lin), startAt + Math.min(fadeIn, playDur * 0.45));
+      } else {
+        g.gain.setValueAtTime(Math.max(0.0001, lin), startAt);
+      }
+      if (fadeOut > 0.01 && playDur > fadeOut * 1.2) {
         g.gain.setValueAtTime(Math.max(0.0001, lin), startAt + playDur - fadeOut);
         g.gain.linearRampToValueAtTime(0.0001, startAt + playDur);
       }
@@ -2307,21 +2715,35 @@ async function scheduleSpotVoices(){
 
 function tickSpotPlayhead(){
   cancelAnimationFrame(SpotAudio.raf);
-  const v = $('#spotVid');
+  const sess = S.spot && S.spot.session;
+  if (!hasRealVideo() && S.vClock.playing && sess && sess.video) {
+    const now = performance.now();
+    const dt = Math.max(0, (now - (S.vClock.lastAt || now)) / 1000);
+    S.vClock.lastAt = now;
+    S.vClock.t += dt;
+    if (S.vClock.t >= (sess.video.duration || 30)) {
+      S.vClock.t = sess.video.duration || 30;
+      S.vClock.playing = false;
+      stopSpotVoices();
+    }
+  }
   paintSpotTime();
-  if (v && !v.paused && S.view === 'video') {
+  if (isSpotPlaying() && S.view === 'video') {
     SpotAudio.raf = requestAnimationFrame(tickSpotPlayhead);
   }
 }
 
 function paintSpotTime(){
-  const v = $('#spotVid'), sess = S.spot && S.spot.session;
-  if (!v || !sess || !sess.video) return;
-  const durV = sess.video.duration || v.duration || 1;
-  const cur = Math.min(durV, Math.max(0, v.currentTime || 0));
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const v = $('#spotVid');
+  const durV = sess.video.duration || (v && v.duration) || 1;
+  const cur = Math.min(durV, Math.max(0, curSpotTime()));
   const fps = sess.video.fps || 24;
   const frame = Math.round(cur * fps);
   $('#spotTc').textContent = `${pclock(cur, durV)} / ${pclock(durV, durV)} · F ${frame}`;
+  const smEl = $('#stSmpte');
+  if (smEl) smEl.textContent = `${formatSmpteJs(cur, fps)} · ${Math.round(fps)}fps`;
   const trackEl = $('#spotTlLanes .tl-track');
   if (trackEl) {
     const wrapRc = $('#spotTlWrap').getBoundingClientRect();
@@ -2329,9 +2751,9 @@ function paintSpotTime(){
     const x = (trkRc.left - wrapRc.left) + (cur / Math.max(0.1, durV)) * trkRc.width;
     $('#spotPh').style.left = Math.round(x) + 'px';
   }
-  $('#spotPlayBtn').textContent = v.paused ? '▶ Play' : '❚❚ Pause';
-  if (!v.paused && sess.cues && sess.cues.length) {
-    const live = sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0) && c.lane !== 'ambience')
+  $('#spotPlayBtn').textContent = isSpotPlaying() ? '❚❚ Pause' : '▶ Play';
+  if (isSpotPlaying() && sess.cues && sess.cues.length) {
+    const live = sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0) && c.lane !== 'ambience' && c.lane !== 'music')
               || sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0));
     const lid = live ? live.id : '';
     if (lid !== S.spotLiveId) {
@@ -2352,6 +2774,7 @@ async function loadSpotState(fromPoll){
   try {
     const d = await (await fetch('/api/spot')).json();
     S.spot = d;
+    if (d.studio) { S.studio = d.studio; renderStudioSidebar(); }
     renderSpotView(fromPoll);
   } catch (e) {}
 }
@@ -2416,36 +2839,71 @@ function renderSpotView(fromPoll){
   if (!hasSess) return;
 
   const vid = sess.video;
-  $('#spotVidMeta').textContent = `${vid.name} · ${vid.fps} fps · ${vid.width}×${vid.height} · ${(sess.shots || []).length} shots`;
-  $('#spotVidMeta').title = vid.path;
+  $('#spotVidMeta').textContent = `${vid.name} · ${vid.fps} fps · ${vid.path ? (vid.width + '×' + vid.height) : 'Audio Sequence'} · ${(sess.shots || []).length} shots`;
+  $('#spotVidMeta').title = vid.path || 'Blank Studio Audio Sequence';
+  $('#spotRerunBtn').hidden = !vid.path;
   if (sess.density && !fromPoll) $('#spotDensity').value = sess.density;
 
-  const vKey = `${vid.path}|${sess.created_at || 0}`;
+  const vKey = `${vid.path || 'blank'}|${sess.created_at || 0}`;
   const vEl = $('#spotVid');
   if (S.spotVidKey !== vKey) {
     S.spotVidKey = vKey;
     stopSpotVoices();
     SpotAudio.bufs.clear();
-    vEl.src = '/spot_video?t=' + encodeURIComponent(sess.created_at || Date.now());
-    vEl.volume = +$('#spotGuideVol').value;
+    S.vClock.playing = false;
+    S.vClock.t = 0;
+    if (vid.path && vid.online !== false) {
+      vEl.hidden = false;
+      vEl.src = '/spot_video?t=' + encodeURIComponent(sess.created_at || Date.now());
+      vEl.volume = +$('#spotGuideVol').value;
+    } else {
+      vEl.removeAttribute('src');
+      vEl.hidden = true;
+    }
     preloadSpotSessionBuffers(sess);
   } else {
     preloadSpotSessionBuffers(sess);
   }
 
+  // Undo / Redo & Auto-Duck state
+  const stSnap = S.studio || sp.studio || {};
+  const ub = $('#stUndoBtn'), rdb = $('#stRedoBtn');
+  if (ub) { ub.disabled = !(stSnap.undo_count > 0); ub.textContent = stSnap.undo_count ? `↶ Undo (${stSnap.undo_count})` : '↶ Undo'; }
+  if (rdb) { rdb.disabled = !(stSnap.redo_count > 0); rdb.textContent = stSnap.redo_count ? `↷ Redo (${stSnap.redo_count})` : '↷ Redo'; }
+  const adc = $('#stAutoDuckChk');
+  if (adc) adc.checked = sess.auto_duck_music !== false;
+  const wrapEl = $('#spotTlWrap');
+  if (wrapEl) wrapEl.style.width = Math.max(100, Math.round((S.tlZoom || 1) * 100)) + '%';
+
   const exp = sp.last_export;
   $('#spotExpStatus').textContent = exp
     ? `Ready in ${exp.folder.split('/').pop()} · ${exp.placed_clips} synced clips + ${exp.alt_clips} muted alternates (${exp.copied_files} WAVs copied)`
-    : 'Copies used WAVs + muted Alternates track into your project folder (0 offline media).';
+    : 'Finish 48 kHz WAV/MP4 inside Studio, drag XML/FCPXML timelines, or use the docked Premiere/Resolve plugin.';
 
-  // Don't rebuild DOM inputs while user is actively typing inside a cue query input during a background status poll
-  if (fromPoll && document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('sc-qin')) {
+  // Don't rebuild DOM inputs while user is actively typing inside a cue or inspector input during a background status poll
+  if (fromPoll && document.activeElement && (
+      (document.activeElement.classList && document.activeElement.classList.contains('sc-qin')) ||
+      (document.activeElement.closest && document.activeElement.closest('#stClipInsp'))
+  )) {
     paintSpotTime();
     return;
   }
 
   const cues = sess.cues || [];
   if (!S.spotSelId && cues.length) S.spotSelId = cues[0].id;
+  const selCue = cues.find(c => c.id === S.spotSelId) || null;
+  const insp = $('#stClipInsp');
+  if (insp) {
+    insp.hidden = !selCue;
+    if (selCue) {
+      $('#stInspName').textContent = `✂ ${selCue.label || 'Clip'} (${((+selCue.timeline_out || 0) - (+selCue.timeline_in || 0)).toFixed(2)}s)`;
+      $('#stInspLane').value = selCue.lane || 'hits';
+      $('#stInspGain').value = selCue.gain_db != null ? selCue.gain_db : -6;
+      $('#stInspFadeIn').value = selCue.fade_in != null ? selCue.fade_in : 0.02;
+      $('#stInspFadeOut').value = selCue.fade_out != null ? selCue.fade_out : 0.06;
+    }
+  }
+
   const markedCues = cues.filter(c => !!c.marked);
   const approvedCnt = cues.filter(c => !!c.approved).length;
   const mb = $('#spotMarkBar');
@@ -2470,28 +2928,58 @@ function renderSpotView(fromPoll){
   }
   $('#spotGroupBtn').textContent = `◫ By Shot: ${S.spotGroupShots ? 'ON' : 'OFF'}`;
   const activeCnt = cues.filter(c => !c.muted && c.candidates && c.candidates.length).length;
-  $('#spotSummaryLbl').textContent = `${activeCnt} Synced Cues${approvedCnt ? ` (${approvedCnt} ✓)` : ''} · ${sess.engine === 'gemini_turbo' ? 'Gemini Flash Turbo' : 'Local Vision AI'}${sess.guide_has_speech ? ' · Dialogue-Aware Gain' : ''}`;
+  const mkList = sess.markers || [];
+  $('#spotSummaryLbl').textContent = `6-Track Timeline · ${activeCnt} Cues${mkList.length ? ` · ${mkList.length} Markers` : ''}${approvedCnt ? ` (${approvedCnt} ✓)` : ''}${sess.guide_has_speech ? ' · Dialogue Auto-Duck' : ''}`;
 
   const durV = Math.max(0.1, vid.duration || 1);
+  // Render SMPTE Time Ruler + Color-Coded Markers
+  const rulerEl = $('#spotRuler');
+  if (rulerEl) {
+    const nTicks = Math.min(48, Math.max(6, Math.round(8 * (S.tlZoom || 1))));
+    const stepS = Math.max(0.5, Math.round((durV / nTicks) * 2) / 2);
+    let rHtml = '';
+    for (let ts = 0; ts <= durV + 0.01; ts += stepS) {
+      const pct = Math.min(99.6, 100 * (ts / durV));
+      rHtml += `<span class="tl-tick" style="left:${pct.toFixed(2)}%"></span><span class="tl-ticklbl" style="left:${pct.toFixed(2)}%">${pclock(ts, durV)}</span>`;
+    }
+    for (const mk of mkList) {
+      const mpct = Math.max(0.4, Math.min(99.4, 100 * ((+mk.time || 0) / durV)));
+      rHtml += `<span class="tl-mkr c-${esc(mk.color || 'gold')}" data-mid="${esc(mk.id)}" style="left:${mpct.toFixed(2)}%" title="⚑ ${esc(mk.name)} (${esc(mk.smpte || '')})${mk.note ? ' — ' + esc(mk.note) : ''} · Click to edit">⚑</span>`;
+    }
+    rulerEl.innerHTML = rHtml;
+  }
+
   const cutsHtml = (sess.shots || []).slice(1).map(sh => `<span class="tl-cut" style="left:${(100 * sh.start / durV).toFixed(2)}%"></span>`).join('');
+  const lockedSet = new Set(sess.locked_lanes || []);
+  const guideMuted = !!(vEl && vEl.muted);
+  const guideBlocks = (sess.shots || []).map(sh => {
+    const l = Math.max(0, 100 * ((sh.start || 0) / durV));
+    const w = Math.max(1.2, Math.min(100 - l, 100 * (((sh.end || durV) - (sh.start || 0)) / durV)));
+    return `<div class="tl-clip ln-guide" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%">Shot ${sh.shot}${sess.guide_has_speech ? ' · Dialogue' : ''}</div>`;
+  }).join('');
+  const guideRow = `<div class="tl-row"><div class="tl-lhdr"><span class="tl-lbl">Guide</span><span class="tl-sm"><button type="button" class="tl-smb${guideMuted ? ' mute' : ''}" data-lna="guide_mute" title="Mute / Unmute Video Guide Audio">M</button></span></div><div class="tl-track${guideMuted ? ' silenced' : ''}" data-lane="guide">${cutsHtml}${guideBlocks}</div></div>`;
+
   const lanes = [
     ['ambience', 'Ambience'],
     ['hits', 'Hits'],
     ['foley', 'Foley'],
     ['transitions', 'Trans.'],
+    ['music', 'Music'],
   ];
-  $('#spotTlLanes').innerHTML = lanes.map(([lk, lbl]) => {
+  $('#spotTlLanes').innerHTML = guideRow + lanes.map(([lk, lbl]) => {
     const isSolo = S.spotSoloLane === lk;
     const isMute = !!(S.spotMutedLanes && S.spotMutedLanes[lk]);
+    const isLock = lockedSet.has(lk);
     const silenced = isMute || (S.spotSoloLane && !isSolo);
     const lcues = cues.filter(c => c.lane === lk);
     const blocks = lcues.map(c => {
-      const left = Math.max(0, Math.min(98.5, 100 * ((c.timeline_in || c.start || 0) / durV)));
+      const left = Math.max(0, Math.min(98.8, 100 * ((c.timeline_in || c.start || 0) / durV)));
       const width = Math.max(1.4, Math.min(100 - left, 100 * (((c.timeline_out || c.end || 1) - (c.timeline_in || c.start || 0)) / durV)));
       const cand = (c.candidates || [])[c.selected || 0];
-      return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${c.approved ? '✓ Approved · ' : ''}${c.marked ? '⚑ Marked · ' : ''}${esc(c.label)} · ${cand ? esc(cand.name) : 'No match'} (drag left/right to slide timing)">${c.approved ? '✓ ' : (c.marked ? '⚑ ' : '')}${esc(c.label)}</div>`;
+      const handles = isLock ? '' : `<span class="cl-h cl-hl" data-edge="in" title="Drag left edge to trim clip In"></span><span class="cl-h cl-hr" data-edge="out" title="Drag right edge to trim clip Out"></span>`;
+      return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${c.approved ? '✓ Approved · ' : ''}${c.marked ? '⚑ Marked · ' : ''}${esc(c.label)} · ${cand ? esc(cand.name) : 'No match'} (${(+c.gain_db || -6).toFixed(1)} dB)">${handles}${c.approved ? '✓ ' : (c.marked ? '⚑ ' : '')}${esc(c.label)}</div>`;
     }).join('');
-    return `<div class="tl-row"><div class="tl-lhdr"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl} track">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl} track">M</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
+    return `<div class="tl-row"><div class="tl-lhdr"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl} track">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl} track">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl} track">🔒</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
   }).join('');
 
   const shots = sess.shots || [];
@@ -2683,10 +3171,9 @@ async function rerunSpotVideo(){
 function auditionCue(cue){
   if (!cue) return;
   S.spotSelId = cue.id;
-  const v = $('#spotVid');
-  const targetT = Math.max(0, ((+cue.hit || +cue.timeline_in || 0) + (+cue.nudge_sec || 0)) - 0.75);
-  v.currentTime = targetT;
-  if (v.paused) v.play().catch(() => {});
+  const targetT = Math.max(0, ((+cue.hit || +cue.timeline_in || 0) + (+cue.nudge_sec || 0)) - 0.65);
+  setSpotTime(targetT);
+  if (!isSpotPlaying()) toggleSpotPlayback();
   else scheduleSpotVoices();
   renderSpotView(true);
 }
@@ -2709,8 +3196,7 @@ async function cycleNextAlt(ids, step){
 async function markFramePin(){
   const sess = S.spot && S.spot.session;
   if (!sess || !sess.video) return;
-  const v = $('#spotVid');
-  const t = v.currentTime || 0;
+  const t = curSpotTime();
   const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'add_cue', time: t, lane: 'hits', mark_only: true})})).json();
   if (!d.ok) { toast(d.error || "Couldn't mark frame"); return; }
   S.spot = d.spot;
@@ -2738,6 +3224,7 @@ async function describeCueChange(ids, singleCue){
     ['foley', 'Move to FOLEY track'],
     ['ambience', 'Move to AMBIENCE track'],
     ['transitions', 'Move to TRANSITIONS track'],
+    ['music', 'Move to MUSIC / SCORE track'],
   ];
   const chips = [
     ['Shorter & punchier', 'shorter punchy'],
@@ -2845,10 +3332,10 @@ $('#spotEmptyPick').onclick = () => chooseSpotVideo();
 $('#spotEmptyEngine').onclick = openSpotEngineSettings;
 $('#spotEngineBtn').onclick = openSpotEngineSettings;
 $('#spotRerunBtn').onclick = rerunSpotVideo;
-$('#spotPlayBtn').onclick = () => { const v = $('#spotVid'); v.paused ? v.play().catch(() => {}) : v.pause(); };
-$('#spotVbox').onclick = () => { const v = $('#spotVid'); v.paused ? v.play().catch(() => {}) : v.pause(); };
+$('#spotPlayBtn').onclick = () => toggleSpotPlayback();
+$('#spotVbox').onclick = () => toggleSpotPlayback();
 $('#spotGuideVol').oninput = e => { $('#spotVid').volume = +e.target.value; };
-$('#spotSfxVol').oninput = e => { SpotAudio.masterVol = +e.target.value; if (!$('#spotVid').paused) scheduleSpotVoices(); };
+$('#spotSfxVol').oninput = e => { SpotAudio.masterVol = +e.target.value; if (isSpotPlaying()) scheduleSpotVoices(); };
 $('#spotVid').addEventListener('play', scheduleSpotVoices);
 $('#spotVid').addEventListener('pause', () => { stopSpotVoices(); paintSpotTime(); });
 $('#spotVid').addEventListener('ended', () => { stopSpotVoices(); paintSpotTime(); });
@@ -2856,10 +3343,11 @@ $('#spotVid').addEventListener('seeked', () => { paintSpotTime(); if (!$('#spotV
 $('#spotVid').addEventListener('loadedmetadata', paintSpotTime);
 
 $('#spotAddCueBtn').onclick = async () => {
-  const v = $('#spotVid');
-  v.pause();
-  const t = v.currentTime || 0;
-  const q = await ask(`Add Sound Cue at ${pclock(t, v.duration || 60)}`, 'Describe the sound effect you want placed at this exact frame (e.g. "heavy wooden door slam", "iron sword clash, no gore", "fast air whoosh"):', '', 'Add & Sync Cue');
+  pauseSpotPlayback();
+  const sess = S.spot && S.spot.session;
+  const durV = (sess && sess.video && sess.video.duration) || 60;
+  const t = curSpotTime();
+  const q = await ask(`Add Sound or Music Cue at ${pclock(t, durV)}`, 'Describe the sound effect or music cue you want placed at this exact frame (e.g. "heavy wooden door slam", "iron sword clash, no gore", "tense cello pulse"):', '', 'Add & Sync Cue');
   if (!q || !q.trim()) return;
   const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'add_cue', time: t, lane: 'hits', query: q.trim()})})).json();
   if (!d.ok) { infoBox("Couldn't add cue", d.error || 'Failed'); return; }
@@ -2942,36 +3430,81 @@ $('#rapidDescBtn').onclick = () => {
 $('#rapidMuteBtn').onclick = () => approveAndAdvanceSpotCue(true);
 $('#rapidApproveBtn').onclick = () => approveAndAdvanceSpotCue(false);
 
-let tlDrag = null;
-$('#spotTlLanes').addEventListener('pointerdown', e => {
+let tlDrag = null, rulerScrub = false;
+$('#spotRuler').addEventListener('pointerdown', e => {
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const mkrEl = e.target.closest('.tl-mkr');
+  if (mkrEl) {
+    e.preventDefault(); e.stopPropagation();
+    const mk = (sess.markers || []).find(m => m.id === mkrEl.dataset.mid);
+    if (mk) { setSpotTime(mk.time || 0); openMarkerDialog(mk); }
+    return;
+  }
+  rulerScrub = true;
+  $('#spotRuler').setPointerCapture(e.pointerId);
+  const rc = $('#spotRuler').getBoundingClientRect();
+  setSpotTime(Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * (sess.video.duration || 1));
+});
+$('#spotRuler').addEventListener('pointermove', e => {
+  if (!rulerScrub) return;
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const rc = $('#spotRuler').getBoundingClientRect();
+  setSpotTime(Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * (sess.video.duration || 1));
+});
+['pointerup', 'pointercancel'].forEach(ev => $('#spotRuler').addEventListener(ev, () => { rulerScrub = false; }));
+
+$('#spotTlLanes').addEventListener('pointerdown', async e => {
   const sess = S.spot && S.spot.session;
   if (!sess || !sess.video) return;
   const smb = e.target.closest('button[data-lna]');
   if (smb) {
     e.preventDefault();
-    const ln = smb.dataset.ln;
-    if (smb.dataset.lna === 'solo') S.spotSoloLane = (S.spotSoloLane === ln) ? '' : ln;
+    const act = smb.dataset.lna, ln = smb.dataset.ln;
+    if (act === 'guide_mute') {
+      const v = $('#spotVid');
+      if (v) v.muted = !v.muted;
+      renderSpotView(true);
+      return;
+    }
+    if (act === 'lock') {
+      const d = await studioPost({action: 'toggle_lane_lock', lane: ln});
+      if (d && d.ok) toast((d.locked_lanes || []).includes(ln) ? `Locked ${ln.toUpperCase()} track` : `Unlocked ${ln.toUpperCase()} track`);
+      return;
+    }
+    if (act === 'solo') S.spotSoloLane = (S.spotSoloLane === ln) ? '' : ln;
     else S.spotMutedLanes[ln] = !S.spotMutedLanes[ln];
     renderSpotView();
-    if (!$('#spotVid').paused) scheduleSpotVoices();
+    if (isSpotPlaying()) scheduleSpotVoices();
     return;
   }
   const clipEl = e.target.closest('.tl-clip');
-  if (clipEl) {
+  if (clipEl && clipEl.dataset.cid) {
     const cue = (sess.cues || []).find(c => c.id === clipEl.dataset.cid);
     const trk = clipEl.closest('.tl-track');
     if (!cue || !trk) return;
+    if ((sess.locked_lanes || []).includes(cue.lane)) {
+      S.spotSelId = cue.id; renderSpotView(true); toast('Unlock this track to move or trim clips'); return;
+    }
+    const edgeEl = e.target.closest('[data-edge]');
     e.preventDefault();
     tlDrag = {
+      kind: edgeEl ? edgeEl.dataset.edge : 'move',
       cid: cue.id,
       cue,
       el: clipEl,
       trkRc: trk.getBoundingClientRect(),
       startX: e.clientX,
       origLeftPct: parseFloat(clipEl.style.left) || 0,
-      origNudge: +cue.nudge_sec || 0,
+      origWidthPct: parseFloat(clipEl.style.width) || 2,
+      origIn: +cue.timeline_in || 0,
+      origOut: +cue.timeline_out || ((+cue.timeline_in || 0) + 1),
+      origSrcIn: +cue.source_in || 0,
       moved: false,
-      nextNudge: +cue.nudge_sec || 0,
+      nextIn: +cue.timeline_in || 0,
+      nextOut: +cue.timeline_out || 1,
+      nextSrcIn: +cue.source_in || 0,
     };
     clipEl.setPointerCapture(e.pointerId);
     return;
@@ -2980,8 +3513,7 @@ $('#spotTlLanes').addEventListener('pointerdown', e => {
   if (!trk) return;
   const rc = trk.getBoundingClientRect();
   const f = Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width)));
-  $('#spotVid').currentTime = f * (sess.video.duration || 1);
-  paintSpotTime();
+  setSpotTime(f * (sess.video.duration || 1));
 });
 $('#spotTlLanes').addEventListener('pointermove', e => {
   if (!tlDrag) return;
@@ -2993,11 +3525,28 @@ $('#spotTlLanes').addEventListener('pointermove', e => {
   const durV = (sess && sess.video && sess.video.duration) || 1;
   const fps = (sess && sess.video && sess.video.fps) || 24;
   const dtRaw = (dx / Math.max(1, tlDrag.trkRc.width)) * durV;
-  const df = Math.round(dtRaw * fps);
-  const dtSnap = df / fps;
-  tlDrag.nextNudge = Math.max(-10, Math.min(10, tlDrag.origNudge + dtSnap));
-  const newLeft = Math.max(0, Math.min(98.5, tlDrag.origLeftPct + (dtSnap / durV) * 100));
-  tlDrag.el.style.left = newLeft.toFixed(2) + '%';
+  const dtSnap = Math.round(dtRaw * fps) / fps;
+  const minLen = Math.max(0.08, 2 / fps);
+  if (tlDrag.kind === 'in') {
+    const newIn = Math.max(0, Math.min(tlDrag.origOut - minLen, tlDrag.origIn + dtSnap));
+    const delta = newIn - tlDrag.origIn;
+    tlDrag.nextIn = Math.max(0, tlDrag.origIn + Math.max(-tlDrag.origSrcIn, delta));
+    tlDrag.nextSrcIn = Math.max(0, tlDrag.origSrcIn + (tlDrag.nextIn - tlDrag.origIn));
+    tlDrag.nextOut = tlDrag.origOut;
+  } else if (tlDrag.kind === 'out') {
+    tlDrag.nextIn = tlDrag.origIn;
+    tlDrag.nextSrcIn = tlDrag.origSrcIn;
+    tlDrag.nextOut = Math.min(durV, Math.max(tlDrag.origIn + minLen, tlDrag.origOut + dtSnap));
+  } else {
+    const span = tlDrag.origOut - tlDrag.origIn;
+    tlDrag.nextIn = Math.max(0, Math.min(durV - span, tlDrag.origIn + dtSnap));
+    tlDrag.nextOut = Math.min(durV, tlDrag.nextIn + span);
+    tlDrag.nextSrcIn = tlDrag.origSrcIn;
+  }
+  const lPct = 100 * (tlDrag.nextIn / durV);
+  const wPct = Math.max(1.2, 100 * ((tlDrag.nextOut - tlDrag.nextIn) / durV));
+  tlDrag.el.style.left = lPct.toFixed(2) + '%';
+  tlDrag.el.style.width = wPct.toFixed(2) + '%';
 });
 ['pointerup', 'pointercancel'].forEach(ev => $('#spotTlLanes').addEventListener(ev, async () => {
   if (!tlDrag) return;
@@ -3008,14 +3557,16 @@ $('#spotTlLanes').addEventListener('pointermove', e => {
     auditionCue(st.cue);
     return;
   }
-  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'update_cue', id: st.cid, nudge_sec: st.nextNudge})})).json();
-  if (d.ok) {
-    S.spot = d.spot;
-    renderSpotView();
-    if (d.cue) auditionCue(d.cue);
-    const fps = (S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24;
-    const nf = Math.round((d.cue.nudge_sec || 0) * fps);
-    toast(`Slid cue timing (${nf >= 0 ? '+' : ''}${nf}f)`, 1800);
+  const d = await studioPost({
+    action: 'trim_clip',
+    id: st.cid,
+    timeline_in: st.nextIn,
+    timeline_out: st.nextOut,
+    source_in: st.nextSrcIn,
+  });
+  if (d && d.ok && d.cue) {
+    auditionCue(d.cue);
+    toast(st.kind === 'move' ? `Moved clip to ${pclock(d.cue.timeline_in, (S.spot.session.video.duration || 60))}` : `Trimmed clip (${(d.cue.timeline_out - d.cue.timeline_in).toFixed(2)}s)`, 1800);
   }
 }));
 
@@ -3126,8 +3677,523 @@ $('#welcomeTour').onclick = () => openTour(0);
 $('#tourClose').onclick = () => closeTour(true);
 $('#tourSkip').onclick = () => closeTour(true);
 $('#tourBack').onclick = () => { if (S.tourStep > 0) { S.tourStep--; paintTour(); } };
-$('#tourNext').onclick = () => { if (S.tourStep < 3) { S.tourStep++; paintTour(); } else closeTour(true); };
+$('#tourNext').onclick = () => { if (S.tourStep < 4) { S.tourStep++; paintTour(); } else closeTour(true); };
 $('#tourModal').addEventListener('mousedown', e => { if (e.target.id === 'tourModal') closeTour(true); });
+
+// ================================================================== v2.0 Canopy Theme Studio, SearchFX Studio Projects & NLE Plugins
+const CANOPY_THEMES = [
+  {id: 'neobrutalism', name: 'Neo-Brutalism', desc: 'Bold Ink · Hard Shadows', sw: ['#F3EDE1', '#FFD23F', '#111111'], font: 'mono'},
+  {id: 'cinema', name: 'Cinema Console', desc: 'Grading Darkroom & Amber', sw: ['#0B0A09', '#F59E0B', '#F3EDE2'], font: 'editorial'},
+  {id: 'aurora', name: 'Canopy Aurora', desc: 'Spatial Emerald & Cyan', sw: ['#081018', '#2DD4BF', '#38BDF8'], font: 'avenir'},
+  {id: 'glassmorphism', name: 'Frosted Glass', desc: 'Scenic Blur & Refraction', sw: ['#1E293B', '#38BDF8', '#C084FC'], font: 'rounded'},
+  {id: 'bento', name: 'Editorial Bento', desc: 'Swiss Grid · Tangerine', sw: ['#F3F4F7', '#F97316', '#8B5CF6'], font: 'swiss'},
+];
+const CANOPY_FONTS = [
+  {id: 'mono', name: 'Space / SF Mono', sample: 'Aa 01', fam: '"Space Mono", monospace'},
+  {id: 'editorial', name: 'New York Serif', sample: 'Aa', fam: 'ui-serif, "New York", Georgia, serif'},
+  {id: 'avenir', name: 'Avenir Next', sample: 'Aa', fam: '"Avenir Next", Avenir, sans-serif'},
+  {id: 'rounded', name: 'SF Rounded', sample: 'Aa', fam: 'ui-rounded, "SF Pro Rounded", sans-serif'},
+  {id: 'swiss', name: 'Helvetica / Inter', sample: 'Aa', fam: '"Helvetica Neue", Inter, sans-serif'},
+];
+async function saveThemeChoice(patch){
+  const next = Object.assign({}, S.theme, patch);
+  if (patch.pair_font && patch.theme) {
+    const found = CANOPY_THEMES.find(x => x.id === patch.theme);
+    if (found) next.font_family = found.font;
+  }
+  applyThemeDom(next);
+  try {
+    const d = await (await fetch('/api/theme', {method: 'POST', body: JSON.stringify(patch)})).json();
+    if (d && d.theme) applyThemeDom(d.theme);
+  } catch (e) {}
+}
+async function openThemeStudio(){
+  const paintBody = () => {
+    const th = S.theme || {};
+    const wp = th.wallpaper || {mode: 'aurora-mesh', blur: 14, dim: 18};
+    const d = $('#dlg');
+    if (!d) return;
+    d.style.width = 'min(760px, 100%)';
+    d.innerHTML = `
+      <h3>🎨 Canopy Theme &amp; Typography Studio</h3>
+      <p>Pick any of the 5 design languages in <b>Light</b> or <b>Dark</b> polarity and mix-and-match all 5 studio typefaces live.</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+        <span class="flabel" style="margin:0">1 · Design Language</span>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="btn sm${th.color_mode === 'light' ? ' y' : ''}" data-cm="light">☀ Light Mode</button>
+          <button type="button" class="btn sm${th.color_mode === 'dark' ? ' y' : ''}" data-cm="dark">☾ Dark Mode</button>
+        </div>
+      </div>
+      <div class="th-grid">
+        ${CANOPY_THEMES.map(t => `<button type="button" class="th-card${th.theme === t.id ? ' on' : ''}" data-th="${t.id}">
+          <span class="th-sw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>
+          <b>${esc(t.name)}</b>
+          <span>${esc(t.desc)}</span>
+        </button>`).join('')}
+      </div>
+      <span class="flabel">2 · Mix &amp; Match Typeface</span>
+      <div class="fn-grid">
+        ${CANOPY_FONTS.map(f => `<button type="button" class="fn-card${th.font_family === f.id ? ' on' : ''}" data-fn="${f.id}">
+          <div class="fa" style="font-family:${esc(f.fam)}">${esc(f.sample)}</div>
+          <div class="fl">${esc(f.name)}</div>
+        </button>`).join('')}
+      </div>
+      ${th.theme === 'glassmorphism' ? `
+      <div class="pcard" style="margin-top:8px">
+        <div class="ptop"><b>Frosted Glass Backdrop &amp; Refraction</b><span class="pbadge">${esc(wp.mode)}</span></div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px">
+          <select id="thWpSel" style="width:auto;padding:6px 26px 6px 9px">
+            <option value="aurora-mesh"${wp.mode === 'aurora-mesh' ? ' selected' : ''}>Aurora Mesh</option>
+            <option value="cinema-amber"${wp.mode === 'cinema-amber' ? ' selected' : ''}>Cinema Amber</option>
+            <option value="midnight-prism"${wp.mode === 'midnight-prism' ? ' selected' : ''}>Midnight Prism</option>
+            <option value="alpine-mist"${wp.mode === 'alpine-mist' ? ' selected' : ''}>Alpine Mist</option>
+          </select>
+          <label style="font-size:11.5px;font-weight:700">Blur <input type="range" id="thWpBlur" min="4" max="32" value="${wp.blur != null ? wp.blur : 14}" style="width:80px"></label>
+          <label style="font-size:11.5px;font-weight:700">Dim <input type="range" id="thWpDim" min="0" max="65" value="${wp.dim != null ? wp.dim : 18}" style="width:80px"></label>
+        </div>
+      </div>` : ''}
+      <div class="row-btns">
+        <button class="btn y" data-v="done">Done</button>
+      </div>`;
+    d.querySelectorAll('[data-th]').forEach(b => b.onclick = async () => {
+      const defMode = (b.dataset.th === 'cinema' || b.dataset.th === 'aurora') ? 'dark' : th.color_mode;
+      await saveThemeChoice({theme: b.dataset.th, color_mode: defMode, pair_font: true});
+      paintBody();
+    });
+    d.querySelectorAll('[data-cm]').forEach(b => b.onclick = async () => {
+      await saveThemeChoice({color_mode: b.dataset.cm});
+      paintBody();
+    });
+    d.querySelectorAll('[data-fn]').forEach(b => b.onclick = async () => {
+      await saveThemeChoice({font_family: b.dataset.fn});
+      paintBody();
+    });
+    const wps = $('#thWpSel');
+    if (wps) wps.onchange = async () => { await saveThemeChoice({wallpaper: Object.assign({}, wp, {mode: wps.value})}); paintBody(); };
+    const wpb = $('#thWpBlur');
+    if (wpb) wpb.oninput = () => saveThemeChoice({wallpaper: Object.assign({}, wp, {blur: +wpb.value})});
+    const wpd = $('#thWpDim');
+    if (wpd) wpd.oninput = () => saveThemeChoice({wallpaper: Object.assign({}, wp, {dim: +wpd.value})});
+    const dn = d.querySelector('[data-v="done"]');
+    if (dn) dn.onclick = () => { d.style.width = ''; if (modal.close) modal.close('done'); };
+  };
+  const p = openDialog('<div></div>');
+  setTimeout(paintBody, 10);
+  await p;
+  $('#dlg').style.width = '';
+}
+$('#themeBtn').onclick = openThemeStudio;
+
+async function studioPost(body){
+  try {
+    const d = await (await fetch('/api/studio', {method: 'POST', body: JSON.stringify(body)})).json();
+    if (!d.ok && !d.nothing_to_undo && !d.nothing_to_redo && !d.cancelled) {
+      infoBox('SearchFX Studio', d.error || 'Action could not be completed.');
+      return d;
+    }
+    if (d.studio) { S.studio = d.studio; renderStudioSidebar(); }
+    if (d.spot) {
+      S.spot = d.spot;
+      if (d.cue) S.spotSelId = d.cue.id;
+      renderSpotView();
+      if (isSpotPlaying()) scheduleSpotVoices();
+    }
+    return d;
+  } catch (e) {
+    toast('Studio request failed');
+    return {ok: false};
+  }
+}
+
+function activeStudioProject(){
+  const st = S.studio;
+  if (!st || !st.projects || !st.projects.length) return null;
+  return st.projects.find(p => p.id === st.active_project_id) || st.projects[0];
+}
+
+function renderStudioSidebar(){
+  const st = S.studio;
+  if (!st) return;
+  const ent = st.entitlement || {};
+  const tb = $('#stTierBadge');
+  if (tb) tb.textContent = ent.edition === 'pro_licensed' ? 'Licensed' : 'Free Beta';
+  const psel = $('#stProjSel');
+  const projs = st.projects || [];
+  if (psel) {
+    psel.innerHTML = projs.map(p => `<option value="${esc(p.id)}"${p.id === st.active_project_id ? ' selected' : ''}>📁 ${esc(p.name)}</option>`).join('');
+  }
+  const proj = activeStudioProject();
+  const tree = $('#stTree');
+  if (!tree || !proj) return;
+  const folders = proj.folders || [];
+  const eps = proj.episodes || [];
+  const renderFolderBranch = (parentId, depth) => {
+    const kids = folders.filter(f => (f.parent_id || '') === parentId);
+    let out = '';
+    for (const f of kids) {
+      const pad = depth * 12;
+      const fEps = eps.filter(e => e.folder_id === f.id);
+      out += `<div class="st-fld" style="margin-left:${pad}px" data-fid="${esc(f.id)}">
+        <span class="fn" title="${esc(f.name)}">📂 ${esc(f.name)} <span style="opacity:.6;font-weight:600">(${fEps.length})</span></span>
+        <span class="fb">
+          <button type="button" class="st-ib" data-fa="sub" data-fid="${esc(f.id)}" title="New Subfolder inside ${esc(f.name)}">+Sub</button>
+          <button type="button" class="st-ib" data-fa="ep" data-fid="${esc(f.id)}" title="New Episode / Video Cut inside ${esc(f.name)}">+Ep</button>
+          <button type="button" class="st-ib" data-fa="menu" data-fid="${esc(f.id)}" title="Rename or delete folder">⋯</button>
+        </span>
+      </div>`;
+      for (const ep of fEps) {
+        const active = ep.id === st.active_episode_id;
+        out += `<div class="st-ep${active ? ' on' : ''}" style="margin-left:${pad + 12}px" data-eid="${esc(ep.id)}">
+          <span class="en" title="${esc(ep.name)} · ${esc(ep.video_name || '')}">🎬 ${esc(ep.name)}</span>
+          <span class="em">${ep.cue_count || 0}c · ${dur(ep.duration || 0)}</span>
+          <button type="button" class="st-ib" data-ea="menu" data-eid="${esc(ep.id)}" title="Episode options">⋯</button>
+        </div>`;
+      }
+      out += renderFolderBranch(f.id, depth + 1);
+    }
+    return out;
+  };
+  let html = renderFolderBranch('', 0);
+  const fIds = new Set(folders.map(f => f.id));
+  const loose = eps.filter(e => !e.folder_id || !fIds.has(e.folder_id));
+  for (const ep of loose) {
+    const active = ep.id === st.active_episode_id;
+    html += `<div class="st-ep${active ? ' on' : ''}" data-eid="${esc(ep.id)}">
+      <span class="en">🎬 ${esc(ep.name)}</span>
+      <span class="em">${ep.cue_count || 0}c · ${dur(ep.duration || 0)}</span>
+      <button type="button" class="st-ib" data-ea="menu" data-eid="${esc(ep.id)}">⋯</button>
+    </div>`;
+  }
+  if (!eps.length) {
+    html += `<div class="am-sub" style="padding:6px 4px">No episodes in <b>${esc(proj.name)}</b> yet. Click <b>+ Episode</b> to spot a video cut or create an audio sequence.</div>`;
+  }
+  tree.innerHTML = html;
+}
+
+$('#stProjSel').onchange = e => studioPost({action: 'select_project', id: e.target.value});
+$('#stNewProjBtn').onclick = async () => {
+  const name = await ask('New SearchFX Studio Project', 'Creates a clean project workspace with 01_Videos, 02_SFX, 03_Music, and 04_Exports folders:', '', 'Create Project');
+  if (name && name.trim()) {
+    const d = await studioPost({action: 'create_project', name: name.trim()});
+    if (d && d.ok) toast(`Created project "${d.project.name}"`);
+  }
+};
+$('#stProjMenuBtn').onclick = async () => {
+  const proj = activeStudioProject();
+  if (!proj) return;
+  const ent = (S.studio && S.studio.entitlement) || {};
+  const v = await openDialog(`
+    <h3>📁 ${esc(proj.name)}</h3>
+    <p class="mono">${esc(proj.root_dir)}</p>
+    <p>${esc(ent.tier_label || 'SearchFX Studio · Free Beta')} · Auto-organizes <code>01_Videos</code>, <code>02_SFX</code>, <code>03_Music</code>, and <code>04_Exports</code>.</p>
+    <div class="menu">
+      <button class="btn" data-v="reveal">Show Project Folders in Finder</button>
+      <button class="btn" data-v="rename">Rename Project…</button>
+      <button class="btn" data-v="plugins">🧩 Premiere &amp; Resolve Plugins…</button>
+      <button class="btn danger" data-v="delete">Delete Project…</button>
+    </div>
+    <div class="row-btns"><button class="btn" data-v="close">Close</button></div>`);
+  if (v === 'reveal') studioPost({action: 'reveal_project', id: proj.id});
+  if (v === 'rename') {
+    const nn = await ask('Rename Project', '', proj.name, 'Rename');
+    if (nn && nn.trim()) studioPost({action: 'rename_project', id: proj.id, name: nn.trim()});
+  }
+  if (v === 'plugins') openExtensionsModal();
+  if (v === 'delete' && await confirmBox(`Delete "${proj.name}"?`, 'Removes this project from SearchFX Studio (your media files on disk are never deleted).', 'Delete Project', true)) {
+    studioPost({action: 'delete_project', id: proj.id});
+  }
+};
+
+async function promptCreateFolder(parentId){
+  const proj = activeStudioProject();
+  if (!proj) return;
+  const pFld = parentId ? (proj.folders || []).find(f => f.id === parentId) : null;
+  const n = await ask(pFld ? `New Subfolder inside "${pFld.name}"` : 'New Project Folder', 'Organize episodes, scenes, acts, or social cutdowns:', '', 'Create Folder');
+  if (n && n.trim()) {
+    const d = await studioPost({action: 'create_folder', project_id: proj.id, name: n.trim(), parent_id: parentId || ''});
+    if (d && d.ok) toast(`Created folder "${d.folder.name}"`);
+  }
+}
+$('#stNewFldBtn').onclick = () => promptCreateFolder('');
+
+async function promptCreateEpisode(folderId){
+  const proj = activeStudioProject();
+  if (!proj) return;
+  const flds = proj.folders || [];
+  const defFld = folderId || (flds[0] && flds[0].id) || '';
+  const html = `
+    <h3>New Episode / Timeline Cut</h3>
+    <p>Add a video cut (SearchFX Studio will spot scenes &amp; sound effects automatically) or start a blank 6-track sound &amp; music sequence.</p>
+    <input type="text" id="dlgEpName" placeholder="Episode / Cut name (e.g. EP04_RoughCut_v1)" spellcheck="false" style="margin-bottom:10px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
+      <label style="font-weight:700;font-size:12px">Folder:</label>
+      <select id="dlgEpFld" style="flex:1;padding:7px 26px 7px 10px">
+        ${flds.map(f => `<option value="${esc(f.id)}"${f.id === defFld ? ' selected' : ''}>📂 ${esc(f.name)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="row-btns">
+      <button class="btn" data-v="cancel">Cancel</button>
+      <button class="btn" id="dlgEpBlank">Blank Audio Timeline (30s)</button>
+      <button class="btn y" id="dlgEpVideo">🎬 Choose Video Cut…</button>
+    </div>`;
+  const p = openDialog(html, '#dlgEpName');
+  setTimeout(() => {
+    const bv = $('#dlgEpVideo'), bb = $('#dlgEpBlank');
+    if (bb) bb.onclick = async () => {
+      const nm = ($('#dlgEpName').value || '').trim() || 'Audio Sequence';
+      const fid = $('#dlgEpFld').value;
+      if (modal.close) modal.close('blank');
+      const d = await studioPost({action: 'create_episode', project_id: proj.id, folder_id: fid, name: nm, duration: 30, fps: 24});
+      if (d && d.ok) toast(`Created timeline "${d.episode.name}"`);
+    };
+    if (bv) bv.onclick = async () => {
+      const nm = ($('#dlgEpName').value || '').trim();
+      const fid = $('#dlgEpFld').value;
+      if (modal.close) modal.close('vid');
+      const api = window.pywebview && window.pywebview.api;
+      let vp = '';
+      if (api && api.choose_video) {
+        vp = await api.choose_video();
+        if (!vp) return;
+        await studioPost({action: 'create_episode', project_id: proj.id, folder_id: fid, name: nm, video_path: vp, auto_spot: true});
+      } else {
+        await studioPost({action: 'create_episode', project_id: proj.id, folder_id: fid, name: nm, choose_video: true, auto_spot: true});
+      }
+      status(true);
+    };
+  }, 20);
+  await p;
+}
+$('#stNewEpBtn').onclick = () => promptCreateEpisode('');
+
+$('#stTree').addEventListener('click', async e => {
+  const proj = activeStudioProject();
+  if (!proj) return;
+  const fb = e.target.closest('[data-fa]');
+  if (fb) {
+    e.stopPropagation();
+    const fid = fb.dataset.fid, fa = fb.dataset.fa;
+    if (fa === 'sub') return promptCreateFolder(fid);
+    if (fa === 'ep') return promptCreateEpisode(fid);
+    if (fa === 'menu') {
+      const fld = (proj.folders || []).find(f => f.id === fid);
+      if (!fld) return;
+      const v = await openDialog(`<h3>📂 ${esc(fld.name)}</h3><div class="menu"><button class="btn" data-v="sub">+ New Subfolder…</button><button class="btn" data-v="rename">Rename Folder…</button><button class="btn danger" data-v="del">Delete Folder…</button></div><div class="row-btns"><button class="btn" data-v="close">Close</button></div>`);
+      if (v === 'sub') promptCreateFolder(fid);
+      if (v === 'rename') { const nn = await ask('Rename Folder', '', fld.name, 'Rename'); if (nn && nn.trim()) studioPost({action: 'rename_folder', project_id: proj.id, id: fid, name: nn.trim()}); }
+      if (v === 'del' && await confirmBox(`Delete folder "${fld.name}"?`, 'Episodes inside move safely to your first folder.', 'Delete Folder', true)) studioPost({action: 'delete_folder', project_id: proj.id, id: fid});
+    }
+    return;
+  }
+  const eb = e.target.closest('[data-ea="menu"]');
+  if (eb) {
+    e.stopPropagation();
+    const eid = eb.dataset.eid;
+    const ep = (proj.episodes || []).find(x => x.id === eid);
+    if (!ep) return;
+    const v = await openDialog(`<h3>🎬 ${esc(ep.name)}</h3><p class="mono">${esc(ep.video_path || 'Audio Timeline')}</p><div class="menu"><button class="btn" data-v="dup">Duplicate Cut</button><button class="btn" data-v="rename">Rename Cut…</button><button class="btn danger" data-v="del">Delete Cut…</button></div><div class="row-btns"><button class="btn" data-v="close">Close</button></div>`);
+    if (v === 'dup') { const d = await studioPost({action: 'duplicate_episode', id: eid}); if (d && d.ok) toast(`Duplicated "${d.episode.name}"`); }
+    if (v === 'rename') { const nn = await ask('Rename Episode / Cut', '', ep.name, 'Rename'); if (nn && nn.trim()) studioPost({action: 'rename_episode', id: eid, name: nn.trim()}); }
+    if (v === 'del' && await confirmBox(`Delete "${ep.name}"?`, 'Removes this timeline session (original video & audio files are untouched).', 'Delete', true)) studioPost({action: 'delete_episode', id: eid});
+    return;
+  }
+  const epRow = e.target.closest('.st-ep');
+  if (epRow && epRow.dataset.eid) {
+    pauseSpotPlayback();
+    await studioPost({action: 'select_episode', id: epRow.dataset.eid});
+  }
+});
+
+// In-Studio SFX & Music Library Drawer
+async function runStudioDrawerSearch(){
+  const q = ($('#stLibQ').value || '').trim();
+  const mode = $('#stLibMode').value || 'sfx';
+  const list = $('#stLibList');
+  if (!q) return;
+  list.innerHTML = '<div class="am-sub">Searching library…</div>';
+  try {
+    const d = await (await fetch(`/api/search?q=${encodeURIComponent(q)}&mode=${encodeURIComponent(mode)}&k=25`)).json();
+    S.stLibRes = d.results || [];
+    if (!S.stLibRes.length) { list.innerHTML = '<div class="am-sub">No matches. Try describing how it sounds.</div>'; return; }
+    list.innerHTML = S.stLibRes.map((r, idx) => `<div class="st-ditem" data-idx="${idx}">
+      <div style="min-width:0"><b title="${esc(r.name)}">${esc(r.name)}</b><span>${dur(r.dur)} · ${esc(r.library || r.supplier || mode.toUpperCase())}</span></div>
+      <div style="display:flex;gap:4px;flex:none">
+        <button type="button" class="btn sm" data-da="play" title="Audition">▶</button>
+        <button type="button" class="btn sm y" data-da="drop" title="Drop onto active timeline at red playhead">+ Drop</button>
+      </div>
+    </div>`).join('');
+  } catch (e) { list.innerHTML = '<div class="am-sub">Search failed.</div>'; }
+}
+$('#stLibGo').onclick = runStudioDrawerSearch;
+$('#stLibQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); runStudioDrawerSearch(); } });
+$('#stLibMode').onchange = () => { if (($('#stLibQ').value || '').trim()) runStudioDrawerSearch(); };
+$('#stLibList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-da]');
+  if (!b) return;
+  const row = b.closest('.st-ditem');
+  const r = S.stLibRes[+row.dataset.idx];
+  if (!r) return;
+  if (b.dataset.da === 'play') {
+    audio.src = '/audio?i=' + r.i;
+    audio.play().catch(() => { audio.src = '/preview?i=' + r.i; audio.play().catch(() => {}); });
+    return;
+  }
+  if (b.dataset.da === 'drop') {
+    if (!(S.spot && S.spot.session)) {
+      await studioPost({action: 'create_episode', name: 'Studio Sequence', duration: Math.max(30, Math.ceil((r.dur || 10) + 5)), fps: 24});
+    }
+    const wantLane = $('#stDropLane').value;
+    const lane = wantLane === 'auto' ? (($('#stLibMode').value === 'music' || r.type === 'music') ? 'music' : 'hits') : wantLane;
+    const t = curSpotTime();
+    const d = await studioPost({action: 'drop_library_item', i: r.i, lane, time: t});
+    if (d && d.ok) toast(`Dropped "${r.name}" onto ${lane.toUpperCase()} at ${pclock(t, 60)}`);
+  }
+});
+
+// Pro 6-Track Timeline Toolbar & Clip Inspector Handlers
+$('#stUndoBtn').onclick = async () => { const d = await studioPost({action: 'undo'}); if (d && d.ok) toast('↶ Undid timeline edit'); };
+$('#stRedoBtn').onclick = async () => { const d = await studioPost({action: 'redo'}); if (d && d.ok) toast('↷ Redid timeline edit'); };
+$('#stSplitBtn').onclick = async () => {
+  if (!S.spotSelId) { toast('Click a clip on the timeline to select it first'); return; }
+  const d = await studioPost({action: 'split_clip', id: S.spotSelId, time: curSpotTime()});
+  if (d && d.ok) toast('✂ Split clip at playhead');
+};
+$('#stDupBtn').onclick = async () => {
+  if (!S.spotSelId) { toast('Select a clip to duplicate first'); return; }
+  const d = await studioPost({action: 'duplicate_clip', id: S.spotSelId});
+  if (d && d.ok) toast('⧉ Duplicated clip');
+};
+async function openMarkerDialog(existing){
+  pauseSpotPlayback();
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const t = existing ? existing.time : curSpotTime();
+  const colors = [['gold', 'Gold'], ['red', 'Red'], ['emerald', 'Emerald'], ['cyan', 'Cyan'], ['violet', 'Violet']];
+  const html = `
+    <h3>⚑ ${existing ? 'Edit Timeline Marker' : 'Add Timeline Marker'} · ${formatSmpteJs(t, sess.video.fps || 24)}</h3>
+    <input type="text" id="dlgMkName" value="${esc(existing ? existing.name : '')}" placeholder="Marker title (e.g. Beat Drop / Sword Impact / ADR Note)" spellcheck="false" style="margin-bottom:8px">
+    <input type="text" id="dlgMkNote" value="${esc(existing ? (existing.note || '') : '')}" placeholder="Optional director or sound note…" spellcheck="false" style="margin-bottom:10px;font-size:13px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-weight:700;font-size:12px">Color:</span>
+      <select id="dlgMkCol" style="width:auto;padding:6px 26px 6px 10px">
+        ${colors.map(([k, l]) => `<option value="${k}"${(existing && existing.color) === k ? ' selected' : ''}>${l}</option>`).join('')}
+      </select>
+    </div>
+    <div class="row-btns">
+      ${existing ? '<button class="btn danger" id="dlgMkDel">Delete Marker</button>' : ''}
+      <button class="btn" data-v="cancel">Cancel</button>
+      <button class="btn y" id="dlgMkSave">${existing ? 'Save Marker' : 'Add Marker'}</button>
+    </div>`;
+  const p = openDialog(html, '#dlgMkName');
+  setTimeout(() => {
+    const sv = $('#dlgMkSave'), dl = $('#dlgMkDel');
+    if (dl && existing) dl.onclick = async () => {
+      if (modal.close) modal.close('del');
+      await studioPost({action: 'delete_marker', id: existing.id});
+      toast('Marker deleted');
+    };
+    if (sv) sv.onclick = async () => {
+      const nm = ($('#dlgMkName').value || '').trim() || 'Marker';
+      const nt = ($('#dlgMkNote').value || '').trim();
+      const cl = $('#dlgMkCol').value;
+      if (modal.close) modal.close('save');
+      if (existing) await studioPost({action: 'update_marker', id: existing.id, name: nm, note: nt, color: cl});
+      else await studioPost({action: 'add_marker', time: t, name: nm, note: nt, color: cl});
+      toast(existing ? 'Updated marker' : `⚑ Added marker at ${formatSmpteJs(t, sess.video.fps || 24)}`);
+    };
+  }, 20);
+  await p;
+}
+$('#stAddMarkerBtn').onclick = () => openMarkerDialog(null);
+$('#stAutoScoreBtn').onclick = async () => {
+  pauseSpotPlayback();
+  const mood = await ask('🎵 AI Music Auto-Score', 'Describe the musical mood for this cut (or leave blank to auto-match your spotted scene cues):', '', 'Score Episode');
+  if (mood === null) return;
+  const d = await studioPost({action: 'auto_score_music', prompt: mood.trim(), replace_existing: true});
+  if (d && d.ok && d.cue) {
+    auditionCue(d.cue);
+    toast('🎵 Added matched Music underscore with dialogue auto-ducking!', 3200);
+  }
+};
+$('#stAutoDuckChk').onchange = e => studioPost({action: 'set_auto_duck', on: e.target.checked});
+$('#stZoom').oninput = e => {
+  S.tlZoom = +e.target.value || 1;
+  const w = $('#spotTlWrap');
+  if (w) w.style.width = Math.round(S.tlZoom * 100) + '%';
+  renderSpotView(true);
+};
+$('#stZoomFit').onclick = () => { S.tlZoom = 1; $('#stZoom').value = 1; renderSpotView(true); };
+
+$('#stInspApply').onclick = async () => {
+  if (!S.spotSelId) return;
+  const d = await studioPost({
+    action: 'trim_clip',
+    id: S.spotSelId,
+    lane: $('#stInspLane').value,
+    gain_db: +$('#stInspGain').value,
+    fade_in: +$('#stInspFadeIn').value,
+    fade_out: +$('#stInspFadeOut').value,
+  });
+  if (d && d.ok) toast('Updated clip track, gain & fades');
+};
+$('#stInspChange').onclick = () => {
+  const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
+  const c = cues.find(x => x.id === S.spotSelId);
+  if (c) describeCueChange([c.id], c);
+};
+$('#stInspNext').onclick = () => { if (S.spotSelId) cycleNextAlt([S.spotSelId], 1); };
+
+$('#stMixdownBtn').onclick = async () => {
+  pauseSpotPlayback();
+  const b = $('#stMixdownBtn');
+  b.disabled = true; b.textContent = '🎚 Rendering 48k WAV…';
+  try {
+    const d = await studioPost({action: 'export_mixdown', include_stems: true, mux_video: true, reveal: true});
+    if (d && d.ok && d.mixdown) {
+      toast(`✓ Rendered 48 kHz 24-bit WAV Master + ${Object.keys(d.mixdown.stems || {}).length} Stems${d.mixdown.preview_mp4 ? ' + Preview MP4' : ''}!`, 4000);
+    }
+  } finally {
+    b.disabled = false; b.textContent = '🎚 Render WAV & MP4…';
+  }
+};
+
+async function openExtensionsModal(){
+  try {
+    const r = await (await fetch('/api/extensions')).json();
+    if (r && r.extensions) S.extensions = r.extensions;
+  } catch (e) {}
+  const ex = S.extensions || {};
+  const html = `
+    <h3>🧩 Premiere Pro &amp; DaVinci Resolve Studio Plugins</h3>
+    <p>Install SearchFX Studio directly inside your editing software in one click — $0, local-only, no cloud account needed.</p>
+    <div class="pcard" style="margin-bottom:10px">
+      <div class="ptop"><b>Adobe Premiere Pro CEP Panel (2020–2027+)</b><span class="pbadge${ex.premiere_installed ? '' : ' warn'}">${ex.premiere_installed ? '✓ Installed' : 'Not installed'}</span></div>
+      <p>Open inside Premiere via <b>Window → Extensions → SearchFX Studio</b>. Search sounds &amp; music by ear, insert directly onto track A1–A6 at your Premiere playhead, or import active Studio timelines in 1 click.</p>
+    </div>
+    <div class="pcard" style="margin-bottom:12px">
+      <div class="ptop"><b>DaVinci Resolve Integration Script</b><span class="pbadge${ex.resolve_installed ? '' : ' warn'}">${ex.resolve_installed ? '✓ Installed' : 'Not installed'}</span></div>
+      <p>Open inside DaVinci Resolve via <b>Workspace → Scripts → Utility → SearchFX_Studio</b> to pull your active SearchFX Studio multi-track timeline straight into your open Resolve project.</p>
+    </div>
+    <div class="row-btns">
+      <button class="btn" data-v="close">Close</button>
+      <button class="btn y" id="dlgInstExtBtn">${ex.all_installed ? '↻ Reinstall / Update Plugins' : '🧩 Install Both Plugins Now'}</button>
+    </div>`;
+  const p = openDialog(html, '#dlgInstExtBtn');
+  setTimeout(() => {
+    const ib = $('#dlgInstExtBtn');
+    if (ib) ib.onclick = async () => {
+      ib.disabled = true; ib.textContent = 'Installing…';
+      const d = await (await fetch('/api/extensions', {method: 'POST', body: JSON.stringify({action: 'install'})})).json();
+      if (d && d.ok) {
+        S.extensions = d.extensions;
+        if (modal.close) modal.close('ok');
+        toast('✓ Installed Premiere Pro Extension & DaVinci Resolve Script! Restart Premiere if open.', 4200);
+      }
+    };
+  }, 20);
+  await p;
+}
+$('#stExtBtn').onclick = openExtensionsModal;
 
 $('#autoAdd').onchange = e => fetch('/api/auto', {method: 'POST', body: JSON.stringify({on: e.target.checked})});
 $('#libBtn').onclick = () => changeLibrary({choose: true});
@@ -3138,6 +4204,16 @@ $('#pullsCopyBtn').onclick = exportPulls;
 $('#locList').addEventListener('click', e => { const row = e.target.closest('.loc'); if (row) locMenu(row.dataset.id); });
 $('#libAuto').onclick = () => changeLibrary({auto: true});
 document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z') && S.view === 'video') {
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      e.preventDefault();
+      studioPost({action: e.shiftKey ? 'redo' : 'undo'}).then(d => {
+        if (d && d.ok) toast(e.shiftKey ? '↷ Redo' : '↶ Undo');
+      });
+      return;
+    }
+  }
   if ((e.metaKey || e.ctrlKey) && (e.key === '\\' || (e.shiftKey && (e.key === 'm' || e.key === 'M')))) {
     e.preventDefault();
     toggleMiniMode();
@@ -3154,8 +4230,13 @@ document.addEventListener('keydown', e => {
     const activeCue = cues.find(c => c.id === S.spotSelId) || cues[0] || null;
     if (e.key === ' ') {
       e.preventDefault();
-      if (S.spotRapid && activeCue && sv.paused) { auditionCue(activeCue); return; }
-      sv.paused ? sv.play().catch(() => {}) : sv.pause();
+      if (S.spotRapid && activeCue && !isSpotPlaying()) { auditionCue(activeCue); return; }
+      toggleSpotPlayback();
+      return;
+    }
+    if (e.key === 'x' || e.key === 'X') {
+      e.preventDefault();
+      if (activeCue) studioPost({action: 'split_clip', id: activeCue.id, time: curSpotTime()}).then(d => { if (d && d.ok) toast('✂ Split clip at playhead'); });
       return;
     }
     if (e.key === 'Enter' && cues.length) {
@@ -3170,9 +4251,9 @@ document.addEventListener('keydown', e => {
     }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
-      const step = (e.shiftKey ? 1.0 : (1 / ((S.spot && S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24))) * (e.key === 'ArrowLeft' ? -1 : 1);
-      sv.currentTime = Math.max(0, Math.min(sv.duration || 0, (sv.currentTime || 0) + step));
-      paintSpotTime();
+      const fps = (S.spot && S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24;
+      const step = (e.shiftKey ? 1.0 : (1 / fps)) * (e.key === 'ArrowLeft' ? -1 : 1);
+      setSpotTime(curSpotTime() + step);
       return;
     }
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cues.length) {
@@ -3206,10 +4287,8 @@ document.addEventListener('keydown', e => {
     }
     if (e.key === 'm' || e.key === 'M') {
       e.preventDefault();
-      if (e.shiftKey && activeCue) {
-        fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'mark', id: activeCue.id})}).then(r => r.json()).then(d => {
-          if (d.ok) { S.spot = d.spot; renderSpotView(); }
-        });
+      if (e.shiftKey) {
+        openMarkerDialog(null);
       } else {
         markFramePin();
       }

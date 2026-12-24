@@ -31,6 +31,20 @@ import uuid
 import zipfile
 
 import sfxlib as L
+import nle_extensions as NX
+import studio as ST
+
+VALID_THEMES = ("neobrutalism", "cinema", "aurora", "glassmorphism", "bento")
+VALID_MODES = ("light", "dark")
+VALID_FONTS = ("mono", "editorial", "avenir", "rounded", "swiss")
+THEME_DEFAULT_FONT = {
+    "neobrutalism": "mono",
+    "cinema": "editorial",
+    "aurora": "avenir",
+    "glassmorphism": "rounded",
+    "bento": "swiss",
+}
+VALID_WALLPAPERS = ("none", "aurora-mesh", "cinema-amber", "midnight-prism", "alpine-mist")
 
 APP_NAME = "Search FX"
 GITHUB_REPO = "neomyth-ai/search-fx"
@@ -183,7 +197,63 @@ def load_settings():
     s.setdefault("model_checked_at", 0)
     s.setdefault("gemini_api_key", "")
     s.setdefault("spot_engine", "auto")
+    s.setdefault("theme", "neobrutalism")
+    s.setdefault("color_mode", "light")
+    s.setdefault("font_family", "mono")
+    s.setdefault("wallpaper", {"mode": "aurora-mesh", "blur": 14, "dim": 18})
+    s.setdefault("studio_license_key", "")
     return s
+
+
+def theme_settings_public(s=None):
+    s = s or load_settings()
+    th = s.get("theme") if s.get("theme") in VALID_THEMES else "neobrutalism"
+    cm = s.get("color_mode") if s.get("color_mode") in VALID_MODES else "light"
+    ff = s.get("font_family") if s.get("font_family") in VALID_FONTS else THEME_DEFAULT_FONT.get(th, "mono")
+    wp_raw = s.get("wallpaper") if isinstance(s.get("wallpaper"), dict) else {}
+    wp_mode = wp_raw.get("mode") if wp_raw.get("mode") in VALID_WALLPAPERS else "aurora-mesh"
+    return {
+        "theme": th,
+        "color_mode": cm,
+        "font_family": ff,
+        "wallpaper": {
+            "mode": wp_mode,
+            "blur": max(0, min(40, int(wp_raw.get("blur", 14)))),
+            "dim": max(0, min(75, int(wp_raw.get("dim", 18)))),
+        },
+    }
+
+
+def set_theme_settings(theme=None, color_mode=None, font_family=None, wallpaper=None, pair_font=False):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        if theme in VALID_THEMES:
+            s["theme"] = theme
+            if pair_font and font_family is None:
+                s["font_family"] = THEME_DEFAULT_FONT.get(theme, s.get("font_family", "mono"))
+        if color_mode in VALID_MODES:
+            s["color_mode"] = color_mode
+        if font_family in VALID_FONTS:
+            s["font_family"] = font_family
+        if isinstance(wallpaper, dict):
+            cur = dict(s.get("wallpaper") or {})
+            if wallpaper.get("mode") in VALID_WALLPAPERS:
+                cur["mode"] = wallpaper["mode"]
+            if "blur" in wallpaper:
+                cur["blur"] = max(0, min(40, int(wallpaper.get("blur") or 0)))
+            if "dim" in wallpaper:
+                cur["dim"] = max(0, min(75, int(wallpaper.get("dim") or 0)))
+            s["wallpaper"] = cur
+        save_settings(s)
+        return theme_settings_public(s)
+
+
+def set_studio_license_key(license_key):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        s["studio_license_key"] = str(license_key or "").strip()[:120]
+        save_settings(s)
+        return ST.studio_entitlement(s)
 
 
 def set_spot_settings(gemini_api_key=None, spot_engine=None):
@@ -1286,10 +1356,18 @@ def permissions_status():
     except OSError:
         pass
     m_ready = model_ready()
+    home = os.path.expanduser("~")
+    def _dir_readable(sub):
+        dp = os.path.join(home, sub)
+        return bool(not os.path.exists(dp) or os.access(dp, os.R_OK))
     return {
         "platform": sys.platform,
         "volumes_ok": vols_ok,
         "external_drives": ext_count,
+        "desktop_ok": _dir_readable("Desktop"),
+        "documents_ok": _dir_readable("Documents"),
+        "downloads_ok": _dir_readable("Downloads"),
+        "movies_ok": _dir_readable("Movies"),
         "locations": locs,
         "all_locations_readable": all(x["readable"] for x in locs if x["online"]),
         "free_gb": free_gb,
@@ -1297,6 +1375,8 @@ def permissions_status():
         "model_ready": m_ready,
         "vision_ready": vision_ready(),
         "accessibility_ok": accessibility_trusted(),
+        "nle_extensions": NX.extensions_status(),
+        "installed_nles": editor_settings_public(s)["installed_nles"],
         "efficiency_qos": bool(sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy")),
         "onboarding_done": bool(s.get("onboarding_done")),
     }

@@ -47,8 +47,9 @@ codesign --force --sign - "$APP"
 codesign --verify --deep --strict "$APP" || echo "note: codesign --verify complained (see above)"
 
 # the app checks itself: its libraries load, it adds a folder, updates it and answers a search
-mkdir -p build/out
-"$APP/Contents/MacOS/Search FX" --selftest > "build/selftest-$ARCH.json"
+mkdir -p build/out "$WORK"
+"$APP/Contents/MacOS/Search FX" --selftest > "$WORK/selftest-$ARCH.json"
+cp -f "$WORK/selftest-$ARCH.json" "build/selftest-$ARCH.json"
 echo "selftest passed (build/selftest-$ARCH.json)"
 
 NAME="Apple Silicon"
