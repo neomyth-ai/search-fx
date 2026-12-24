@@ -2378,3 +2378,180 @@ def public_record(r, path=None):
     if path:
         out["path"] = path
     return out
+
+
+# ------------------------------------------------------------------ Editor's Cut: waveform hit isolation & sub-clip / pitch rendering (v1.4)
+def auto_isolate_hit(peaks, total_dur, around_sec=None):
+    """Isolate a single sound variation or impact hit around `around_sec` from 160 normalized waveform bars.
+    Returns (start_sec, end_sec) with a crisp pre-roll and natural decay tail so multi-take WAVs trim in 1 click."""
+    dur = max(0.05, float(total_dur or 0.0))
+    if not peaks or len(peaks) < 6 or dur <= 0.35:
+        return (0.0, round(dur, 3))
+    n = len(peaks)
+    dt = dur / float(n)
+    arr = [max(0.0, float(x)) for x in peaks]
+    if around_sec is None:
+        center = max(range(n), key=lambda k: arr[k])
+    else:
+        c0 = max(0, min(n - 1, int(round((float(around_sec) / dur) * n))))
+        rad = max(3, int(round(0.10 * n)))
+        lo, hi = max(0, c0 - rad), min(n, c0 + rad + 1)
+        center = max(range(lo, hi), key=lambda k: arr[k])
+
+    pk = max(0.05, arr[center])
+    atk_floor = max(0.045, pk * 0.11)
+    tail_floor = max(0.035, pk * 0.075)
+
+    i0 = center
+    quiet = 0
+    while i0 > 0:
+        if arr[i0 - 1] < atk_floor:
+            quiet += 1
+            if quiet >= 2:
+                break
+        else:
+            quiet = 0
+        i0 -= 1
+
+    i1 = center + 1
+    quiet = 0
+    max_bars = max(8, int(round(min(8.0, dur) / max(0.005, dt))))
+    while i1 < n and (i1 - i0) < max_bars:
+        if arr[i1] < tail_floor:
+            quiet += 1
+            if quiet >= 3:
+                break
+        else:
+            quiet = 0
+        i1 += 1
+
+    t_in = max(0.0, i0 * dt - 0.04)
+    t_out = min(dur, i1 * dt + 0.10)
+    if t_out - t_in < min(dur, 0.24):
+        mid = (t_in + t_out) * 0.5
+        t_in = max(0.0, mid - 0.14)
+        t_out = min(dur, t_in + 0.28)
+    return (round(t_in, 3), round(t_out, 3))
+
+
+def _safe_clip_stem(name):
+    s = re.sub(r"[^\w\-\. ]+", "_", str(name or "Sound")).strip(" ._")
+    s = re.sub(r"\s+", "_", s)
+    return (s[:72] or "Sound")
+
+
+def render_subclip(rec, src_path, out_dir, start_s=None, end_s=None, semitones=0.0):
+    """Render a stereo/multichannel-preserving sub-clip and/or varispeed pitch variation into `out_dir` as a
+    click-free 24-bit/16-bit PCM WAV. Never modifies `src_path`."""
+    if np is None:
+        raise RuntimeError("NumPy is required to render trimmed or pitched sub-clips.")
+    try:
+        import soundfile as sf
+    except Exception as e:
+        raise RuntimeError("soundfile is required to render sub-clips (%s)." % e)
+    if not src_path or not os.path.isfile(src_path):
+        raise FileNotFoundError("Source sound file not found: %s" % src_path)
+
+    os.makedirs(out_dir, exist_ok=True)
+    semi = round(max(-12.0, min(12.0, float(semitones or 0.0))), 2)
+
+    tmp_decoded = None
+    read_path = src_path
+    try:
+        try:
+            info = sf.info(read_path)
+        except Exception:
+            # Compressed m4a/aac fallback via macOS built-in afconvert or ffmpeg
+            tmp_decoded = os.path.join(tempfile.gettempdir(), "sfx-subdec-%d-%d.wav" % (os.getpid(), threading.get_ident()))
+            converted = False
+            if os.path.exists("/usr/bin/afconvert"):
+                rc = subprocess.run(["/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI24", src_path, tmp_decoded],
+                                    capture_output=True, timeout=45)
+                converted = (rc.returncode == 0 and os.path.isfile(tmp_decoded))
+            if not converted and shutil.which("ffmpeg"):
+                rc = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src_path, "-c:a", "pcm_s24le", tmp_decoded],
+                                    capture_output=True, timeout=45)
+                converted = (rc.returncode == 0 and os.path.isfile(tmp_decoded))
+            if not converted:
+                raise RuntimeError("Couldn't decode audio container for sub-clip rendering.")
+            read_path = tmp_decoded
+            info = sf.info(read_path)
+
+        sr = int(info.samplerate)
+        total_frames = int(info.frames)
+        total_dur = total_frames / float(max(1, sr))
+
+        t0 = 0.0 if start_s is None else max(0.0, min(total_dur, float(start_s)))
+        t1 = total_dur if end_s is None else max(t0, min(total_dur, float(end_s)))
+        if t1 - t0 < 0.03:
+            t1 = min(total_dur, t0 + 0.08)
+
+        is_trimmed = (t0 > 0.005) or (t1 < total_dur - 0.005)
+        is_pitched = abs(semi) >= 0.05
+
+        stem = _safe_clip_stem((rec or {}).get("name") or os.path.splitext(os.path.basename(src_path))[0])
+        tags = []
+        if is_trimmed:
+            tags.append("%.2f-%.2fs" % (t0, t1))
+        if is_pitched:
+            tags.append("%s%gst" % ("+" if semi > 0 else "", semi))
+        out_name = ("%s__%s.wav" % (stem, "_".join(tags))) if tags else ("%s.wav" % stem)
+        out_path = os.path.join(out_dir, out_name)
+
+        if os.path.isfile(out_path) and os.path.getsize(out_path) > 64:
+            out_info = sf.info(out_path)
+            return {
+                "path": out_path,
+                "name": out_name,
+                "dur": round(out_info.frames / float(max(1, out_info.samplerate)), 3),
+                "sr": int(out_info.samplerate),
+                "ch": int(out_info.channels),
+                "trimmed": is_trimmed,
+                "semitones": semi,
+            }
+
+        f0 = max(0, min(total_frames - 1, int(round(t0 * sr))))
+        f1 = max(f0 + 1, min(total_frames, int(round(t1 * sr))))
+        pcm, _ = sf.read(read_path, start=f0, stop=f1, dtype="float32", always_2d=True)
+        if len(pcm) == 0:
+            raise RuntimeError("Selected waveform region is empty.")
+
+        if is_pitched:
+            rate = 2.0 ** (semi / 12.0)
+            n_in = pcm.shape[0]
+            grid = np.arange(0.0, max(1.0, n_in - 1.0), rate, dtype=np.float64)
+            xp = np.arange(n_in, dtype=np.float64)
+            chans = [np.interp(grid, xp, pcm[:, c]).astype(np.float32) for c in range(pcm.shape[1])]
+            pcm = np.stack(chans, axis=1)
+
+        # Click-free cosine micro-fades (4 ms in, 8 ms out) whenever sliced inside a file
+        n_out = pcm.shape[0]
+        fi = min(n_out // 3, max(1, int(round(0.004 * sr)))) if t0 > 0.005 else 0
+        fo = min(n_out // 3, max(1, int(round(0.008 * sr)))) if t1 < total_dur - 0.005 else 0
+        if fi > 1:
+            w_in = (0.5 * (1.0 - np.cos(np.linspace(0.0, math.pi, fi, dtype=np.float32)))).reshape(-1, 1)
+            pcm[:fi] *= w_in
+        if fo > 1:
+            w_out = (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, fo, dtype=np.float32)))).reshape(-1, 1)
+            pcm[-fo:] *= w_out
+
+        bits = int((rec or {}).get("bits") or 24)
+        subtype = "PCM_24" if bits >= 24 else "PCM_16"
+        tmp_out = "%s.tmp-%d-%d.wav" % (out_path, os.getpid(), threading.get_ident())
+        sf.write(tmp_out, np.clip(pcm, -1.0, 1.0), sr, subtype=subtype)
+        os.replace(tmp_out, out_path)
+        return {
+            "path": out_path,
+            "name": out_name,
+            "dur": round(n_out / float(sr), 3),
+            "sr": sr,
+            "ch": int(pcm.shape[1]),
+            "trimmed": is_trimmed,
+            "semitones": semi,
+        }
+    finally:
+        if tmp_decoded and os.path.exists(tmp_decoded):
+            try:
+                os.remove(tmp_decoded)
+            except OSError:
+                pass

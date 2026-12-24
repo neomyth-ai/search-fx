@@ -169,6 +169,14 @@ def load_settings():
     with _SETTINGS_LOCK:
         s = L.read_json(settings_path(), {}) or {}
     s["locations"] = [_unpack_location(x) for x in (s.get("locations") or []) if isinstance(x, dict)]
+    pdir = str(s.get("project_sfx_dir") or "").strip()
+    if pdir:
+        exp_p = os.path.abspath(os.path.expanduser(pdir))
+        s["project_sfx_dir"] = os.path.realpath(exp_p) if os.path.exists(exp_p) else exp_p
+    else:
+        s["project_sfx_dir"] = ""
+    s.setdefault("nle_target", "auto")
+    s.setdefault("nle_auto_place", False)
     s.setdefault("auto", True)
     s.setdefault("onboarding_done", False)
     s.setdefault("ota_checked_at", 0)
@@ -203,6 +211,12 @@ def spot_settings_public(s=None):
 def save_settings(s):
     out = dict(s)
     out["locations"] = [_pack_location(x) for x in (s.get("locations") or []) if isinstance(x, dict)]
+    pdir = str(out.get("project_sfx_dir") or "").strip()
+    if pdir and os.path.isabs(pdir) and "SFX_DATA" not in os.environ:
+        home = _home_root()
+        np_ = _norm(pdir) if os.path.exists(pdir) else os.path.abspath(pdir)
+        if np_.startswith(home.rstrip(os.sep) + os.sep):
+            out["project_sfx_dir"] = "~/" + os.path.relpath(np_, home).replace(os.sep, "/")
     with _SETTINGS_LOCK:
         L.write_json(settings_path(), out)
 
@@ -1282,8 +1296,301 @@ def permissions_status():
         "storage_ok": bool(m_ready or free_gb >= 1.2),
         "model_ready": m_ready,
         "vision_ready": vision_ready(),
+        "accessibility_ok": accessibility_trusted(),
         "efficiency_qos": bool(sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy")),
         "onboarding_done": bool(s.get("onboarding_done")),
+    }
+
+
+# ------------------------------------------------------------------ Editor's Cut: Project SFX Pin & 1-Click NLE Bridge (v1.4)
+_NLE_CACHE = {"at": 0.0, "val": None}
+
+
+def accessibility_trusted():
+    """Return True if macOS Accessibility trust is enabled for optional 1-key playhead keystroke placement."""
+    if sys.platform != "darwin":
+        return False
+    try:
+        import ctypes
+        lib = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
+        lib.AXIsProcessTrusted.restype = ctypes.c_bool
+        return bool(lib.AXIsProcessTrusted())
+    except Exception:
+        return False
+
+
+def detect_nles(force=False):
+    """Discover installed and currently running NLEs (Premiere Pro, DaVinci Resolve, Final Cut Pro) on this Mac."""
+    now = time.time()
+    if not force and _NLE_CACHE["val"] is not None and (now - _NLE_CACHE["at"] < 8.0):
+        return _NLE_CACHE["val"]
+
+    installed = {}
+    running = set()
+    if sys.platform == "darwin":
+        apps_root = "/Applications"
+        try:
+            entries = sorted(os.listdir(apps_root))
+        except OSError:
+            entries = []
+        # Premiere Pro (matches Adobe Premiere Pro 2027, 2026, 2025, etc.)
+        prem_candidates = []
+        for e in entries:
+            full = os.path.join(apps_root, e)
+            if "premiere pro" in e.lower():
+                if e.endswith(".app") and os.path.isdir(full):
+                    prem_candidates.append(full)
+                elif os.path.isdir(full):
+                    try:
+                        for sub in sorted(os.listdir(full)):
+                            if "premiere pro" in sub.lower() and sub.endswith(".app") and "uninstall" not in sub.lower():
+                                prem_candidates.append(os.path.join(full, sub))
+                    except OSError:
+                        pass
+        if prem_candidates:
+            installed["premiere"] = {"id": "premiere", "label": "Premiere", "full_name": os.path.splitext(os.path.basename(prem_candidates[-1]))[0], "app": prem_candidates[-1]}
+
+        for cand in ("/Applications/DaVinci Resolve/DaVinci Resolve.app", "/Applications/DaVinci Resolve.app"):
+            if os.path.isdir(cand):
+                installed["resolve"] = {"id": "resolve", "label": "Resolve", "full_name": "DaVinci Resolve", "app": cand}
+                break
+
+        if os.path.isdir("/Applications/Final Cut Pro.app"):
+            installed["fcp"] = {"id": "fcp", "label": "Final Cut", "full_name": "Final Cut Pro", "app": "/Applications/Final Cut Pro.app"}
+
+        try:
+            ps_out = (subprocess.run(["/bin/ps", "-ax", "-o", "comm="], capture_output=True, text=True, timeout=3).stdout or "").lower()
+            if "adobe premiere pro" in ps_out:
+                running.add("premiere")
+            if "davinci resolve" in ps_out or "/resolve" in ps_out:
+                running.add("resolve")
+            if "final cut pro" in ps_out:
+                running.add("fcp")
+        except Exception:
+            pass
+
+    for k, info in installed.items():
+        info["running"] = (k in running)
+
+    # Pick active default target: running NLE first, else installed Premiere -> Resolve -> FCP -> Finder
+    active = "finder"
+    for pref in ("premiere", "resolve", "fcp"):
+        if pref in running and pref in installed:
+            active = pref
+            break
+    if active == "finder":
+        for pref in ("premiere", "resolve", "fcp"):
+            if pref in installed:
+                active = pref
+                break
+
+    res = {
+        "installed": installed,
+        "running": sorted(running),
+        "default_target": active,
+    }
+    _NLE_CACHE["at"] = now
+    _NLE_CACHE["val"] = res
+    return res
+
+
+def default_pulls_staging_dir():
+    """Fallback project staging folder when no episode SFX folder is pinned yet, so NLE drops never link directly to removable library drives."""
+    if "SFX_DATA" in os.environ:
+        d = os.path.join(data_dir(), "Project_SFX_Pulls")
+    elif sys.platform == "darwin":
+        d = os.path.join(os.path.expanduser("~/Movies"), "Search FX Pulls")
+    else:
+        d = os.path.join(data_dir(), "Project_SFX_Pulls")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def set_editor_settings(project_sfx_dir=None, nle_target=None, nle_auto_place=None):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        if project_sfx_dir is not None:
+            raw = str(project_sfx_dir).strip()
+            if not raw:
+                s["project_sfx_dir"] = ""
+            else:
+                p = _norm(raw)
+                if not os.path.isdir(p):
+                    raise ValueError("That project folder isn't there: %s" % raw)
+                for loc in s["locations"]:
+                    if _inside(p, loc["path"]):
+                        raise ValueError('Pick your editing project\'s SFX folder, not a folder inside your "%s" sound library.' % loc["name"])
+                s["project_sfx_dir"] = p
+        if nle_target in ("auto", "premiere", "resolve", "fcp", "finder"):
+            s["nle_target"] = nle_target
+        if nle_auto_place is not None:
+            s["nle_auto_place"] = bool(nle_auto_place)
+        save_settings(s)
+        return editor_settings_public(s)
+
+
+def active_project_sfx_dir(s=None):
+    """Return (path, is_pinned): the pinned Project SFX folder if valid & online, else the auto pulls folder."""
+    s = s or load_settings()
+    p = str(s.get("project_sfx_dir") or "").strip()
+    if p and os.path.isdir(p) and _writable(p):
+        return p, True
+    return default_pulls_staging_dir(), False
+
+
+def editor_settings_public(s=None):
+    s = s or load_settings()
+    p = str(s.get("project_sfx_dir") or "").strip()
+    pinned_online = bool(p and os.path.isdir(p))
+    nles = detect_nles()
+    tgt_pref = s.get("nle_target") if s.get("nle_target") in ("auto", "premiere", "resolve", "fcp", "finder") else "auto"
+    resolved = nles["default_target"] if tgt_pref == "auto" else tgt_pref
+    inst = nles["installed"].get(resolved)
+    btn_label = inst["label"] if inst else ("Finder" if resolved == "finder" else resolved.title())
+    return {
+        "project_sfx_dir": p,
+        "project_sfx_name": os.path.basename(p.rstrip(os.sep)) if p else "",
+        "project_pinned": bool(p),
+        "project_online": pinned_online,
+        "nle_target": tgt_pref,
+        "resolved_nle": resolved,
+        "nle_label": btn_label,
+        "nle_full_name": inst["full_name"] if inst else "Finder",
+        "nle_running": bool(inst and inst.get("running")),
+        "nle_auto_place": bool(s.get("nle_auto_place")),
+        "accessibility_ok": accessibility_trusted(),
+        "installed_nles": list(nles["installed"].values()),
+    }
+
+
+def stage_file_in_project(src_path, dest_dir=None):
+    """Copy a sound file into the active Project SFX folder (deduplicated by filename + byte size) so the NLE
+    always links to a project-local file (0 offline media) while the original library file stays untouched."""
+    if not src_path or not os.path.isfile(src_path):
+        raise FileNotFoundError("Sound file not found: %s" % src_path)
+    target_dir = dest_dir or active_project_sfx_dir()[0]
+    os.makedirs(target_dir, exist_ok=True)
+    if _norm(os.path.dirname(src_path)) == _norm(target_dir):
+        return src_path
+    base = os.path.basename(src_path)
+    stem, ext = os.path.splitext(base)
+    src_size = os.path.getsize(src_path)
+    cand = os.path.join(target_dir, base)
+    idx = 2
+    while os.path.exists(cand):
+        try:
+            if os.path.getsize(cand) == src_size:
+                return cand
+        except OSError:
+            pass
+        cand = os.path.join(target_dir, "%s_%d%s" % (stem, idx, ext))
+        idx += 1
+    shutil.copy2(src_path, cand)
+    return cand
+
+
+def _try_resolve_direct_script(clip_path):
+    """When DaVinci Resolve's free local Python scripting module is available & active, import clip into a
+    'Search FX' Media Pool bin and append/place directly on the active timeline."""
+    mod_dir = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
+    if not os.path.isdir(mod_dir):
+        return False, ""
+    try:
+        if mod_dir not in sys.path:
+            sys.path.append(mod_dir)
+        import DaVinciResolveScript as dvr  # type: ignore
+        resolve = dvr.scriptapp("Resolve")
+        if not resolve:
+            return False, ""
+        pm = resolve.GetProjectManager()
+        proj = pm.GetCurrentProject() if pm else None
+        mp = proj.GetMediaPool() if proj else None
+        if not proj or not mp:
+            return False, ""
+        items = mp.ImportMedia([clip_path])
+        if not items:
+            return False, ""
+        tl = proj.GetCurrentTimeline()
+        if tl:
+            mp.AppendToTimeline(items)
+            return True, "Imported & placed on active DaVinci Resolve timeline"
+        return True, "Imported into DaVinci Resolve Media Pool"
+    except Exception:
+        return False, ""
+
+
+def send_clip_to_nle(clip_path, target=None, auto_place=None):
+    """Copy file to macOS clipboard and send directly to Premiere Pro, DaVinci Resolve, Final Cut Pro, or Finder."""
+    s = load_settings()
+    ed = editor_settings_public(s)
+    resolved = ed["resolved_nle"] if (not target or target == "auto") else target
+    want_auto_place = ed["nle_auto_place"] if auto_place is None else bool(auto_place)
+    nles = detect_nles()
+    inst = nles["installed"].get(resolved)
+
+    if os.environ.get("SFX_NLE_DRY_RUN") == "1" or sys.platform != "darwin":
+        return {
+            "ok": True,
+            "dry_run": True,
+            "path": clip_path,
+            "nle": resolved,
+            "nle_name": inst["full_name"] if inst else "Finder",
+            "auto_placed": bool(want_auto_place and ed["accessibility_ok"]),
+            "note": "Staged %s for %s" % (os.path.basename(clip_path), inst["full_name"] if inst else "Finder"),
+        }
+
+    # 1. Always arm macOS File Clipboard so Cmd+V pastes the WAV into any NLE bin/timeline immediately
+    try:
+        subprocess.run(
+            ["osascript", "-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))",
+             "-e", "end run", clip_path],
+            capture_output=True, text=True, timeout=6,
+        )
+    except Exception:
+        pass
+
+    # 2. Dispatch to target NLE
+    if resolved == "resolve":
+        ok_dvr, msg_dvr = _try_resolve_direct_script(clip_path)
+        if ok_dvr:
+            return {"ok": True, "path": clip_path, "nle": "resolve", "nle_name": "DaVinci Resolve",
+                    "auto_placed": True, "note": msg_dvr}
+
+    if inst and os.path.isdir(inst["app"]):
+        subprocess.Popen(["open", "-a", inst["app"], clip_path])
+        placed = False
+        if want_auto_place and accessibility_trusted() and resolved in ("premiere", "resolve"):
+            key_script = (
+                'delay 0.32\ntell application "System Events" to keystroke "."'
+                if resolved == "premiere"
+                else 'delay 0.32\ntell application "System Events" to key code 109'
+            )
+            subprocess.Popen(["osascript", "-e", key_script])
+            placed = True
+        hint = (
+            "Sent & dropped at %s playhead!" % inst["label"]
+            if placed
+            else ("Loaded in %s (copied to SFX folder) — press . to drop at playhead or ⌘V to paste"
+                  if resolved == "premiere"
+                  else "Sent to %s (copied to SFX folder & clipboard — press ⌘V on timeline)" % inst["full_name"])
+        )
+        return {
+            "ok": True,
+            "path": clip_path,
+            "nle": resolved,
+            "nle_name": inst["full_name"],
+            "auto_placed": placed,
+            "note": hint,
+        }
+
+    subprocess.Popen(["open", "-R", clip_path])
+    return {
+        "ok": True,
+        "path": clip_path,
+        "nle": "finder",
+        "nle_name": "Finder",
+        "auto_placed": False,
+        "note": "Copied to SFX folder & clipboard (⌘V to paste into your NLE)",
     }
 
 

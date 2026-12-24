@@ -57,6 +57,12 @@
   .home.tourbtn{box-shadow:4px 4px 0 var(--green);padding:0 14px;font-size:13px;white-space:nowrap}
   .home.tourbtn:hover{box-shadow:5px 5px 0 var(--green)}
   .home.tourbtn:active{box-shadow:0 0 0 var(--green)}
+  .home.projbtn{box-shadow:4px 4px 0 var(--yellow);padding:0 12px;font-size:12.5px;white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+  .home.projbtn.pinned{background:var(--green-2);border-color:var(--green);box-shadow:4px 4px 0 var(--green)}
+  .home.minibtn{box-shadow:4px 4px 0 var(--purple);padding:0 12px;font-size:12.5px;white-space:nowrap}
+  .home.minibtn.on{background:var(--purple-2)}
+  .btn.nle{background:var(--green-2);color:var(--ink)}
+  .btn.nle:hover{background:var(--green);color:var(--ink)}
   body.bg-idle *,body.bg-idle *::before,body.bg-idle *::after{animation-play-state:paused!important;transition:none!important}
   .searchbox{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:10px;background:#fff;color:var(--ink);border:3px solid #fff;border-radius:14px;box-shadow:4px 4px 0 var(--yellow);padding:0 16px;cursor:text;transition:box-shadow .08s}
   .searchbox:focus-within{box-shadow:6px 6px 0 var(--yellow)}
@@ -212,8 +218,23 @@
   .scrub .fill{height:100%;width:0;background:var(--blue);opacity:.18}
   body.music .scrub .fill{background:var(--pink)}
   .scrub canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-  .scrub .knob{position:absolute;top:0;left:0;width:6px;height:34px;margin-left:-3px;background:var(--yellow);border:2px solid var(--ink);border-radius:4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none}
+  .trim-sel{position:absolute;top:0;bottom:0;background:rgba(255,210,63,.36);border-left:3px solid var(--ink);border-right:3px solid var(--ink);pointer-events:none;z-index:2}
+  .trim-sel .th{position:absolute;top:-1px;bottom:-1px;width:11px;background:var(--yellow);border:2px solid var(--ink);pointer-events:auto;cursor:ew-resize}
+  .trim-sel .th-l{left:-7px;border-radius:5px 0 0 5px}
+  .trim-sel .th-r{right:-7px;border-radius:0 5px 5px 0}
+  .scrub .knob{position:absolute;top:0;left:0;width:6px;height:34px;margin-left:-3px;background:var(--yellow);border:2px solid var(--ink);border-radius:4px;box-shadow:2px 2px 0 var(--ink);pointer-events:none;z-index:3}
   .time{font:700 12.5px/1 var(--mono);white-space:nowrap;min-width:128px;text-align:right}
+  .edstrip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin-top:7px}
+  .edstrip .edl,.edstrip .edr{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+  .tpill{display:inline-flex;align-items:center;gap:5px;font:700 11px/1 var(--mono);background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:7px;padding:4px 8px}
+  .tpill.active{background:var(--yellow-2);font-weight:800;box-shadow:2px 2px 0 var(--ink)}
+  .tpill button{border:0;background:none;padding:0 2px;font:900 13px/1 var(--body);color:var(--ink);cursor:pointer}
+  .tpill button:hover{color:var(--red)}
+  .pstep{display:inline-flex;align-items:center;border:2px solid var(--ink);border-radius:8px;overflow:hidden;background:#fff;box-shadow:2px 2px 0 var(--ink)}
+  .pstep button{border:0;background:none;color:var(--ink);font:800 12px/1 var(--mono);padding:4px 7px;cursor:pointer}
+  .pstep button:hover{background:var(--yellow)}
+  .pstep .plbl{border-left:1.5px solid var(--ink);border-right:1.5px solid var(--ink);min-width:44px;text-align:center;font-weight:700}
+  .pstep.shifted .plbl{background:var(--purple-2);font-weight:800}
   .rightc{display:flex;align-items:center;gap:18px}
   .vol{display:flex;align-items:center;gap:8px}
   .vol .pb{width:36px;height:36px;flex-basis:36px}
@@ -309,9 +330,15 @@
   .tl-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font:800 11px/1 var(--body);text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
   .tl-wrap{position:relative;display:flex;flex-direction:column;gap:6px;padding:4px 0;user-select:none}
   .tl-lanes{position:relative;display:flex;flex-direction:column;gap:6px}
-  .tl-row{display:grid;grid-template-columns:66px minmax(0,1fr);gap:8px;align-items:center}
-  .tl-lbl{font:800 10px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--ink);white-space:nowrap}
+  .tl-row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:center}
+  .tl-lhdr{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+  .tl-lbl{font:800 9.5px/1 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tl-sm{display:inline-flex;gap:3px;flex:none}
+  .tl-smb{width:18px;height:18px;border:1.8px solid var(--ink);border-radius:4px;background:#fff;color:var(--ink);font:800 9.5px/1 var(--mono);padding:0;cursor:pointer;display:grid;place-items:center}
+  .tl-smb.solo{background:var(--yellow);box-shadow:1.5px 1.5px 0 var(--ink)}
+  .tl-smb.mute{background:var(--red);color:#fff;box-shadow:1.5px 1.5px 0 var(--ink)}
   .tl-track{position:relative;height:28px;background:#F6F1E6;border:2px solid var(--ink);border-radius:8px;overflow:hidden;cursor:pointer}
+  .tl-track.silenced{opacity:.38}
   .tl-cut{position:absolute;top:0;bottom:0;width:1.5px;background:rgba(17,17,17,.18);pointer-events:none}
   .spot-mon .btn,.spot-exp .btn{color:var(--ink);border-color:#111;box-shadow:2px 2px 0 rgba(255,255,255,.32)}
   .spot-mon .btn:hover,.spot-exp .btn:hover{box-shadow:3px 3px 0 var(--yellow)}
@@ -320,7 +347,9 @@
   .tl-clip{position:absolute;top:2px;bottom:2px;min-width:8px;border:2px solid var(--ink);border-radius:6px;padding:0 4px;font:800 9.5px/20px var(--body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;transition:transform .06s}
   .tl-clip:hover{z-index:3;transform:translateY(-1px)}
   .tl-clip.marked{outline:2.5px dashed var(--purple);z-index:4}
+  .tl-clip.approved{border-color:#0f6b41;box-shadow:inset 0 -3px 0 var(--green)}
   .tl-clip.sel{outline:3px solid var(--red);z-index:5}
+  .tl-clip.dragging{cursor:ew-resize;z-index:7;box-shadow:0 3px 0 var(--ink)}
   .tl-clip.muted{opacity:.35;text-decoration:line-through}
   .tl-clip.ln-ambience{background:var(--blue-2)}
   .tl-clip.ln-hits{background:var(--yellow)}
@@ -328,16 +357,26 @@
   .tl-clip.ln-transitions{background:var(--purple-2)}
   .tl-ph{position:absolute;top:0;bottom:0;width:2.5px;background:var(--red);pointer-events:none;z-index:6}
   .tl-ph::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;background:var(--red);border:2px solid var(--ink);border-radius:50%}
+  .rapid-bar{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:#151412;color:#fff;border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--yellow);padding:8px 12px}
+  .rapid-bar .btn{color:var(--ink);border-color:#111}
+  .rapid-bar .btn.okb{background:var(--green);color:var(--ink)}
+  .rapid-bar .rbl{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:800 12.5px/1.2 var(--body)}
+  .rapid-bar .rbr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .shot-grp{font:800 10.5px/1 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--ink);background:#EAE3D3;border:2px solid var(--ink);border-radius:8px;padding:5px 10px;margin:4px 0 1px;display:flex;align-items:center;justify-content:space-between}
   .spot-markbar{flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;background:var(--purple-2);color:var(--ink);border:2.5px solid var(--ink);border-radius:12px;box-shadow:3px 3px 0 var(--ink);padding:7px 12px}
   .spot-markbar[hidden]{display:none!important}
   .spot-markbar .mkl{display:flex;align-items:center;gap:8px;font:800 12.5px/1.2 var(--body);color:var(--ink)}
   .spot-markbar .mkr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  .spot-cues{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:2px 2px 6px}
-  .scue{display:grid;grid-template-columns:30px 76px 68px minmax(185px,1.15fr) minmax(220px,1.35fr) auto;gap:8px;align-items:center;background:var(--paper);border:2px solid var(--ink);border-radius:12px;box-shadow:2px 2px 0 var(--ink);padding:8px 11px}
+  .spot-cues{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:7px;padding:2px 2px 6px}
+  .scue{display:grid;grid-template-columns:30px 76px 64px minmax(160px,1.05fr) minmax(220px,1.4fr) auto;gap:8px;align-items:center;background:var(--paper);border:2px solid var(--ink);border-radius:12px;box-shadow:2px 2px 0 var(--ink);padding:7px 11px}
   .scue.marked{background:#F5EEFF;box-shadow:3px 3px 0 var(--purple)}
+  .scue.approved{border-left:6px solid var(--green)}
+  .scue.live:not(.sel){background:#FFFDF0;border-color:var(--blue)}
   .scue.sel{background:#FFF6D1;box-shadow:4px 4px 0 var(--ink)}
   .scue.sel.marked{background:#FFF2C6;box-shadow:4px 4px 0 var(--purple)}
   .scue.muted{opacity:.56}
+  .sc-ok{width:28px;height:28px;border:2px solid var(--ink);border-radius:7px;background:#fff;color:var(--ink);font:900 13px/1 var(--body);display:grid;place-items:center;cursor:pointer;padding:0}
+  .sc-ok.on{background:var(--green);color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
   .sc-mk{width:28px;height:28px;border:2px solid var(--ink);border-radius:7px;background:#fff;color:var(--ink);font:900 13px/1 var(--body);display:grid;place-items:center;cursor:pointer;padding:0}
   .sc-mk:hover{background:var(--purple-2)}
   .sc-mk.on{background:var(--purple);color:#fff;box-shadow:2px 2px 0 var(--ink)}
@@ -414,6 +453,39 @@
     .row{grid-template-columns:42px minmax(0,1fr);grid-template-areas:"play name" "play tech" "play sub" "play acts" "play path"}
     .tech,.acts{justify-content:flex-start;margin-top:6px}.acts{opacity:1;flex-wrap:wrap}
   }
+  /* ---- Floating NLE Companion Mini-Dock Mode (v1.4 Editor's Cut) */
+  body.minimode{overflow:hidden}
+  body.minimode .shell{height:100vh;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:9px;padding:9px 10px 11px}
+  body.minimode.spotmode .shell{grid-template-rows:auto minmax(0,1fr)}
+  body.minimode .side,body.minimode #home,body.minimode #tourBtn,body.minimode .brand .by,body.minimode #go,body.minimode .row .path,body.minimode .row .kindsel,body.minimode .row [data-a="copy"],body.minimode .row [data-a="tag"],body.minimode .row [data-a="similar"],body.minimode .keys{display:none!important}
+  body.minimode .topbar{display:flex;flex-wrap:wrap;gap:7px;padding:8px 10px;border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
+  body.minimode .logo{width:34px;height:34px;flex-basis:34px;border-radius:9px;box-shadow:2px 2px 0 var(--red)}
+  body.minimode .logo svg{width:22px;height:22px}
+  body.minimode .wm{font-size:24px}
+  body.minimode .toolbar{flex:1 1 100%;flex-wrap:wrap;gap:6px}
+  body.minimode .modes{height:36px;border-width:2px;border-radius:10px;box-shadow:2px 2px 0 var(--yellow)}
+  body.minimode .mode{min-width:60px;padding:0 9px;gap:1px}
+  body.minimode .mode .ml{font-size:15px}
+  body.minimode .mode .mc{font-size:9px}
+  body.minimode .home{height:36px;padding:0 9px;font-size:11.5px;border-width:2px;border-radius:10px;box-shadow:2px 2px 0 var(--purple)}
+  body.minimode .searchbox{flex:1 1 100%;order:10;height:38px;border-width:2px;border-radius:10px;padding:0 10px;box-shadow:3px 3px 0 var(--yellow)}
+  body.minimode .searchbox input{font-size:14.5px}
+  body.minimode .list{overflow:auto;flex:1;padding-right:3px;gap:7px}
+  body.minimode .row{grid-template-columns:36px minmax(0,1fr);grid-template-areas:"play name" "play tech" "acts acts";padding:7px 10px;gap:4px 9px}
+  body.minimode .play{width:34px;height:34px;border-radius:9px}
+  body.minimode .name{font-size:13.5px}
+  body.minimode .sub{display:none}
+  body.minimode .tech{justify-content:flex-start;margin-top:1px}
+  body.minimode .acts{opacity:1;justify-content:flex-start;flex-wrap:wrap;margin-top:4px;gap:5px}
+  body.minimode .player{position:static;grid-template-columns:minmax(0,1fr);gap:7px;padding:9px 11px;border-radius:14px;box-shadow:3px 3px 0 var(--ink)}
+  body.minimode .transport{justify-content:space-between}
+  body.minimode .pb.big{width:42px;height:42px;flex-basis:42px}
+  body.minimode .pb{width:34px;height:34px;flex-basis:34px}
+  body.minimode .rightc{display:none}
+  body.minimode .spot{padding-right:0}
+  body.minimode .spot-upper{grid-template-columns:1fr}
+  body.minimode .scue{grid-template-columns:28px 68px 56px minmax(0,1fr);row-gap:6px;padding:7px 8px}
+  body.minimode .sc-alts,body.minimode .sc-tools{grid-column:1/-1;justify-content:flex-start}
 </style>
 </head>
 <body>
@@ -434,6 +506,9 @@
       <label class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="#111" stroke-width="2.8"/><path d="M15.5 15.5L22 22" stroke="#111" stroke-width="3.2" stroke-linecap="round"/></svg>
         <input id="q" autocomplete="off" spellcheck="false" placeholder="Describe the sound: slow wooden door creak in a stone hall"></label>
       <button class="go" id="go">Search</button>
+      <button class="home projbtn" id="projBtn" title="Pin your episode/project SFX folder & configure 1-click Premiere / Resolve drop" hidden>📁 Project SFX…</button>
+      <button class="home minibtn" id="floatPinBtn" title="Keep floating Mini-Dock above Premiere Pro & DaVinci Resolve" hidden>📌 Float</button>
+      <button class="home minibtn" id="miniBtn" title="Toggle compact floating NLE Companion strip alongside Premiere or Resolve (⌘\)" hidden>◫ Mini</button>
     </div>
   </header>
 
@@ -514,8 +589,8 @@
       <p>Search FX matches what's written on the files and, once it has listened to them, how they actually sound.</p>
       <div class="chips" id="chips"></div>
       <div class="keys">
-        <div class="krow"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>space</kbd>play / pause</span><span><kbd>←</kbd><kbd>→</kbd>seek</span><span><kbd>r</kbd>restart</span><span><kbd>l</kbd>loop</span><span><kbd>m</kbd>mute</span></div>
-        <div class="krow"><span><kbd>p</kbd>star pull</span><span><kbd>v</kbd>view pulls</span><span><kbd>f</kbd>copy file</span><span><kbd>c</kbd>copy path</span><span><kbd>enter</kbd>Finder</span><span><kbd>s</kbd>more like this</span><span><kbd>t</kbd>sfx / music</span><span><kbd>g</kbd>spot video</span></div>
+        <div class="krow"><span><kbd>↑</kbd><kbd>↓</kbd>move</span><span><kbd>space</kbd>play / pause</span><span><kbd>i</kbd><kbd>o</kbd>trim in / out</span><span><kbd>d</kbd>send to NLE</span><span><kbd>⌘\</kbd>mini dock</span></div>
+        <div class="krow"><span><kbd>p</kbd>star pull</span><span><kbd>v</kbd>view pulls</span><span><kbd>f</kbd>copy file</span><span><kbd>enter</kbd>Finder</span><span><kbd>s</kbd>more like this</span><span><kbd>t</kbd>sfx / music</span><span><kbd>g</kbd>spot video</span></div>
       </div>
     </div>
 
@@ -532,6 +607,8 @@
           <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with the selected density and vision engine" hidden>↻ Re-Spot</button>
         </div>
         <div class="spot-hr">
+          <button class="btn sm" id="spotGroupBtn" title="Group cues cleanly by camera shot & auto-follow playhead">◫ By Shot: ON</button>
+          <button class="btn sm y" id="spotRapidBtn" title="90-second one-hand review mode: Space audition · N next · C change · Enter approve & advance">⚡ Rapid Pass</button>
           <button class="spot-eng" id="spotEngineBtn" title="Configure Local Offline Vision AI or optional Gemini Flash Turbo key">✓ Local Vision AI</button>
         </div>
       </div>
@@ -581,12 +658,26 @@
           <div class="spot-tl">
             <div class="tl-head">
               <span id="spotSummaryLbl">4-Track Spotted Timeline</span>
-              <span>Click block to audition · <kbd>n</kbd> Next sound · <kbd>c</kbd> Change · <kbd>m</kbd> Mark frame</span>
+              <span>Drag clip to slide timing · <kbd>S</kbd>/<kbd>M</kbd> solo or mute track · <kbd>n</kbd> Next · <kbd>c</kbd> Change</span>
             </div>
             <div class="tl-wrap" id="spotTlWrap">
               <div class="tl-lanes" id="spotTlLanes"></div>
-              <div class="tl-ph" id="spotPh" style="left:74px"></div>
+              <div class="tl-ph" id="spotPh" style="left:112px"></div>
             </div>
+          </div>
+        </div>
+
+        <div class="rapid-bar" id="spotRapidBar" hidden>
+          <div class="rbl">
+            <span id="rapidProgLbl">⚡ Rapid Pass · Cue 1 of 1</span>
+            <span style="font-weight:600;font-size:11.5px;color:#cfc9bd">One-hand review: <kbd>Space</kbd> replay · <kbd>N</kbd> next take · <kbd>C</kbd> change · <kbd>Enter</kbd> keep &amp; jump next</span>
+          </div>
+          <div class="rbr">
+            <button class="btn sm w" id="rapidReplayBtn" title="Replay current cue (Space)">▶ Replay</button>
+            <button class="btn sm y" id="rapidNextAltBtn" title="Swap to next library sound (N)">↻ Next Take</button>
+            <button class="btn sm w" id="rapidDescBtn" title="Describe a replacement sound (C)">✎ Change…</button>
+            <button class="btn sm" id="rapidMuteBtn" title="Mute & jump to next cue (Backspace)">Mute &amp; Skip</button>
+            <button class="btn sm okb" id="rapidApproveBtn" title="Approve cue and jump to next unapproved cue (Enter)">✓ Keep &amp; Next →</button>
           </div>
         </div>
 
@@ -635,8 +726,33 @@
     <div class="mid">
       <div class="now" id="now"><span class="idle">Nothing playing. Pick a sound and press space.</span></div>
       <div class="seek">
-        <div class="scrub" id="scrub" title="Click or drag waveform to scrub"><div class="track"><div class="fill" id="fill"></div><canvas id="wave"></canvas></div><div class="knob" id="knob"></div></div>
+        <div class="scrub" id="scrub" title="Click to scrub · Shift+drag to trim sub-clip · Double-click a spike to auto-isolate one hit">
+          <div class="track">
+            <div class="fill" id="fill"></div>
+            <canvas id="wave"></canvas>
+            <div class="trim-sel" id="trimSel" hidden>
+              <span class="th th-l" data-th="in" title="Drag sub-clip In point (i)"></span>
+              <span class="th th-r" data-th="out" title="Drag sub-clip Out point (o)"></span>
+            </div>
+          </div>
+          <div class="knob" id="knob"></div>
+        </div>
         <div class="time" id="time">0:00 / 0:00</div>
+      </div>
+      <div class="edstrip" id="edStrip">
+        <div class="edl">
+          <button class="btn sm" id="pIsolate" title="Auto-isolate single hit around playhead (or double-click any waveform spike)" disabled>✂ Isolate Hit</button>
+          <span class="tpill" id="trimPill">Full clip · Shift-drag or double-click wave to trim</span>
+          <div class="pstep" id="pitchBox" title="Varispeed pitch / speed variation (-12 to +12 semitones)">
+            <button type="button" id="pitchDown" aria-label="Pitch down 1 semitone">−</button>
+            <button type="button" class="plbl" id="pitchLbl" title="Click to reset pitch to 0st">0 st</button>
+            <button type="button" id="pitchUp" aria-label="Pitch up 1 semitone">+</button>
+          </div>
+        </div>
+        <div class="edr">
+          <button class="btn sm y dragh" id="pDragClip" title="Drag this exact trimmed / pitched clip straight onto Premiere Pro or DaVinci Resolve" hidden>⤢ Drag Clip</button>
+          <button class="btn sm nle" id="pDropNle" title="Copy to Project SFX folder & send to Premiere Pro / DaVinci Resolve (d)" disabled>⇥ NLE</button>
+        </div>
       </div>
     </div>
     <div class="rightc">
@@ -673,7 +789,7 @@ const $ = s => document.querySelector(s);
 // the engine only takes changes from its own page: every POST carries the app's header
 { const _fetch = window.fetch.bind(window);
   window.fetch = (u, o) => { o = o || {}; if (String(o.method || 'GET').toUpperCase() === 'POST') o.headers = Object.assign({'X-SFX': '1'}, o.headers || {}); return _fetch(u, o); }; }
-const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', view: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: [], lastStatus: null, perms: null, tourStep: 0, tourAutoShown: false, dismissedOta: '', dismissedModelRev: '', spot: null, spotSelId: '', spotVidKey: ''};
+const S = {res: [], sel: -1, playing: null, peaks: null, peakCache: new Map(), pulls: 0, mode: 'search', view: 'search', like: null, f: {len: '', ch: '', kind: '', loc: ''}, folder: '', seq: 0, ver: 0, kind: 'sfx', app: false, locs: [], lastStatus: null, perms: null, tourStep: 0, tourAutoShown: false, dismissedOta: '', dismissedModelRev: '', spot: null, spotSelId: '', spotVidKey: '', mini: false, floatTop: true, editor: null, trim: null, pitchSt: 0, subclipPath: '', subclipKey: '', subclipBusy: false, spotGroupShots: true, spotRapid: false, spotSoloLane: '', spotMutedLanes: {}, spotLiveId: ''};
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 const audio = new Audio(); audio.preload = 'auto';
 const ICON = {
@@ -898,9 +1014,11 @@ function renderOta(s){
 }
 
 function renderApp(s){
-  S.locs = s.locations || []; S.model = !!s.model;
-  $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = false; $('#appMeta').hidden = false;
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '1.2.0');
+  S.locs = s.locations || []; S.model = !!s.model; S.editor = s.editor || S.editor;
+  $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
+  $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
+  paintEditorChrome();
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '1.4.0');
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   renderOta(s);
   const none = !S.locs.length;
@@ -1005,9 +1123,12 @@ async function showPulls(){
 }
 async function exportPulls(){
   if (!S.pulls) { toast('Star a few sounds first'); return; }
+  const ed = S.editor || {};
   const api = window.pywebview && window.pywebview.api;
   let body = {action: 'export', choose: true};
-  if (api && api.choose_folders) {
+  if (ed.project_pinned && ed.project_online && ed.project_sfx_dir) {
+    body = {action: 'export', dest: ed.project_sfx_dir};
+  } else if (api && api.choose_folders) {
     const ps = await api.choose_folders(false);
     if (!ps || !ps.length) return;
     body = {action: 'export', dest: ps[0]};
@@ -1233,13 +1354,17 @@ function render(){
     const flag = r.check && r.check.status === 'mismatch' ? '<span class="flag" title="The audio doesn\'t sound much like its name">name may be off</span>' : '';
     const playingNow = S.playing === r.i && !audio.paused;
     const starBtn = `<button class="star${r.starred ? ' on' : ''}" data-a="star" title="${r.starred ? 'Remove from pulls (p)' : 'Star for pulls (p)'}" aria-pressed="${r.starred ? 'true' : 'false'}">★</button>`;
-    const dragBtn = canDrag ? `<button class="btn sm y dragh" data-a="drag" title="Drag straight onto Premiere Pro, DaVinci Resolve or Finder">⤢ Drag</button>` : '';
+    const nleLbl = (S.editor && S.editor.nle_label) ? S.editor.nle_label : 'NLE';
+    const hasCustomClip = S.playing === r.i && ((S.trim && S.trim.i === r.i) || S.pitchSt !== 0);
+    const dragLbl = hasCustomClip ? '⤢ Drag Clip' : '⤢ Drag';
+    const dragBtn = canDrag ? `<button class="btn sm y dragh" data-a="drag" title="Drag ${hasCustomClip ? 'trimmed/pitched sub-clip' : 'sound'} straight onto Premiere Pro, DaVinci Resolve or Finder">${dragLbl}</button>` : '';
+    const dropBtn = S.app ? `<button class="btn sm nle" data-a="nledrop" title="Copy ${hasCustomClip ? 'trimmed/pitched sub-clip' : 'sound'} into Project SFX folder & send to ${esc(nleLbl)} (d)">⇥ ${esc(nleLbl)}</button>` : '';
     return `<div class="row${k === S.sel ? ' sel' : ''}${S.playing === r.i ? ' playing' : ''}" data-k="${k}">
       <button class="play" data-a="play" title="Play (space)" aria-label="${playingNow ? 'Pause' : 'Play'}">${playingNow ? ICON.pause : ICON.play}</button>
       <div class="name">${esc(r.name)}${flag}</div>
       <div class="tech">${starBtn}<span class="t d">${dur(r.dur)}</span><span class="t">${chan(r.ch)}</span>${r.sr ? `<span class="t">${r.sr/1000}k</span>` : ''}${kindChip}${also}</div>
       <div class="sub"><span class="meta">${esc(lib)}${r.bundle && ![r.library, r.supplier, r.pack].includes(r.bundle) ? ' · ' + esc(r.bundle) : ''}</span>${heard || tags ? `<span class="hears">${heard ? `<span class="lbl">${mus ? 'Sounds like' : 'Hears'}</span>` + heard : ''}${tags}</span>` : ''}</div>
-      <div class="acts">${dragBtn}<button class="btn sm" data-a="copyfile" title="Copy audio file for ⌘V into Premiere, Resolve or Finder (f)">Copy file</button><button class="btn sm" data-a="reveal" title="Show in Finder (enter)">Finder</button><button class="btn sm" data-a="copy" title="Copy path (c)">Copy path</button><button class="btn sm" data-a="similar" title="More like this (s)">More like this</button><button class="btn sm y" data-a="tag" title="Add a tag the whole team sees">+ Tag</button>${showIn}</div>
+      <div class="acts">${dropBtn}${dragBtn}<button class="btn sm" data-a="copyfile" title="Copy audio file for ⌘V into Premiere, Resolve or Finder (f)">Copy file</button><button class="btn sm" data-a="reveal" title="Show in Finder (enter)">Finder</button><button class="btn sm" data-a="copy" title="Copy path">Copy path</button><button class="btn sm" data-a="similar" title="More like this (s)">More like this</button><button class="btn sm y" data-a="tag" title="Add a tag the whole team sees">+ Tag</button>${showIn}</div>
       <div class="path">${esc(r.path)}</div>
     </div>`;}).join('');
   renderPlayer();
@@ -1301,14 +1426,87 @@ window.addEventListener('resize', () => drawWave());
 
 function play(k, fromSelect){
   const r = S.res[k]; if (!r) return;
-  if (S.playing === r.i && !fromSelect) { audio.paused ? audio.play().catch(() => {}) : audio.pause(); render(); return; }
-  S.playing = r.i; audio.dataset.fallback = ''; audio.src = '/audio?i=' + r.i; audio.play().catch(() => {});
+  if (S.playing === r.i && !fromSelect) {
+    if (audio.paused) {
+      if (S.trim && S.trim.i === r.i && (audio.currentTime < S.trim.in - 0.02 || audio.currentTime >= S.trim.out - 0.03)) {
+        audio.currentTime = S.trim.in;
+      }
+      applyAudioPitch();
+      audio.play().catch(() => {});
+    } else {
+      audio.pause();
+    }
+    render();
+    return;
+  }
+  if (S.playing !== r.i) {
+    S.trim = null;
+    S.subclipPath = '';
+    S.subclipKey = '';
+  }
+  S.playing = r.i; audio.dataset.fallback = ''; audio.src = '/audio?i=' + r.i;
+  applyAudioPitch();
+  audio.play().catch(() => {});
   const lib = [r.supplier, r.library].filter(Boolean).join(' · ');
   $('#now').innerHTML = `<b>${esc(r.name)}</b>${lib ? `<span>${esc(lib)}</span>` : ''}`;
   loadPeaks(r.i);
   paintTime(0); render();
 }
-// ---- player
+// ---- player + Editor's Cut waveform sub-clip trimmer & varispeed pitch
+function applyAudioPitch(){
+  const rate = Math.pow(2, (S.pitchSt || 0) / 12);
+  try {
+    if ('preservesPitch' in audio) audio.preservesPitch = false;
+    if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = false;
+    audio.playbackRate = rate;
+  } catch (e) {}
+}
+function setPitch(st){
+  S.pitchSt = Math.max(-12, Math.min(12, Math.round(st)));
+  applyAudioPitch();
+  scheduleSubclipWarmup();
+  renderPlayer();
+  render();
+}
+function activeClipSpec(recIdx){
+  const hasTrim = !!(S.trim && S.trim.i === recIdx);
+  const semi = (S.playing === recIdx) ? (S.pitchSt || 0) : 0;
+  return {
+    custom: hasTrim || semi !== 0,
+    start: hasTrim ? S.trim.in : null,
+    end: hasTrim ? S.trim.out : null,
+    semitones: semi,
+  };
+}
+let subWarmT = 0;
+function scheduleSubclipWarmup(){
+  clearTimeout(subWarmT);
+  S.subclipPath = '';
+  if (S.playing == null) return;
+  const spec = activeClipSpec(S.playing);
+  if (!spec.custom) return;
+  subWarmT = setTimeout(() => warmSubclip(S.playing), 130);
+}
+async function warmSubclip(recIdx){
+  const spec = activeClipSpec(recIdx);
+  if (!spec.custom) return null;
+  const key = `${recIdx}|${spec.start}|${spec.end}|${spec.semitones}|${(S.editor && S.editor.project_sfx_dir) || ''}`;
+  if (S.subclipKey === key && S.subclipPath) return S.subclipPath;
+  S.subclipBusy = true;
+  try {
+    const d = await (await fetch('/api/subclip', {method: 'POST', body: JSON.stringify({
+      i: recIdx, start: spec.start, end: spec.end, semitones: spec.semitones,
+    })})).json();
+    if (d && d.ok && d.path) {
+      S.subclipKey = key;
+      S.subclipPath = d.path;
+      return d.path;
+    }
+  } catch (e) {} finally {
+    S.subclipBusy = false;
+  }
+  return null;
+}
 function playingK(){ return S.res.findIndex(r => r.i === S.playing); }
 function go(k){
   if (k < 0 || k >= S.res.length) return;
@@ -1316,6 +1514,46 @@ function go(k){
   document.querySelectorAll('.row').forEach(el => el.classList.toggle('sel', +el.dataset.k === k));
   const el = document.querySelector(`.row[data-k="${k}"]`); if (el) el.scrollIntoView({block: 'nearest'});
   play(k, true);
+}
+function paintTrimOverlay(){
+  const box = $('#trimSel'), pill = $('#trimPill');
+  const d = audio.duration || 0;
+  const hasTrim = !!(S.trim && S.trim.i === S.playing && d > 0);
+  if (box) {
+    box.hidden = !hasTrim;
+    if (hasTrim) {
+      const l = Math.max(0, Math.min(99, (S.trim.in / d) * 100));
+      const r = Math.max(l + 0.8, Math.min(100, (S.trim.out / d) * 100));
+      box.style.left = l.toFixed(2) + '%';
+      box.style.width = (r - l).toFixed(2) + '%';
+    }
+  }
+  if (pill) {
+    const semiLbl = S.pitchSt ? ` · ${S.pitchSt > 0 ? '+' : ''}${S.pitchSt}st` : '';
+    if (hasTrim) {
+      const len = Math.max(0.05, (S.trim.out - S.trim.in) / Math.pow(2, (S.pitchSt || 0) / 12));
+      pill.className = 'tpill active';
+      pill.innerHTML = `<span>✂ ${S.trim.in.toFixed(2)}s–${S.trim.out.toFixed(2)}s (${len.toFixed(2)}s${esc(semiLbl)})</span><button type="button" id="clearTrimBtn" title="Clear trim back to full sound (x)">×</button>`;
+      const cb = $('#clearTrimBtn');
+      if (cb) cb.onclick = () => clearTrim();
+    } else if (S.pitchSt) {
+      pill.className = 'tpill active';
+      pill.innerHTML = `<span>Full clip (${S.pitchSt > 0 ? '+' : ''}${S.pitchSt}st)</span><button type="button" id="clearTrimBtn" title="Reset pitch">×</button>`;
+      const cb = $('#clearTrimBtn');
+      if (cb) cb.onclick = () => setPitch(0);
+    } else {
+      pill.className = 'tpill';
+      pill.textContent = S.mini ? 'Shift-drag or dbl-click wave to trim' : 'Full clip · Shift-drag or double-click wave to trim';
+    }
+  }
+}
+function clearTrim(){
+  S.trim = null;
+  S.subclipPath = '';
+  S.subclipKey = '';
+  paintTrimOverlay();
+  renderPlayer();
+  render();
 }
 function renderPlayer(){
   const has = S.playing != null, k = playingK();
@@ -1325,6 +1563,18 @@ function renderPlayer(){
   $('#pNext').disabled = !S.res.length || (k >= 0 ? k : S.sel) >= S.res.length - 1;
   $('#pRestart').disabled = !has;
   $('#pPlay').disabled = !has && !S.res.length;
+  $('#pIsolate').disabled = !has;
+  const canDrag = !!(window.pywebview && window.pywebview.api && window.pywebview.api.drag_file);
+  const spec = has ? activeClipSpec(S.playing) : {custom: false};
+  $('#pDragClip').hidden = !(canDrag && has);
+  $('#pDragClip').textContent = spec.custom ? '⤢ Drag Sub-Clip' : '⤢ Drag';
+  const nleLbl = (S.editor && S.editor.nle_label) ? S.editor.nle_label : 'NLE';
+  $('#pDropNle').hidden = !S.app;
+  $('#pDropNle').disabled = !has && S.sel < 0;
+  $('#pDropNle').textContent = spec.custom ? `⇥ Clip → ${nleLbl}` : `⇥ ${nleLbl}`;
+  $('#pitchLbl').textContent = `${S.pitchSt > 0 ? '+' : ''}${S.pitchSt} st`;
+  $('#pitchBox').classList.toggle('shifted', S.pitchSt !== 0);
+  paintTrimOverlay();
   $('#pLoop').classList.toggle('on', audio.loop); $('#pLoop').setAttribute('aria-pressed', audio.loop ? 'true' : 'false');
   const silent = audio.muted || audio.volume === 0;
   $('#volIcon').innerHTML = silent ? ICON.mute : ICON.vol;
@@ -1332,7 +1582,7 @@ function renderPlayer(){
   $('#pMute').querySelectorAll('path[stroke]').forEach(p => p.setAttribute('stroke', silent ? '#fff' : '#111'));
   const v = silent ? 0 : audio.volume; $('#vol').value = v; $('#vol').style.setProperty('--v', Math.round(v * 100) + '%');
 }
-let dragging = false;
+let dragging = false, trimDrag = null;
 function paintTime(f){
   const d = audio.duration || 0;
   if (f == null) f = d ? audio.currentTime / d : 0;
@@ -1340,28 +1590,119 @@ function paintTime(f){
   $('#fill').style.width = (100 * f) + '%'; $('#knob').style.left = (100 * f) + '%';
   $('#time').textContent = pclock(f * d, d) + ' / ' + pclock(d, d);
   drawWave(f);
+  paintTrimOverlay();
+}
+function scrubFrac(clientX){
+  const rc = $('#scrub').getBoundingClientRect();
+  return Math.min(1, Math.max(0, (clientX - rc.left) / Math.max(1, rc.width)));
 }
 function seekTo(clientX){
-  const rc = $('#scrub').getBoundingClientRect(); const f = Math.min(1, Math.max(0, (clientX - rc.left) / rc.width));
+  const f = scrubFrac(clientX);
   if (audio.duration) audio.currentTime = f * audio.duration;
   paintTime(f);
 }
-$('#scrub').addEventListener('pointerdown', e => { if (!audio.duration) return; dragging = true; $('#scrub').setPointerCapture(e.pointerId); seekTo(e.clientX); });
-$('#scrub').addEventListener('pointermove', e => { if (dragging) seekTo(e.clientX); });
-['pointerup', 'pointercancel'].forEach(ev => $('#scrub').addEventListener(ev, () => { dragging = false; }));
-$('#pPlay').onclick = () => { if (S.playing == null) { if (S.res.length) go(Math.max(0, S.sel)); return; } audio.paused ? audio.play().catch(() => {}) : audio.pause(); };
+$('#scrub').addEventListener('pointerdown', e => {
+  if (!audio.duration || S.playing == null) return;
+  const d = audio.duration;
+  const th = e.target.closest('[data-th]');
+  if (th && S.trim && S.trim.i === S.playing) {
+    e.preventDefault(); e.stopPropagation();
+    trimDrag = {kind: th.dataset.th};
+    $('#scrub').setPointerCapture(e.pointerId);
+    return;
+  }
+  if (e.shiftKey) {
+    e.preventDefault();
+    const t0 = scrubFrac(e.clientX) * d;
+    S.trim = {i: S.playing, in: t0, out: Math.min(d, t0 + 0.08)};
+    trimDrag = {kind: 'range', anchor: t0};
+    $('#scrub').setPointerCapture(e.pointerId);
+    paintTrimOverlay();
+    return;
+  }
+  dragging = true; $('#scrub').setPointerCapture(e.pointerId); seekTo(e.clientX);
+});
+$('#scrub').addEventListener('pointermove', e => {
+  if (trimDrag && audio.duration && S.playing != null) {
+    const d = audio.duration, t = scrubFrac(e.clientX) * d;
+    if (!S.trim || S.trim.i !== S.playing) S.trim = {i: S.playing, in: 0, out: d};
+    if (trimDrag.kind === 'in') S.trim.in = Math.max(0, Math.min(S.trim.out - 0.06, t));
+    else if (trimDrag.kind === 'out') S.trim.out = Math.min(d, Math.max(S.trim.in + 0.06, t));
+    else {
+      S.trim.in = Math.max(0, Math.min(trimDrag.anchor, t));
+      S.trim.out = Math.min(d, Math.max(S.trim.in + 0.06, Math.max(trimDrag.anchor, t)));
+    }
+    paintTrimOverlay();
+    return;
+  }
+  if (dragging) seekTo(e.clientX);
+});
+['pointerup', 'pointercancel'].forEach(ev => $('#scrub').addEventListener(ev, () => {
+  if (trimDrag) {
+    trimDrag = null;
+    if (S.trim && S.trim.i === S.playing) {
+      audio.currentTime = S.trim.in;
+      applyAudioPitch();
+      audio.play().catch(() => {});
+      scheduleSubclipWarmup();
+      renderPlayer();
+      render();
+    }
+  }
+  dragging = false;
+}));
+$('#scrub').addEventListener('dblclick', async e => {
+  if (!audio.duration || S.playing == null) return;
+  const around = scrubFrac(e.clientX) * audio.duration;
+  await isolateHitAround(around);
+});
+async function isolateHitAround(around){
+  if (S.playing == null) return;
+  const d = await (await fetch('/api/isolate_hit', {method: 'POST', body: JSON.stringify({i: S.playing, around})})).json();
+  if (!d.ok) return;
+  S.trim = {i: S.playing, in: d.start, out: d.end};
+  audio.currentTime = d.start;
+  applyAudioPitch();
+  audio.play().catch(() => {});
+  scheduleSubclipWarmup();
+  renderPlayer();
+  render();
+  toast(`✂ Isolated hit (${d.dur.toFixed(2)}s) — drag Clip or press d to drop in NLE`, 2400);
+}
+$('#pIsolate').onclick = () => isolateHitAround(audio.currentTime || 0);
+$('#pitchDown').onclick = () => setPitch((S.pitchSt || 0) - 1);
+$('#pitchUp').onclick = () => setPitch((S.pitchSt || 0) + 1);
+$('#pitchLbl').onclick = () => setPitch(0);
+$('#pPlay').onclick = () => {
+  if (S.playing == null) { if (S.res.length) go(Math.max(0, S.sel)); return; }
+  if (audio.paused) {
+    if (S.trim && S.trim.i === S.playing && (audio.currentTime < S.trim.in - 0.02 || audio.currentTime >= S.trim.out - 0.03)) {
+      audio.currentTime = S.trim.in;
+    }
+    applyAudioPitch();
+    audio.play().catch(() => {});
+  } else {
+    audio.pause();
+  }
+};
 $('#pPrev').onclick = () => { const k = playingK(); go((k >= 0 ? k : S.sel) - 1); };
 $('#pNext').onclick = () => { const k = playingK(); go((k >= 0 ? k : S.sel) + 1); };
-$('#pRestart').onclick = () => { if (S.playing == null) return; audio.currentTime = 0; audio.play().catch(() => {}); };
+$('#pRestart').onclick = () => { if (S.playing == null) return; audio.currentTime = (S.trim && S.trim.i === S.playing) ? S.trim.in : 0; applyAudioPitch(); audio.play().catch(() => {}); };
 $('#pLoop').onclick = () => { audio.loop = !audio.loop; savePlayer(); renderPlayer(); toast(audio.loop ? 'Loop on' : 'Loop off'); };
 $('#pMute').onclick = () => { if (audio.volume === 0) { audio.volume = 0.8; audio.muted = false; } else audio.muted = !audio.muted; savePlayer(); renderPlayer(); };
 $('#vol').addEventListener('input', e => { audio.volume = +e.target.value; audio.muted = false; savePlayer(); renderPlayer(); });
 $('#auto').addEventListener('change', savePlayer);
 audio.addEventListener('error', () => {
   if (S.playing == null || audio.dataset.fallback) { if (audio.dataset.fallback) toast('This file won\'t play. Try Finder.'); return; }
-  audio.dataset.fallback = '1'; audio.src = '/preview?i=' + S.playing; audio.play().catch(() => {});
+  audio.dataset.fallback = '1'; audio.src = '/preview?i=' + S.playing; applyAudioPitch(); audio.play().catch(() => {});
 });
-audio.addEventListener('timeupdate', () => { if (!dragging) paintTime(); });
+audio.addEventListener('timeupdate', () => {
+  if (S.trim && S.trim.i === S.playing && !audio.paused && !trimDrag && audio.currentTime >= S.trim.out) {
+    if (audio.loop) { audio.currentTime = S.trim.in; }
+    else { audio.pause(); audio.currentTime = S.trim.in; }
+  }
+  if (!dragging) paintTime();
+});
 audio.addEventListener('loadedmetadata', () => paintTime());
 ['play', 'pause', 'ended'].forEach(ev => audio.addEventListener(ev, render));
 audio.addEventListener('volumechange', renderPlayer);
@@ -1372,13 +1713,20 @@ async function act(a, k, extra){
   if (a === 'reveal') { await fetch('/api/reveal', {method: 'POST', body: JSON.stringify({i: r.i})}); toast('Shown in Finder'); }
   if (a === 'copy') { try { await navigator.clipboard.writeText(r.path); toast('Path copied'); } catch (e) { infoBox('Path', 'Select it and press ⌘C:', r.path); } }
   if (a === 'copyfile') {
+    const spec = activeClipSpec(r.i);
+    let targetPath = r.path;
+    if (spec.custom) {
+      const subP = await warmSubclip(r.i);
+      if (subP) targetPath = subP;
+    }
     const api = window.pywebview && window.pywebview.api;
-    if (api && api.copy_file && (await api.copy_file(r.path))) { toast('File copied — press ⌘V in Premiere, Resolve or Finder'); return; }
+    if (api && api.copy_file && (await api.copy_file(targetPath))) { toast(`${spec.custom ? 'Trimmed sub-clip' : 'File'} copied — press ⌘V in Premiere, Resolve or Finder`); return; }
     const d = await (await fetch('/api/copy_file', {method: 'POST', body: JSON.stringify({i: r.i})})).json();
     if (d.ok) toast('File copied — press ⌘V in Premiere, Resolve or Finder');
-    else { try { await navigator.clipboard.writeText(r.path); toast('Path copied'); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(targetPath); toast('Path copied'); } catch (e) {} }
     return;
   }
+  if (a === 'nledrop') { await dropToNle(r.i); return; }
   if (a === 'drag') { toast('Press and drag this button onto Premiere, Resolve or Finder', 2200); return; }
   if (a === 'star') {
     const d = await (await fetch('/api/pulls', {method: 'POST', body: JSON.stringify({action: 'toggle', i: r.i})})).json();
@@ -1421,14 +1769,197 @@ $('#list').addEventListener('click', e => {
   if (k !== S.sel) select(k);
 });
 let dragWatch = null;
+async function armDragForRec(recIdx, fallbackPath, clientX, clientY){
+  const api = window.pywebview && window.pywebview.api;
+  if (!api || !api.drag_file) return;
+  const spec = activeClipSpec(recIdx);
+  if (!spec.custom) {
+    dragWatch = {x: clientX, y: clientY, path: fallbackPath, fired: false};
+    return;
+  }
+  if (S.subclipPath && S.subclipKey.startsWith(recIdx + '|')) {
+    dragWatch = {x: clientX, y: clientY, path: S.subclipPath, fired: false};
+    return;
+  }
+  toast('Rendering trimmed sub-clip — drag again in a moment…', 1500);
+  await warmSubclip(recIdx);
+}
 $('#list').addEventListener('mousedown', e => {
   const b = e.target.closest('button.dragh'); if (!b) return;
   const row = b.closest('.row'); if (!row) return;
   const r = S.res[+row.dataset.k];
-  const api = window.pywebview && window.pywebview.api;
-  if (!r || !api || !api.drag_file) return;
-  dragWatch = {x: e.clientX, y: e.clientY, path: r.path, fired: false};
+  if (!r) return;
+  armDragForRec(r.i, r.path, e.clientX, e.clientY);
 });
+$('#pDragClip').addEventListener('mousedown', e => {
+  if (S.playing == null) return;
+  const k = playingK();
+  const r = k >= 0 ? S.res[k] : null;
+  armDragForRec(S.playing, r ? r.path : '', e.clientX, e.clientY);
+});
+$('#pDropNle').onclick = () => {
+  const recIdx = S.playing != null ? S.playing : (S.res[S.sel] ? S.res[S.sel].i : null);
+  if (recIdx != null) dropToNle(recIdx);
+};
+
+async function dropToNle(recIdx){
+  const spec = activeClipSpec(recIdx);
+  const body = {i: recIdx};
+  if (spec.start != null) body.start = spec.start;
+  if (spec.end != null) body.end = spec.end;
+  if (spec.semitones) body.semitones = spec.semitones;
+  const d = await (await fetch('/api/nle_drop', {method: 'POST', body: JSON.stringify(body)})).json();
+  if (!d.ok) { infoBox("Couldn't send to NLE", d.error || 'Failed'); return; }
+  toast(d.note || 'Sent to NLE', 3200);
+}
+
+function paintEditorChrome(){
+  const ed = S.editor || {};
+  const pb = $('#projBtn');
+  if (pb) {
+    const pinned = !!(ed.project_pinned && ed.project_online);
+    pb.classList.toggle('pinned', pinned);
+    pb.textContent = pinned ? `📁 ${ed.project_sfx_name}` : (ed.project_pinned ? '⚠ Project Offline' : '📁 Project SFX…');
+    pb.title = pinned
+      ? `Pinned Project SFX Folder: ${ed.project_sfx_dir} (every NLE drop & sub-clip saves here — click to change)`
+      : 'Pin your episode/project SFX folder & configure 1-click Premiere / Resolve drop';
+  }
+  const mb = $('#miniBtn'), fp = $('#floatPinBtn');
+  if (mb) {
+    mb.classList.toggle('on', S.mini);
+    mb.textContent = S.mini ? '⤢ Full' : '◫ Mini';
+  }
+  if (fp) {
+    fp.hidden = !S.mini;
+    fp.classList.toggle('on', S.floatTop);
+    fp.textContent = S.floatTop ? '📌 Pinned' : '📌 Float';
+  }
+}
+
+async function toggleMiniMode(forceVal){
+  S.mini = typeof forceVal === 'boolean' ? forceVal : !S.mini;
+  document.body.classList.toggle('minimode', S.mini);
+  if (S.app) $('#tourBtn').hidden = S.mini;
+  paintEditorChrome();
+  renderPlayer();
+  setTimeout(() => drawWave(), 80);
+  const api = window.pywebview && window.pywebview.api;
+  if (api && api.set_mini_mode) {
+    try { await api.set_mini_mode(S.mini, S.floatTop); } catch (e) {}
+  }
+  toast(S.mini ? 'Floating NLE Companion Dock active (⌘\\ to expand)' : 'Full Search FX Workspace');
+}
+$('#miniBtn').onclick = () => toggleMiniMode();
+$('#floatPinBtn').onclick = async () => {
+  S.floatTop = !S.floatTop;
+  paintEditorChrome();
+  const api = window.pywebview && window.pywebview.api;
+  if (api && api.set_float_on_top) {
+    try { await api.set_float_on_top(S.floatTop); } catch (e) {}
+  }
+  toast(S.floatTop ? 'Pinned above Premiere / Resolve' : 'Normal window layering');
+};
+$('#projBtn').onclick = () => openEditorSettings();
+
+async function openEditorSettings(){
+  try {
+    const r = await (await fetch('/api/editor', {method: 'POST', body: JSON.stringify({action: 'status'})})).json();
+    if (r && r.editor) S.editor = r.editor;
+  } catch (e) {}
+  const ed = S.editor || {};
+  const nleOpts = [
+    ['auto', `Auto-Detect (${ed.nle_full_name || 'Premiere / Resolve'})`],
+    ['premiere', 'Adobe Premiere Pro'],
+    ['resolve', 'DaVinci Resolve'],
+    ['fcp', 'Final Cut Pro'],
+    ['finder', 'Finder + Clipboard Only'],
+  ];
+  const html = `
+    <h3>Editor Workflow · Project SFX &amp; NLE Link</h3>
+    <p>Pin your episode or film's <b>SFX folder</b> once. Every sound you drop (<kbd>d</kbd>), trimmed waveform sub-clip, or starred pull copies cleanly into that folder automatically — <b>0 offline media</b> even when your external sound drive is unplugged.</p>
+    <div class="pcard" style="margin-bottom:12px">
+      <div class="ptop">
+        <b>Active Project SFX Folder</b>
+        <span class="pbadge${ed.project_pinned && ed.project_online ? '' : ' warn'}">${ed.project_pinned ? (ed.project_online ? '✓ Pinned' : 'Drive offline') : 'Using ~/Movies/Search FX Pulls'}</span>
+      </div>
+      <p class="mono">${esc(ed.project_pinned ? ed.project_sfx_dir : 'Not pinned yet — temporary pulls go to ~/Movies/Search FX Pulls')}</p>
+      <div class="pacts">
+        <button class="btn sm y" id="dlgPickProj">${ed.project_pinned ? 'Change Folder…' : '📁 Choose Project SFX Folder…'}</button>
+        <button class="btn sm" id="dlgRevealProj">Show in Finder</button>
+        ${ed.project_pinned ? '<button class="btn sm danger" id="dlgClearProj">Unpin</button>' : ''}
+      </div>
+    </div>
+    <div class="pcard" style="margin-bottom:12px">
+      <div class="ptop">
+        <b>1-Click NLE Drop (<kbd>d</kbd>)</b>
+        <span class="pbadge">${esc(ed.nle_full_name || 'Finder')}</span>
+      </div>
+      <p>Target editing app when you click <b>⇥ ${esc(ed.nle_label || 'NLE')}</b> or press <kbd>d</kbd>:</p>
+      <select id="dlgNleTarget" style="margin-top:4px">
+        ${nleOpts.map(([k, lbl]) => `<option value="${k}"${(ed.nle_target || 'auto') === k ? ' selected' : ''}>${esc(lbl)}</option>`).join('')}
+      </select>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap">
+        <label class="switch" style="font-size:12.5px" title="Automatically press Overwrite (.) in Premiere or F10 in Resolve after loading clip">
+          <input type="checkbox" id="dlgAutoPlace"${ed.nle_auto_place ? ' checked' : ''}><span class="sw"></span>Auto-drop at Timeline Playhead
+        </label>
+        ${ed.accessibility_ok
+          ? '<span class="pbadge">✓ macOS Accessibility Ready</span>'
+          : '<button class="btn sm" id="dlgOpenAx" type="button">Grant Accessibility (for 1-key Playhead Drop)…</button>'}
+      </div>
+    </div>
+    <div class="row-btns">
+      <button class="btn" data-v="cancel">Close</button>
+      <button class="btn y" id="dlgSaveEd">Save</button>
+    </div>`;
+  const p = openDialog(html, '#dlgSaveEd');
+  setTimeout(() => {
+    const pick = $('#dlgPickProj');
+    if (pick) pick.onclick = async () => {
+      const api = window.pywebview && window.pywebview.api;
+      let chosen = null;
+      if (api && api.choose_folders) {
+        const ps = await api.choose_folders(false);
+        if (!ps || !ps.length) return;
+        chosen = ps[0];
+      } else {
+        const d0 = await (await fetch('/api/editor', {method: 'POST', body: JSON.stringify({action: 'set', choose: true})})).json();
+        if (d0.ok) { S.editor = d0.editor; if (modal.close) modal.close('ok'); paintEditorChrome(); render(); renderPlayer(); toast(`Pinned Project SFX → ${d0.editor.project_sfx_name}`); return; }
+        if (d0.cancelled) return;
+        const askP = await ask('Pin Project SFX Folder', 'Paste the path to your episode or film SFX folder:', ed.project_sfx_dir || '', 'Pin Folder');
+        if (!askP || !askP.trim()) return;
+        chosen = askP.trim();
+      }
+      const d = await (await fetch('/api/editor', {method: 'POST', body: JSON.stringify({action: 'set', project_sfx_dir: chosen})})).json();
+      if (!d.ok) { infoBox("Couldn't pin folder", d.error || 'Failed'); return; }
+      S.editor = d.editor;
+      if (modal.close) modal.close('ok');
+      paintEditorChrome(); render(); renderPlayer(); scheduleSubclipWarmup();
+      toast(`Pinned Project SFX → ${d.editor.project_sfx_name}`);
+    };
+    const rev = $('#dlgRevealProj');
+    if (rev) rev.onclick = () => fetch('/api/editor', {method: 'POST', body: JSON.stringify({action: 'reveal_project'})});
+    const clr = $('#dlgClearProj');
+    if (clr) clr.onclick = async () => {
+      const d = await (await fetch('/api/editor', {method: 'POST', body: JSON.stringify({action: 'clear_project'})})).json();
+      if (d.ok) { S.editor = d.editor; if (modal.close) modal.close('ok'); paintEditorChrome(); render(); renderPlayer(); toast('Unpinned Project SFX folder'); }
+    };
+    const ax = $('#dlgOpenAx');
+    if (ax) ax.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'accessibility'})});
+    const sv = $('#dlgSaveEd');
+    if (sv) sv.onclick = async () => {
+      const d = await (await fetch('/api/editor', {method: 'POST', body: JSON.stringify({
+        action: 'set',
+        nle_target: $('#dlgNleTarget').value,
+        nle_auto_place: $('#dlgAutoPlace').checked,
+      })})).json();
+      if (d.ok) S.editor = d.editor;
+      if (modal.close) modal.close('ok');
+      paintEditorChrome(); render(); renderPlayer();
+      toast('Saved Editor NLE settings');
+    };
+  }, 20);
+  await p;
+}
 window.addEventListener('mousemove', e => {
   if (!dragWatch || dragWatch.fired) return;
   if (Math.hypot(e.clientX - dragWatch.x, e.clientY - dragWatch.y) >= 4) {
@@ -1712,6 +2243,8 @@ function preloadSpotSessionBuffers(sess){
   if (!sess || !sess.cues) return;
   for (const c of sess.cues) {
     if (c.muted || !c.candidates || !c.candidates.length) continue;
+    if (S.spotSoloLane && c.lane !== S.spotSoloLane) continue;
+    if (S.spotMutedLanes && S.spotMutedLanes[c.lane]) continue;
     const cand = c.candidates[Math.min(c.selected || 0, c.candidates.length - 1)];
     if (cand && typeof cand.i === 'number') ensureSpotBuffer(cand.i);
   }
@@ -1729,6 +2262,8 @@ async function scheduleSpotVoices(){
   const ctxBase = SpotAudio.ctx.currentTime;
   for (const c of sess.cues) {
     if (c.muted || !c.candidates || !c.candidates.length) continue;
+    if (S.spotSoloLane && c.lane !== S.spotSoloLane) continue;
+    if (S.spotMutedLanes && S.spotMutedLanes[c.lane]) continue;
     const cand = c.candidates[Math.min(c.selected || 0, c.candidates.length - 1)];
     if (!cand || typeof cand.i !== 'number') continue;
     const tIn = +c.timeline_in || 0, tOut = +c.timeline_out || 0, sIn = +c.source_in || 0;
@@ -1795,6 +2330,22 @@ function paintSpotTime(){
     $('#spotPh').style.left = Math.round(x) + 'px';
   }
   $('#spotPlayBtn').textContent = v.paused ? '▶ Play' : '❚❚ Pause';
+  if (!v.paused && sess.cues && sess.cues.length) {
+    const live = sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0) && c.lane !== 'ambience')
+              || sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0));
+    const lid = live ? live.id : '';
+    if (lid !== S.spotLiveId) {
+      S.spotLiveId = lid;
+      document.querySelectorAll('#spotCues .scue.live').forEach(el => el.classList.remove('live'));
+      if (lid) {
+        const el = $(`#spotCues .scue[data-cid="${lid}"]`);
+        if (el) {
+          el.classList.add('live');
+          if (!S.spotRapid) el.scrollIntoView({block: 'nearest'});
+        }
+      }
+    }
+  }
 }
 
 async function loadSpotState(fromPoll){
@@ -1894,7 +2445,9 @@ function renderSpotView(fromPoll){
   }
 
   const cues = sess.cues || [];
+  if (!S.spotSelId && cues.length) S.spotSelId = cues[0].id;
   const markedCues = cues.filter(c => !!c.marked);
+  const approvedCnt = cues.filter(c => !!c.approved).length;
   const mb = $('#spotMarkBar');
   if (mb) {
     mb.hidden = markedCues.length === 0;
@@ -1905,8 +2458,19 @@ function renderSpotView(fromPoll){
       $('#spotMarkMute').dataset.wantMute = allMuted ? '0' : '1';
     }
   }
+  const rb = $('#spotRapidBar');
+  if (rb) {
+    rb.hidden = !S.spotRapid || !cues.length;
+    $('#spotRapidBtn').classList.toggle('k', S.spotRapid);
+    $('#spotRapidBtn').classList.toggle('y', !S.spotRapid);
+    if (S.spotRapid && cues.length) {
+      const idx = Math.max(0, cues.findIndex(c => c.id === S.spotSelId));
+      $('#rapidProgLbl').textContent = `⚡ Rapid Pass · Cue ${idx + 1} of ${cues.length} · ${approvedCnt} ✓ Approved`;
+    }
+  }
+  $('#spotGroupBtn').textContent = `◫ By Shot: ${S.spotGroupShots ? 'ON' : 'OFF'}`;
   const activeCnt = cues.filter(c => !c.muted && c.candidates && c.candidates.length).length;
-  $('#spotSummaryLbl').textContent = `${activeCnt} Synced Sound Cues · ${sess.engine === 'gemini_turbo' ? 'Gemini Flash Turbo' : 'Local Vision AI'}${sess.guide_has_speech ? ' · Dialogue-Aware Gain' : ''}`;
+  $('#spotSummaryLbl').textContent = `${activeCnt} Synced Cues${approvedCnt ? ` (${approvedCnt} ✓)` : ''} · ${sess.engine === 'gemini_turbo' ? 'Gemini Flash Turbo' : 'Local Vision AI'}${sess.guide_has_speech ? ' · Dialogue-Aware Gain' : ''}`;
 
   const durV = Math.max(0.1, vid.duration || 1);
   const cutsHtml = (sess.shots || []).slice(1).map(sh => `<span class="tl-cut" style="left:${(100 * sh.start / durV).toFixed(2)}%"></span>`).join('');
@@ -1917,17 +2481,37 @@ function renderSpotView(fromPoll){
     ['transitions', 'Trans.'],
   ];
   $('#spotTlLanes').innerHTML = lanes.map(([lk, lbl]) => {
+    const isSolo = S.spotSoloLane === lk;
+    const isMute = !!(S.spotMutedLanes && S.spotMutedLanes[lk]);
+    const silenced = isMute || (S.spotSoloLane && !isSolo);
     const lcues = cues.filter(c => c.lane === lk);
     const blocks = lcues.map(c => {
       const left = Math.max(0, Math.min(98.5, 100 * ((c.timeline_in || c.start || 0) / durV)));
       const width = Math.max(1.4, Math.min(100 - left, 100 * (((c.timeline_out || c.end || 1) - (c.timeline_in || c.start || 0)) / durV)));
       const cand = (c.candidates || [])[c.selected || 0];
-      return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${c.marked ? '⚑ Marked · ' : ''}${esc(c.label)} · ${cand ? esc(cand.name) : 'No match'}">${c.marked ? '⚑ ' : ''}${esc(c.label)}</div>`;
+      return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${c.approved ? '✓ Approved · ' : ''}${c.marked ? '⚑ Marked · ' : ''}${esc(c.label)} · ${cand ? esc(cand.name) : 'No match'} (drag left/right to slide timing)">${c.approved ? '✓ ' : (c.marked ? '⚑ ' : '')}${esc(c.label)}</div>`;
     }).join('');
-    return `<div class="tl-row"><span class="tl-lbl">${lbl}</span><div class="tl-track" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
+    return `<div class="tl-row"><div class="tl-lhdr"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl} track">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl} track">M</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
   }).join('');
 
-  $('#spotCues').innerHTML = cues.map(c => {
+  const shots = sess.shots || [];
+  const shotOfCue = c => {
+    const t = (+c.hit || +c.start || 0);
+    for (let i = 0; i < shots.length; i++) {
+      if (t >= shots[i].start - 0.04 && (i === shots.length - 1 || t < shots[i].end - 0.01)) return shots[i];
+    }
+    return shots[0] || null;
+  };
+  let lastShotNo = -1;
+  const rowsOut = [];
+  for (const c of cues) {
+    if (S.spotGroupShots && shots.length > 1) {
+      const sh = shotOfCue(c);
+      if (sh && sh.shot !== lastShotNo) {
+        lastShotNo = sh.shot;
+        rowsOut.push(`<div class="shot-grp"><span>Shot ${sh.shot} · ${pclock(sh.start, durV)} – ${pclock(sh.end, durV)}</span><span>${((sh.end || 0) - (sh.start || 0)).toFixed(1)}s</span></div>`);
+      }
+    }
     const cands = c.candidates || [];
     const sel = Math.min(c.selected || 0, Math.max(0, cands.length - 1));
     const curCand = cands[sel];
@@ -1940,29 +2524,27 @@ function renderSpotView(fromPoll){
     const nudgeFrames = Math.round((c.nudge_sec || 0) * (vid.fps || 24));
     const nudgeLbl = nudgeFrames ? ` (${nudgeFrames > 0 ? '+' : ''}${nudgeFrames}f)` : '';
     const excl = (c.exclude_terms && c.exclude_terms.length) ? `<span class="sc-excl" title="Excluded words: ${esc(c.exclude_terms.join(', '))}">no ${esc(c.exclude_terms.slice(0, 2).join(', '))}</span>` : '';
-    return `<div class="scue${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}">
+    rowsOut.push(`<div class="scue${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}">
       <button class="sc-mk${c.marked ? ' on' : ''}" data-ca="mark" title="${c.marked ? 'Unmark cue' : 'Mark cue to change or batch-swap'}" aria-pressed="${c.marked ? 'true' : 'false'}">${c.marked ? '✓' : '⚑'}</button>
       <button class="sc-tc" data-ca="jump" title="Audition this cue in video">${pclock((c.hit || 0) + (c.nudge_sec || 0), durV)}${esc(nudgeLbl)}</button>
       <span class="sc-ln ln-${esc(c.lane)}">${esc(c.lane === 'transitions' ? 'trans' : c.lane)}</span>
       <div class="sc-what">
         <div class="sc-whead">
-          <b title="${esc(c.label)}">${esc(c.label)}${excl}</b>
+          <b title="${esc(c.label)} · Query: ${esc(c.query)}">${esc(c.label)}${excl}</b>
           <button class="sc-chg" data-ca="describe" title="Tell Search FX how to change this sound — e.g. 'iron sword clash, no gore' or 'shorter punchy whoosh' (c)">✎ Change…</button>
-        </div>
-        <div class="sc-qrow">
-          <input class="sc-qin" type="text" value="${esc(c.query)}" spellcheck="false" title="Type a new sound or tweak (e.g. 'iron sword clang, no gore') and press Enter">
-          <button class="btn sm" data-ca="requery" title="Match description from library">Match</button>
         </div>
       </div>
       <div class="sc-alts">${alts}</div>
       <div class="sc-tools">
+        <button class="sc-ok${c.approved ? ' on' : ''}" data-ca="approve" title="${c.approved ? 'Approved (click to unapprove)' : 'Approve cue (Enter in Rapid Pass)'}">✓</button>
         <button class="btn sm" data-ca="nudge" data-df="-2" title="Nudge 2 frames earlier">-2f</button>
         <button class="btn sm" data-ca="nudge" data-df="2" title="Nudge 2 frames later">+2f</button>
         <button class="btn sm${c.muted ? ' y' : ''}" data-ca="mute" title="${c.muted ? 'Unmute cue' : 'Mute cue'}">${c.muted ? 'Unmute' : 'Mute'}</button>
         <button class="btn sm danger" data-ca="del" title="Remove cue">×</button>
       </div>
-    </div>`;
-  }).join('');
+    </div>`);
+  }
+  $('#spotCues').innerHTML = rowsOut.join('');
 
   paintSpotTime();
 }
@@ -2308,13 +2890,90 @@ $('#spotMarkClear').onclick = async () => {
   if (d.ok) { S.spot = d.spot; renderSpotView(); }
 };
 
-$('#spotTlLanes').addEventListener('click', e => {
+$('#spotGroupBtn').onclick = () => { S.spotGroupShots = !S.spotGroupShots; renderSpotView(); };
+$('#spotRapidBtn').onclick = () => {
+  S.spotRapid = !S.spotRapid;
+  const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
+  if (S.spotRapid && cues.length) {
+    const first = cues.find(c => !c.approved && !c.muted) || cues[0];
+    auditionCue(first);
+    toast('⚡ Rapid Pass on — Space replay · N next take · Enter approve & jump next', 3000);
+  } else {
+    renderSpotView();
+  }
+};
+async function approveAndAdvanceSpotCue(muteInstead){
+  const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
+  if (!cues.length) return;
+  const curIdx = Math.max(0, cues.findIndex(c => c.id === S.spotSelId));
+  const cur = cues[curIdx];
+  const body = muteInstead ? {action: 'update_cue', id: cur.id, muted: true, approved: false} : {action: 'update_cue', id: cur.id, approved: true, muted: false};
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify(body)})).json();
+  if (!d.ok) return;
+  S.spot = d.spot;
+  const updatedCues = (S.spot.session && S.spot.session.cues) || [];
+  let nxt = null;
+  for (let off = 1; off < updatedCues.length; off++) {
+    const cand = updatedCues[(curIdx + off) % updatedCues.length];
+    if (!cand.approved && !cand.muted) { nxt = cand; break; }
+  }
+  if (!nxt && curIdx + 1 < updatedCues.length) nxt = updatedCues[curIdx + 1];
+  if (nxt) {
+    auditionCue(nxt);
+    const el = $(`#spotCues .scue[data-cid="${nxt.id}"]`);
+    if (el) el.scrollIntoView({block: 'nearest'});
+  } else {
+    pauseSpotPlayback();
+    renderSpotView();
+    toast('✓ Every cue reviewed! Ready to drag Premiere .xml or Resolve .fcpxml.', 3500);
+  }
+}
+$('#rapidReplayBtn').onclick = () => {
+  const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
+  const cur = cues.find(c => c.id === S.spotSelId) || cues[0];
+  if (cur) auditionCue(cur);
+};
+$('#rapidNextAltBtn').onclick = () => { if (S.spotSelId) cycleNextAlt([S.spotSelId], 1); };
+$('#rapidDescBtn').onclick = () => {
+  const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
+  const cur = cues.find(c => c.id === S.spotSelId) || cues[0];
+  if (cur) describeCueChange([cur.id], cur);
+};
+$('#rapidMuteBtn').onclick = () => approveAndAdvanceSpotCue(true);
+$('#rapidApproveBtn').onclick = () => approveAndAdvanceSpotCue(false);
+
+let tlDrag = null;
+$('#spotTlLanes').addEventListener('pointerdown', e => {
   const sess = S.spot && S.spot.session;
   if (!sess || !sess.video) return;
+  const smb = e.target.closest('button[data-lna]');
+  if (smb) {
+    e.preventDefault();
+    const ln = smb.dataset.ln;
+    if (smb.dataset.lna === 'solo') S.spotSoloLane = (S.spotSoloLane === ln) ? '' : ln;
+    else S.spotMutedLanes[ln] = !S.spotMutedLanes[ln];
+    renderSpotView();
+    if (!$('#spotVid').paused) scheduleSpotVoices();
+    return;
+  }
   const clipEl = e.target.closest('.tl-clip');
   if (clipEl) {
     const cue = (sess.cues || []).find(c => c.id === clipEl.dataset.cid);
-    if (cue) auditionCue(cue);
+    const trk = clipEl.closest('.tl-track');
+    if (!cue || !trk) return;
+    e.preventDefault();
+    tlDrag = {
+      cid: cue.id,
+      cue,
+      el: clipEl,
+      trkRc: trk.getBoundingClientRect(),
+      startX: e.clientX,
+      origLeftPct: parseFloat(clipEl.style.left) || 0,
+      origNudge: +cue.nudge_sec || 0,
+      moved: false,
+      nextNudge: +cue.nudge_sec || 0,
+    };
+    clipEl.setPointerCapture(e.pointerId);
     return;
   }
   const trk = e.target.closest('.tl-track');
@@ -2324,6 +2983,41 @@ $('#spotTlLanes').addEventListener('click', e => {
   $('#spotVid').currentTime = f * (sess.video.duration || 1);
   paintSpotTime();
 });
+$('#spotTlLanes').addEventListener('pointermove', e => {
+  if (!tlDrag) return;
+  const dx = e.clientX - tlDrag.startX;
+  if (!tlDrag.moved && Math.abs(dx) < 4) return;
+  tlDrag.moved = true;
+  tlDrag.el.classList.add('dragging');
+  const sess = S.spot && S.spot.session;
+  const durV = (sess && sess.video && sess.video.duration) || 1;
+  const fps = (sess && sess.video && sess.video.fps) || 24;
+  const dtRaw = (dx / Math.max(1, tlDrag.trkRc.width)) * durV;
+  const df = Math.round(dtRaw * fps);
+  const dtSnap = df / fps;
+  tlDrag.nextNudge = Math.max(-10, Math.min(10, tlDrag.origNudge + dtSnap));
+  const newLeft = Math.max(0, Math.min(98.5, tlDrag.origLeftPct + (dtSnap / durV) * 100));
+  tlDrag.el.style.left = newLeft.toFixed(2) + '%';
+});
+['pointerup', 'pointercancel'].forEach(ev => $('#spotTlLanes').addEventListener(ev, async () => {
+  if (!tlDrag) return;
+  const st = tlDrag;
+  tlDrag = null;
+  st.el.classList.remove('dragging');
+  if (!st.moved) {
+    auditionCue(st.cue);
+    return;
+  }
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'update_cue', id: st.cid, nudge_sec: st.nextNudge})})).json();
+  if (d.ok) {
+    S.spot = d.spot;
+    renderSpotView();
+    if (d.cue) auditionCue(d.cue);
+    const fps = (S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24;
+    const nf = Math.round((d.cue.nudge_sec || 0) * fps);
+    toast(`Slid cue timing (${nf >= 0 ? '+' : ''}${nf}f)`, 1800);
+  }
+}));
 
 $('#spotCues').addEventListener('click', async e => {
   const row = e.target.closest('.scue');
@@ -2344,6 +3038,11 @@ $('#spotCues').addEventListener('click', async e => {
   if (ca === 'next_alt') { await cycleNextAlt([cid], 1); return; }
   if (ca === 'prev_alt') { await cycleNextAlt([cid], -1); return; }
   if (ca === 'describe') { await describeCueChange([cid], cue); return; }
+  if (ca === 'approve') {
+    const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'update_cue', id: cid, approved: !cue.approved})})).json();
+    if (d.ok) { S.spot = d.spot; S.spotSelId = cid; renderSpotView(); }
+    return;
+  }
   if (ca === 'alt') {
     const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'update_cue', id: cid, selected: +btn.dataset.idx})})).json();
     if (d.ok) { S.spot = d.spot; renderSpotView(); auditionCue(d.cue); }
@@ -2439,6 +3138,11 @@ $('#pullsCopyBtn').onclick = exportPulls;
 $('#locList').addEventListener('click', e => { const row = e.target.closest('.loc'); if (row) locMenu(row.dataset.id); });
 $('#libAuto').onclick = () => changeLibrary({auto: true});
 document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && (e.key === '\\' || (e.shiftKey && (e.key === 'm' || e.key === 'M')))) {
+    e.preventDefault();
+    toggleMiniMode();
+    return;
+  }
   if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
   if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   const inInput = document.activeElement === $('#q') || (document.activeElement && document.activeElement.tagName === 'INPUT');
@@ -2448,7 +3152,22 @@ document.addEventListener('keydown', e => {
     const sv = $('#spotVid');
     const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
     const activeCue = cues.find(c => c.id === S.spotSelId) || cues[0] || null;
-    if (e.key === ' ') { e.preventDefault(); sv.paused ? sv.play().catch(() => {}) : sv.pause(); return; }
+    if (e.key === ' ') {
+      e.preventDefault();
+      if (S.spotRapid && activeCue && sv.paused) { auditionCue(activeCue); return; }
+      sv.paused ? sv.play().catch(() => {}) : sv.pause();
+      return;
+    }
+    if (e.key === 'Enter' && cues.length) {
+      e.preventDefault();
+      approveAndAdvanceSpotCue(false);
+      return;
+    }
+    if ((e.key === 'Backspace' || e.key === 'Delete') && S.spotRapid && activeCue) {
+      e.preventDefault();
+      approveAndAdvanceSpotCue(true);
+      return;
+    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       e.preventDefault();
       const step = (e.shiftKey ? 1.0 : (1 / ((S.spot && S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24))) * (e.key === 'ArrowLeft' ? -1 : 1);
@@ -2510,6 +3229,27 @@ document.addEventListener('keydown', e => {
     const step = (e.shiftKey ? 5 : 1) * (audio.duration < 10 ? 0.5 : 2) * (e.key === 'ArrowLeft' ? -1 : 1);
     audio.currentTime = Math.min(Math.max(0, audio.currentTime + step), Math.max(0, audio.duration - 0.05)); paintTime(); }
   else if (e.key === '/') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
+  else if (e.key === 'd') {
+    const recIdx = S.playing != null ? S.playing : (S.res[S.sel] ? S.res[S.sel].i : null);
+    if (recIdx != null) dropToNle(recIdx);
+  }
+  else if (e.key === 'i' && S.playing != null && audio.duration) {
+    const cur = audio.currentTime || 0;
+    const prevOut = (S.trim && S.trim.i === S.playing && S.trim.out > cur + 0.06) ? S.trim.out : audio.duration;
+    S.trim = {i: S.playing, in: cur, out: prevOut};
+    scheduleSubclipWarmup(); renderPlayer(); render();
+    toast(`In set at ${cur.toFixed(2)}s`);
+  }
+  else if (e.key === 'o' && S.playing != null && audio.duration) {
+    const cur = Math.max(0.08, audio.currentTime || audio.duration);
+    const prevIn = (S.trim && S.trim.i === S.playing && S.trim.in < cur - 0.06) ? S.trim.in : 0;
+    S.trim = {i: S.playing, in: prevIn, out: cur};
+    scheduleSubclipWarmup(); renderPlayer(); render();
+    toast(`Out set at ${cur.toFixed(2)}s`);
+  }
+  else if (e.key === 'x' && (S.trim || S.pitchSt)) { clearTrim(); setPitch(0); toast('Cleared sub-clip trim & pitch'); }
+  else if (e.key === '[' && S.playing != null) setPitch((S.pitchSt || 0) - 1);
+  else if (e.key === ']' && S.playing != null) setPitch((S.pitchSt || 0) + 1);
   else if (e.key === 'c') act('copy', S.sel);
   else if (e.key === 'f') act('copyfile', S.sel);
   else if (e.key === 'p') act('star', S.sel);

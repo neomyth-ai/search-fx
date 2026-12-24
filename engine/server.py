@@ -889,6 +889,7 @@ def status_payload(index):
         s["model_update"] = MODEL_UPD.refresh_local() if MODEL_UPD else None
         s["vision_model"] = A.vision_ready()
         s["vision_install"] = dict(VISION.state) if VISION else None
+        s["editor"] = A.editor_settings_public(cfg)
         s["spot_running"] = bool(STATE["spot"]["job"].get("running"))
         s["ota"] = OTA.snapshot() if OTA else None
         s["report"] = any(x["report"] for x in s["locations"])
@@ -1141,7 +1142,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "onboarding_done": done, "permissions": A.permissions_status()})
             if act == "open_privacy":
                 if sys.platform == "darwin":
-                    subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"])
+                    which = body.get("pane") or "files"
+                    pane_url = (
+                        "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
+                        if which == "accessibility"
+                        else "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
+                    )
+                    subprocess.Popen(["open", pane_url])
                 return self._send(200, {"ok": True})
             if act == "grant_drive":
                 if sys.platform != "darwin":
@@ -1168,9 +1175,105 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, {"ok": False, "error": str(e)})
             return self._send(200, {"ok": True, "started": started, "state": VISION.state})
+        if u.path == "/api/editor" and APP_MODE:
+            act = body.get("action") or "status"
+            if act == "status":
+                return self._send(200, {"ok": True, "editor": A.editor_settings_public()})
+            if act == "clear_project":
+                ed = A.set_editor_settings(project_sfx_dir="")
+                return self._send(200, {"ok": True, "editor": ed})
+            if act == "reveal_project":
+                pdir, _ = A.active_project_sfx_dir()
+                if sys.platform == "darwin" and os.path.isdir(pdir):
+                    subprocess.Popen(["open", pdir])
+                return self._send(200, {"ok": True, "path": pdir, "editor": A.editor_settings_public()})
+            if act == "set":
+                pdir = body.get("project_sfx_dir")
+                if body.get("choose"):
+                    if sys.platform != "darwin":
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    pdir, err = choose_folder(None, "Choose your editing project's SFX folder (every dropped sound or sub-clip saves cleanly here)")
+                    if err:
+                        return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                    if not pdir:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                try:
+                    ed = A.set_editor_settings(
+                        project_sfx_dir=pdir,
+                        nle_target=body.get("nle_target"),
+                        nle_auto_place=body.get("nle_auto_place") if "nle_auto_place" in body else None,
+                    )
+                except ValueError as e:
+                    return self._send(400, {"ok": False, "error": str(e)})
+                return self._send(200, {"ok": True, "editor": ed})
+            return self._send(400, {"ok": False, "error": "unknown editor action"})
         index = ix()
         if index is None:
             return self._send(503, {"error": "loading"})
+        if u.path == "/api/isolate_hit":
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"ok": False, "error": "not found"})
+            p = index.path(r)
+            if not os.path.isfile(p):
+                return self._send(404, {"ok": False, "error": "file not found"})
+            pks = peaks_for(index, r)
+            around = body.get("around")
+            t_in, t_out = L.auto_isolate_hit(pks, float(r.get("dur") or 0.0), float(around) if around is not None else None)
+            return self._send(200, {"ok": True, "start": t_in, "end": t_out, "dur": round(t_out - t_in, 3)})
+        if u.path == "/api/subclip":
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"ok": False, "error": "not found"})
+            p = index.path(r)
+            if not os.path.isfile(p):
+                return self._send(404, {"ok": False, "error": "file not found"})
+            if APP_MODE:
+                pdir, is_pinned = A.active_project_sfx_dir()
+                out_dir = pdir if (is_pinned or body.get("to_project")) else os.path.join(A.cache_dir(), "subclips")
+            else:
+                out_dir = os.path.join(CACHE, "subclips")
+                is_pinned = False
+            try:
+                clip = L.render_subclip(
+                    r, p, out_dir,
+                    start_s=body.get("start"),
+                    end_s=body.get("end"),
+                    semitones=body.get("semitones") or 0.0,
+                )
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(ok=True, in_project=is_pinned, **clip))
+        if u.path == "/api/nle_drop":
+            try:
+                r = index.recs[int(body.get("i"))]
+            except Exception:
+                return self._send(404, {"ok": False, "error": "not found"})
+            p = index.path(r)
+            if not os.path.isfile(p):
+                return self._send(404, {"ok": False, "error": "file not found"})
+            pdir, is_pinned = A.active_project_sfx_dir() if APP_MODE else (os.path.join(CACHE, "pulls"), False)
+            has_trim = (body.get("start") is not None) or (body.get("end") is not None)
+            semi = float(body.get("semitones") or 0.0)
+            try:
+                if has_trim or abs(semi) >= 0.05:
+                    clip = L.render_subclip(r, p, pdir, start_s=body.get("start"), end_s=body.get("end"), semitones=semi)
+                    staged = clip["path"]
+                elif APP_MODE:
+                    staged = A.stage_file_in_project(p, pdir)
+                else:
+                    os.makedirs(pdir, exist_ok=True)
+                    staged = os.path.join(pdir, os.path.basename(p))
+                    if not os.path.exists(staged):
+                        shutil.copy2(p, staged)
+                res = A.send_clip_to_nle(staged, target=body.get("target"), auto_place=body.get("auto_place")) if APP_MODE else {
+                    "ok": True, "path": staged, "nle": "finder", "nle_name": "Finder", "note": "Copied to pulls folder",
+                }
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(res, dest_dir=pdir, project_pinned=is_pinned))
         if u.path == "/api/spot":
             return self.spot_action(body, index)
         if u.path == "/api/reveal":
@@ -1226,7 +1329,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "pulls": 0})
             if act == "export":
                 dest = body.get("dest")
-                if body.get("choose"):
+                if not dest and APP_MODE and body.get("use_project"):
+                    pdir, is_pinned = A.active_project_sfx_dir()
+                    if is_pinned:
+                        dest = pdir
+                if body.get("choose") and not dest:
                     if sys.platform != "darwin":
                         return self._send(200, {"ok": False, "can_choose": False})
                     dest, err = choose_folder(None, "Choose a folder to copy your pulled sounds into")
@@ -1571,6 +1678,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 target["muted"] = bool(body["muted"])
             if "marked" in body:
                 target["marked"] = bool(body["marked"])
+            if "approved" in body:
+                target["approved"] = bool(body["approved"])
             if "nudge_sec" in body:
                 target["nudge_sec"] = round(max(-10.0, min(10.0, float(body["nudge_sec"] or 0.0))), 4)
             if "gain_db" in body:
@@ -1760,9 +1869,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not dest:
                     return self._send(200, {"ok": False, "cancelled": True})
             if not dest:
-                # Default staging folder next to cache or beside video when quick-dragging/opening
-                vdir_parent = os.path.dirname((sess.get("video") or {}).get("path") or "")
-                dest = vdir_parent if (vdir_parent and os.access(vdir_parent, os.W_OK)) else (A.cache_dir() if APP_MODE else CACHE)
+                # Use pinned Project SFX parent folder when set, else beside video or cache
+                if APP_MODE:
+                    pdir, is_pinned = A.active_project_sfx_dir()
+                    if is_pinned and os.access(pdir, os.W_OK):
+                        dest = pdir
+                if not dest:
+                    vdir_parent = os.path.dirname((sess.get("video") or {}).get("path") or "")
+                    dest = vdir_parent if (vdir_parent and os.access(vdir_parent, os.W_OK)) else (A.cache_dir() if APP_MODE else CACHE)
             try:
                 res = SP.export_spot_package(sess, index, dest, include_alternates=bool(body.get("include_alternates", True)))
             except (ValueError, RuntimeError, OSError) as e:

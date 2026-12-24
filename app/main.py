@@ -125,6 +125,9 @@ class Bridge(object):
     def __init__(self):
         self.window = None
         self._drag_source = None
+        self._mini = False
+        self._float_top = True
+        self._saved_frame = None
 
     def choose_folders(self, multiple=True):
         """The Mac's folder picker, as a sheet on the app's window. Returns the chosen folders ([] if cancelled)."""
@@ -226,6 +229,81 @@ class Bridge(object):
 
     def app_version(self):
         return version()
+
+    def set_mini_mode(self, on=True, float_on_top=True):
+        """Toggle the compact always-on-top NLE Companion floating strip alongside Premiere Pro or DaVinci Resolve."""
+        want = bool(on)
+        want_float = bool(float_on_top)
+        self._mini = want
+        self._float_top = want_float
+        if sys.platform != "darwin" or self.window is None:
+            return {"ok": True, "mini": self._mini, "float_on_top": self._float_top}
+        try:
+            import AppKit
+            import Foundation
+            from PyObjCTools import AppHelper
+            from webview.platforms import cocoa as wcocoa
+
+            uid = self.window.uid
+
+            def _apply():
+                inst = wcocoa.BrowserView.instances.get(uid)
+                if not inst or not getattr(inst, "window", None):
+                    return
+                nswin = inst.window
+                scr = nswin.screen() or AppKit.NSScreen.mainScreen()
+                vf = scr.visibleFrame() if scr else Foundation.NSMakeRect(0, 0, 1440, 900)
+                if want:
+                    cur = nswin.frame()
+                    if cur.size.width >= 640:
+                        self._saved_frame = (
+                            float(cur.origin.x), float(cur.origin.y),
+                            float(cur.size.width), float(cur.size.height),
+                        )
+                    nswin.setContentMinSize_(Foundation.NSMakeSize(370, 480))
+                    w = 436.0
+                    h = min(840.0, max(540.0, float(vf.size.height) - 24.0))
+                    x = float(vf.origin.x + vf.size.width) - w - 12.0
+                    y = float(vf.origin.y) + (float(vf.size.height) - h) * 0.5
+                    nswin.setLevel_(AppKit.NSFloatingWindowLevel if want_float else AppKit.NSNormalWindowLevel)
+                    nswin.setFrame_display_animate_(Foundation.NSMakeRect(x, y, w, h), True, True)
+                else:
+                    nswin.setLevel_(AppKit.NSNormalWindowLevel)
+                    nswin.setContentMinSize_(Foundation.NSMakeSize(980, 640))
+                    if self._saved_frame:
+                        sx, sy, sw, sh = self._saved_frame
+                    else:
+                        sw = min(1440.0, float(vf.size.width) - 40.0)
+                        sh = min(900.0, float(vf.size.height) - 40.0)
+                        sx = float(vf.origin.x) + (float(vf.size.width) - sw) * 0.5
+                        sy = float(vf.origin.y) + (float(vf.size.height) - sh) * 0.5
+                    nswin.setFrame_display_animate_(Foundation.NSMakeRect(sx, sy, sw, sh), True, True)
+
+            AppHelper.callAfter(_apply)
+            return {"ok": True, "mini": self._mini, "float_on_top": self._float_top}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "mini": self._mini}
+
+    def set_float_on_top(self, on=True):
+        """Pin or unpin the Search FX window above NLE windows while in Mini-Dock mode."""
+        self._float_top = bool(on)
+        if sys.platform == "darwin" and self.window is not None:
+            try:
+                import AppKit
+                from PyObjCTools import AppHelper
+                from webview.platforms import cocoa as wcocoa
+                uid = self.window.uid
+
+                def _pin():
+                    inst = wcocoa.BrowserView.instances.get(uid)
+                    if inst and getattr(inst, "window", None):
+                        lvl = AppKit.NSFloatingWindowLevel if (self._mini and self._float_top) else AppKit.NSNormalWindowLevel
+                        inst.window.setLevel_(lvl)
+
+                AppHelper.callAfter(_pin)
+            except Exception:
+                pass
+        return {"ok": True, "float_on_top": self._float_top}
 
     def open_external(self, url):
         u = str(url or "").strip()
