@@ -370,6 +370,88 @@ def host_id():
     return (h or "host")[:40]
 
 
+def dir_has_ghosts(d):
+    """True when a directory contains corrupted filesystem entries (such as APFS orphan directory records left
+    by an unplugged drive) that appear in listdir() yet fail lstat() with ENOENT and block creating that filename."""
+    try:
+        if not os.path.isdir(d):
+            return False
+        names = os.listdir(d)
+    except OSError:
+        return True
+    for fn in names:
+        try:
+            os.stat(os.path.join(d, fn))
+        except OSError:
+            return True
+    return False
+
+
+def host_dir_healthy(d):
+    if dir_has_ghosts(d):
+        return False
+    w = os.path.join(d, "work")
+    if os.path.lexists(w) and (not os.path.isdir(w) or dir_has_ghosts(w)):
+        return False
+    return True
+
+
+def host_family_dirs(idx=None, host=None):
+    """All existing host folders for this machine (<host>, <host>_2, ...) in generation order."""
+    hosts_root = os.path.join(idx or index_dir(), "hosts")
+    h = host or host_id()
+    if not os.path.isdir(hosts_root):
+        return []
+    pat = re.compile(r"^%s(?:_(\d+))?$" % re.escape(h))
+    found = []
+    try:
+        names = os.listdir(hosts_root)
+    except OSError:
+        return []
+    for name in names:
+        m = pat.match(name)
+        if not m:
+            continue
+        p = os.path.join(hosts_root, name)
+        try:
+            if os.path.isdir(p):
+                found.append((int(m.group(1) or 1), p))
+        except OSError:
+            continue
+    return [p for _, p in sorted(found)]
+
+
+def active_host_dir(idx=None, host=None):
+    """Writable host layer folder for this machine. Uses hosts/<host> normally, and automatically steps past
+    any damaged folder with APFS ghost entries to hosts/<host>_2 so updates never get stuck."""
+    idx = idx or index_dir()
+    h = host or host_id()
+    existing = host_family_dirs(idx, h)
+    for p in reversed(existing):
+        if host_dir_healthy(p):
+            return p
+    for n in range(1, 32):
+        name = h if n == 1 else "%s_%d" % (h, n)
+        p = os.path.join(idx, "hosts", name)
+        if not os.path.exists(p) and not os.path.lexists(p):
+            return p
+        if host_dir_healthy(p):
+            return p
+    return os.path.join(idx, "hosts", "%s_%d" % (h, int(time.time())))
+
+
+def healthy_reports_dir(preferred=None):
+    """Writable reports folder, stepping to reports_2 if reports/ has corrupted ghost entries."""
+    base = preferred or reports_dir()
+    if not os.path.lexists(base) or (os.path.isdir(base) and not dir_has_ghosts(base)):
+        return base
+    for n in range(2, 16):
+        cand = "%s_%d" % (base, n)
+        if not os.path.lexists(cand) or (os.path.isdir(cand) and not dir_has_ghosts(cand)):
+            return cand
+    return "%s_%d" % (base, int(time.time()))
+
+
 def load_config():
     try:
         with open(os.path.join(app_dir(), "config.json"), "r", encoding="utf-8") as f:
@@ -381,12 +463,16 @@ def load_config():
 def write_text(path, text):
     """Write a file via temp + rename so readers never see half a file."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = "%s.tmp-%s" % (path, host_id())
+    tmp = "%s.tmp-%s-%d-%d" % (path, host_id(), os.getpid(), threading.get_ident())
     with open(tmp, "w", encoding="utf-8") as f:
         f.write(text)
     try:
         os.replace(tmp, path)
     except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
 
@@ -425,11 +511,15 @@ def write_jsonl(path, rows):
 
 def save_matrix(path, mat):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = "%s.tmp-%s.npy" % (path, host_id())
+    tmp = "%s.tmp-%s-%d-%d.npy" % (path, host_id(), os.getpid(), threading.get_ident())
     np.save(tmp, mat.astype(np.float16))
     try:
         os.replace(tmp, path)
     except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
         np.save(path, mat.astype(np.float16))
 
 
@@ -2226,7 +2316,14 @@ LOCK_STALE = 300
 
 
 def _lock_path(idx=None):
-    return os.path.join(idx or index_dir(), "sync.lock")
+    d = idx or index_dir()
+    base = os.path.join(d, "sync.lock")
+    try:
+        if os.path.isdir(d) and "sync.lock" in os.listdir(d):
+            os.lstat(base)
+    except OSError:
+        return os.path.join(d, "sync_2.lock")
+    return base
 
 
 def _pid_alive(pid):

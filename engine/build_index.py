@@ -29,7 +29,7 @@ from sfxlib import np  # noqa: E402
 
 ROOT = L.library_root()
 IDX = L.index_dir()
-REPORTS = L.reports_dir()
+REPORTS = L.healthy_reports_dir(L.reports_dir())
 
 
 def log(*a):
@@ -59,9 +59,16 @@ def _real_damage(rows):
 class Target(object):
     def __init__(self, mode):
         self.mode = mode
-        self.dir = os.path.join(IDX, "base") if mode == "base" else os.path.join(IDX, "hosts", L.host_id())
+        self.dir = os.path.join(IDX, "base") if mode == "base" else L.active_host_dir(IDX)
         self.work = os.path.join(self.dir, "work")
         os.makedirs(self.work, exist_ok=True)
+        self.rescue_works = []
+        if mode == "update":
+            for hdir in L.host_family_dirs(IDX):
+                if os.path.abspath(hdir) != os.path.abspath(self.dir):
+                    hw = os.path.join(hdir, "work")
+                    if os.path.isdir(hw):
+                        self.rescue_works.append(hw)
         self.known = {}
         self.known_fps = set()
         self.known_lks = set()
@@ -272,18 +279,27 @@ def scanned_records(t):
 # ----------------------------------------------------------------------- audio
 def audio_done(t):
     """Fingerprints this machine has heard, or couldn't hear with the current listening code (not retried
-    every update). Silence stored by older code doesn't count as heard."""
-    keys = {row["fp"] for row in L.read_jsonl(t.p("measures.jsonl"))
-            if row.get("error") and row.get("fp") and row.get("lv") == L.LISTEN_VERSION}
-    for fn in sorted(os.listdir(t.work)):
-        if fn.startswith("audio-") and fn.endswith(".npz"):
-            try:
-                with np.load(os.path.join(t.work, fn)) as z:
-                    ks = [str(k) for k in z["keys"]]
-                    bad = L.not_heard(ks, z["emb"])
-                    keys.update(k for k in ks if k not in bad)
-            except Exception:
-                pass
+    every update). Silence stored by older code doesn't count as heard. Also rescues readable shards from any
+    earlier damaged sibling host folder so listening work is never redone after an unplugged drive."""
+    keys = set()
+    for wdir in list(getattr(t, "rescue_works", ())) + [t.work]:
+        keys.update(row["fp"] for row in L.read_jsonl(os.path.join(wdir, "measures.jsonl"))
+                    if row.get("error") and row.get("fp") and row.get("lv") == L.LISTEN_VERSION)
+        try:
+            fns = sorted(os.listdir(wdir))
+        except OSError:
+            continue
+        for fn in fns:
+            if fn.startswith("audio-") and fn.endswith(".npz"):
+                fp = os.path.join(wdir, fn)
+                try:
+                    os.lstat(fp)
+                    with np.load(fp) as z:
+                        ks = [str(k) for k in z["keys"]]
+                        bad = L.not_heard(ks, z["emb"])
+                        keys.update(k for k in ks if k not in bad)
+                except Exception:
+                    pass
     return keys
 
 
@@ -460,27 +476,48 @@ def stage_audio(t, budget, threads=4):
 # -------------------------------------------------------------------- finalize
 def load_audio_parts(t):
     emb = {}
-    for fn in sorted(os.listdir(t.work)):
-        if fn.startswith("audio-") and fn.endswith(".npz"):
-            with np.load(os.path.join(t.work, fn)) as z:
-                ks = [str(k) for k in z["keys"]]
-                bad = L.not_heard(ks, z["emb"])  # silence from older code never overrides a real listen
-                for k, v in zip(ks, z["emb"]):
-                    if k not in bad:
-                        emb[k] = v.astype(np.float32)
     meas = {}
-    for row in L.read_jsonl(t.p("measures.jsonl")):
-        meas[row["fp"]] = row
+    for wdir in list(getattr(t, "rescue_works", ())) + [t.work]:
+        try:
+            fns = sorted(os.listdir(wdir))
+        except OSError:
+            fns = []
+        for fn in fns:
+            if fn.startswith("audio-") and fn.endswith(".npz"):
+                fp = os.path.join(wdir, fn)
+                try:
+                    os.lstat(fp)
+                    with np.load(fp) as z:
+                        ks = [str(k) for k in z["keys"]]
+                        bad = L.not_heard(ks, z["emb"])  # silence from older code never overrides a real listen
+                        for k, v in zip(ks, z["emb"]):
+                            if k not in bad:
+                                emb[k] = v.astype(np.float32)
+                except Exception:
+                    pass
+        for row in L.read_jsonl(os.path.join(wdir, "measures.jsonl")):
+            if row.get("fp"):
+                meas[row["fp"]] = row
     return emb, meas
 
 
 def load_text_parts(t):
     emb = {}
-    for fn in sorted(os.listdir(t.work)):
-        if fn.startswith("text-") and fn.endswith(".npz"):
-            with np.load(os.path.join(t.work, fn)) as z:
-                for k, v in zip(z["keys"], z["emb"]):
-                    emb[str(k)] = v.astype(np.float32)
+    for wdir in list(getattr(t, "rescue_works", ())) + [t.work]:
+        try:
+            fns = sorted(os.listdir(wdir))
+        except OSError:
+            continue
+        for fn in fns:
+            if fn.startswith("text-") and fn.endswith(".npz"):
+                fp = os.path.join(wdir, fn)
+                try:
+                    os.lstat(fp)
+                    with np.load(fp) as z:
+                        for k, v in zip(z["keys"], z["emb"]):
+                            emb[str(k)] = v.astype(np.float32)
+                except Exception:
+                    pass
     return emb
 
 

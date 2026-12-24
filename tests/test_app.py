@@ -570,5 +570,62 @@ check("settings.json stores relative index paths (.searchfx, _SFX Search/index, 
       ([x.get("index") for x in raw_disk_settings.get("locations", [])], [x.get("index") for x in raw_local_settings.get("locations", [])]))
 check("names stay unique", Ad.unique_name("Sounds", ["sounds", "Sounds 2"]) == "Sounds 3")
 
+# ------------------------------------------------------------------ v1.3.3: self-healing index failover & shard rescue after drive ghost entries
+Ad._writable = lambda d: True
+GHOST_LIB = os.path.join(W, "Ghost Drive SFX")
+for k in range(4):
+    wav(os.path.join(GHOST_LIB, "Core Pack", "blast %02d.wav" % k), 180 + 45 * k, dur=1.5)
+data7 = os.path.join(W, "data7")
+s7 = Srv(8937, data7)
+s7.get("api/locations", {"action": "add", "path": GHOST_LIB})
+st7_init = s7.idle()
+s7.stop()
+
+# Corrupt hosts/TestMac, hosts/TestMac/work/scan.jsonl, and reports/library-check.html with ENOENT ghost entries
+# while leaving hosts/TestMac/work/audio-TestMac-*.npz intact!
+g_idx = os.path.join(GHOST_LIB, ".searchfx")
+g_host = os.path.join(g_idx, "hosts", "TestMac")
+for fn in ("files.jsonl", "audio.npy", "audio_keys.json", "state.json", "meta.json", "removed.json"):
+    p = os.path.join(g_host, fn)
+    if os.path.lexists(p):
+        os.remove(p)
+    os.symlink("/nonexistent-apfs-ghost-inode/" + fn, p)
+for fn in ("scan.jsonl", "damaged.jsonl", "scan_state.json"):
+    p = os.path.join(g_host, "work", fn)
+    if os.path.lexists(p):
+        os.remove(p)
+    os.symlink("/nonexistent-apfs-ghost-inode/" + fn, p)
+g_rep = os.path.join(g_idx, "reports")
+os.makedirs(g_rep, exist_ok=True)
+if os.path.lexists(os.path.join(g_rep, "library-check.html")):
+    os.remove(os.path.join(g_rep, "library-check.html"))
+os.symlink("/nonexistent-apfs-ghost-inode/library-check.html", os.path.join(g_rep, "library-check.html"))
+
+# Add 2 new sounds and remove 1 old sound (4 + 2 - 1 = 5 sounds)
+os.remove(os.path.join(GHOST_LIB, "Core Pack", "blast 00.wav"))
+wav(os.path.join(GHOST_LIB, "New Arcade", "laser 01.wav"), 510, dur=1.5)
+wav(os.path.join(GHOST_LIB, "New Arcade", "laser 02.wav"), 620, dur=1.5)
+
+s7b = Srv(8938, data7, extra={"SFX_CHECK_EVERY": "60"})
+s7b.get("api/check")
+s7b.get("api/sync", {"pending": True})
+st7_healed = s7b.idle()
+s7b.get("api/check")
+st7_final = s7b.get("api/status")
+log7b = open(os.path.join(W, "server-8938.log"), encoding="utf-8").read()
+s7b.stop()
+
+check("self-healing index steps past ghost entries to hosts/TestMac_2 & reports_2, rescues prior audio shards, and clears pending changes",
+      st7_init.get("with_audio") == 4
+      and st7_final.get("files") == 5 and st7_final.get("with_audio") == 5
+      and st7_final["locations"][0]["changes"]["pending"] is False
+      and st7_final["locations"][0]["changes"]["new"] == 0
+      and st7_final["locations"][0]["changes"]["removed"] == 0
+      and os.path.isdir(os.path.join(g_idx, "hosts", "TestMac_2"))
+      and st7_final.get("report") is True
+      and "audio: 2 unique sounds to analyse (4 already done)" in log7b,
+      {"files": st7_final.get("files"), "with_audio": st7_final.get("with_audio"),
+       "changes": st7_final["locations"][0].get("changes"), "report": st7_final.get("report")})
+
 print("ALL PASS" if ok else "SOME FAILED")
 sys.exit(0 if ok else 1)

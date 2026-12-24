@@ -406,6 +406,55 @@ def sources(s=None):
             for loc in s["locations"] if loc.get("enabled", True) and online(loc)]
 
 
+def _copy_readable_tree(src_dir, dst_dir):
+    """Best-effort recursive copy of readable index files, skipping any corrupted ghost filesystem entries."""
+    try:
+        names = os.listdir(src_dir)
+    except OSError:
+        return
+    os.makedirs(dst_dir, exist_ok=True)
+    for fn in names:
+        if fn.startswith("sync.lock"):
+            continue
+        sp = os.path.join(src_dir, fn)
+        dp = os.path.join(dst_dir, fn)
+        try:
+            st = os.lstat(sp)
+        except OSError:
+            continue
+        if os.path.isdir(sp) and not os.path.islink(sp):
+            _copy_readable_tree(sp, dp)
+        elif os.path.isfile(sp):
+            try:
+                if not os.path.exists(dp) or os.path.getsize(dp) != st.st_size:
+                    shutil.copy2(sp, dp)
+            except OSError:
+                pass
+
+
+def ensure_writable_index(loc_id):
+    """Verify the active host layer for a location can actually be written; if an external drive became read-only
+    or its index root is unwritable, seed a local index copy in Application Support so updates still succeed."""
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        try:
+            loc = get_location(s, loc_id)
+        except ValueError:
+            return None
+        idx = loc["index"]
+        target_host = L.active_host_dir(idx)
+        if _writable(os.path.join(target_host, "work")):
+            return {"key": loc["name"], "root": loc["path"], "idx": idx, "id": loc["id"]}
+        if loc.get("index_how") == "local":
+            return {"key": loc["name"], "root": loc["path"], "idx": idx, "id": loc["id"]}
+        local_idx = os.path.join(data_dir(), "indexes", loc_id)
+        _copy_readable_tree(idx, local_idx)
+        loc["index"] = local_idx
+        loc["index_how"] = "local"
+        save_settings(s)
+        return {"key": loc["name"], "root": loc["path"], "idx": local_idx, "id": loc["id"]}
+
+
 # ------------------------------------------------------------------ the listening model
 def model_ready(mdir=None):
     mdir = mdir or model_dir()

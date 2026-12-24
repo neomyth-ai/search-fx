@@ -1120,6 +1120,10 @@ function renderSync(s){
     } else if (r.phase === 'blocked') text = `Another Mac (${r.host}) is updating ${r.loc_name || 'the library'}. This Mac will try again shortly.`;
     else if (r.phase === 'moving') text = 'Files are still being moved or copied. Trying again in a minute.';
     else if (r.phase === 'missing') text = 'The library folder looks empty. Is the drive connected?';
+  } else if (sy.finished && Date.now() / 1000 - sy.finished < 35 && sy.code && sy.code !== 0 && sy.code !== 3 && !sy.result) {
+    const errTail = (sy.log && sy.log.length) ? sy.log[sy.log.length - 1] : `exit code ${sy.code}`;
+    text = `${at}Couldn't finish updating the index (${errTail}).`;
+    action = '<button class="btn sm k" id="syncNow">Retry now</button>';
   } else if (ch.pending) {
     const where = ch.where && ch.where.length ? ' in ' + ch.where.map(w => w[0]).join(', ') : '';
     if (ch.needs_ok) { text = `${ch.okName ? ch.okName + ': ' : ''}${plural(ch.removed, 'indexed sound')} aren't in the folder right now.`; action = '<button class="btn sm k" id="syncNow">Update anyway</button>'; }
@@ -1140,7 +1144,12 @@ function renderSync(s){
   $('#sync').hidden = !text;
   $('#syncMsg').innerHTML = esc(text) + (action ? ' ' + action : '');
   $('#syncBar').hidden = pct === null; $('#syncFill').style.width = (pct === null ? 0 : Math.round(100 * pct)) + '%';
-  const b = $('#syncNow'); if (b) b.onclick = () => syncNow(ch.needs_ok && ch.okId ? {id: ch.okId} : {pending: true});
+  const b = $('#syncNow');
+  if (b) b.onclick = async () => {
+    b.disabled = true;
+    b.textContent = 'Adding…';
+    await syncNow(ch.needs_ok && ch.okId ? {id: ch.okId} : {pending: true});
+  };
   $('#checkBtn').disabled = !!sy.running;
 }
 async function changeLibrary(body){

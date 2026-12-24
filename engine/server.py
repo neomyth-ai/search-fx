@@ -440,31 +440,51 @@ def run_queue():
         src = next((x for x in A.sources() if x["id"] == lid), None)
         if src is None:  # removed, switched off or disconnected meanwhile
             continue
+        src = A.ensure_writable_index(lid) or src
         st.update(running=True, phase="start", done=None, total=None, log=[], started=time.time(), finished=None,
                   code=None, result=None, loc=lid, loc_name=src["key"])
         idx = src["idx"]
-        reports = os.path.join(os.path.dirname(idx), "reports") if os.path.basename(os.path.dirname(idx)) == L.APP_DIRNAME \
-            else os.path.join(idx, "reports")
+        reports = _reports_dir_of({"index": idx})
         env = dict(os.environ, SFX_LIBRARY=src["root"], SFX_INDEX=idx, SFX_REPORTS=reports,
                    SFX_MODELS=os.environ.get("SFX_MODELS") or A.model_dir())
         index = ix()
         batt_auto_pause = (not st.get("manual") and on_battery()
                            and os.environ.get("SFX_BATTERY_SAVER", "1") != "0" and CHECK_EVERY >= 10)
-        if index is None or not index.rows_of.get(src["key"]) or batt_auto_pause:
-            # a new location (or battery-saver auto scan): names and details first, so it's searchable in seconds
+        loc_ch = (STATE.get("changes") or {}).get(lid) or {}
+        has_file_changes = bool(loc_ch.get("new") or loc_ch.get("changed") or loc_ch.get("removed"))
+        scan_res = None
+        if index is None or not index.rows_of.get(src["key"]) or batt_auto_pause or has_file_changes:
+            # new location, new/removed files on disk, or battery-saver auto scan:
+            # publish names, removals, and rescued embeddings first so the library updates in seconds!
             _run_build(_sync_cmd("--no-listen"), env)
+            if isinstance(st.get("result"), dict):
+                scan_res = dict(st["result"])
             try:
                 load_index()
+                check_changes_app()
             except Exception as e:
                 st["log"].append("Reload failed: %s" % e)
-            if STATE.get("stopping") or batt_auto_pause:
+            if STATE.get("stopping") or batt_auto_pause or not L.Clap.audio_available():
                 if batt_auto_pause:
                     STATE["battery_paused"] = True
                     continue
-                break
+                if scan_res:
+                    st["result"] = dict(scan_res, loc=lid, loc_name=src["key"])
+                st["last"] = dict(st.get("last") or {}, **{lid: {"result": st.get("result"), "code": st.get("code"),
+                                                                 "finished": time.time()}})
+                if STATE.get("stopping"):
+                    break
+                continue
         # listening in chunks: each publishes what it heard; other locations get their turn in between
         STATE["battery_paused"] = False
         _run_build(_sync_cmd("--budget", str(LISTEN_CHUNK)), env)
+        if scan_res and isinstance(st.get("result"), dict) and st["result"].get("phase") == "done":
+            merged = dict(st["result"])
+            for k in ("added", "moved", "removed"):
+                merged[k] = int(merged.get(k) or 0) + int(scan_res.get(k) or 0)
+            if scan_res.get("where") and not merged.get("where"):
+                merged["where"] = scan_res["where"]
+            st["result"] = merged
         if st.get("code") == 3 and not STATE.get("stopping"):
             with LOCK:
                 if lid not in STATE["queue"]:
@@ -820,9 +840,10 @@ def _changes_view(ch):
 
 def _reports_dir_of(loc):
     idx = loc["index"]
-    if os.path.basename(os.path.dirname(idx)) == L.APP_DIRNAME:
-        return os.path.join(os.path.dirname(idx), "reports")
-    return os.path.join(idx, "reports")
+    base = (os.path.join(os.path.dirname(idx), "reports")
+            if os.path.basename(os.path.dirname(idx)) == L.APP_DIRNAME
+            else os.path.join(idx, "reports"))
+    return L.healthy_reports_dir(base)
 
 
 def locations_payload(index):
@@ -1084,7 +1105,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(404, "No such location", "text/plain")
                 p = os.path.join(_reports_dir_of(loc), "library-check.html")
             else:
-                p = os.path.join(L.reports_dir(), "library-check.html")
+                p = os.path.join(L.healthy_reports_dir(L.reports_dir()), "library-check.html")
             if os.path.exists(p):
                 with open(p, "rb") as f:
                     return self._send(200, f.read(), "text/html; charset=utf-8")
@@ -1230,7 +1251,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not tag:
                 return self._send(400, {"error": "empty tag"})
             remove = bool(body.get("remove"))
-            d = os.path.join(index.source_of(r)["idx"], "hosts", L.host_id())
+            d = L.active_host_dir(index.source_of(r)["idx"])
             os.makedirs(d, exist_ok=True)
             note = {"fp": r.get("fp"), "rel": L.lrel(r), ("untag" if remove else "tag"): tag, "at": time.time(),
                     "by": L.host_id()}
@@ -1257,7 +1278,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             kind = body.get("kind")
             if kind not in ("music", "sfx", "both", "auto"):
                 return self._send(400, {"error": "kind must be music, sfx, both or auto"})
-            d = os.path.join(index.source_of(r)["idx"], "hosts", L.host_id())
+            d = L.active_host_dir(index.source_of(r)["idx"])
             os.makedirs(d, exist_ok=True)
             with open(os.path.join(d, "notes.jsonl"), "a", encoding="utf-8") as f:
                 f.write(json.dumps({"fp": r.get("fp"), "rel": L.lrel(r), "kind": kind, "at": time.time(),
@@ -1285,7 +1306,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if APP_MODE:
                 ids = [body["id"]] if body.get("id") else None
                 if ids is None and body.get("pending"):  # only the locations that have something to do
+                    if not STATE.get("changes"):
+                        check_changes_app()
                     ids = [k for k, ch in (STATE.get("changes") or {}).items() if needs_sync(ch)]
+                    if not ids:
+                        check_changes_app()
+                        ids = [k for k, ch in (STATE.get("changes") or {}).items() if needs_sync(ch)]
                 started = start_sync(manual=True, loc_ids=ids)
             else:
                 started = start_sync(manual=True)
