@@ -676,14 +676,24 @@ VIDEO_MIME = {
 }
 
 
+def _spot_file_sig():
+    try:
+        st = os.stat(SPOT_SESSION_PATH)
+        return (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return None
+
+
 def _load_spot_session():
     with _SPOT_LOCK:
-        if STATE["spot"]["session"] is None:
+        disk_sig = _spot_file_sig()
+        if STATE["spot"]["session"] is None or (disk_sig is not None and disk_sig != STATE["spot"].get("file_sig")):
             saved = L.read_json(SPOT_SESSION_PATH)
             if isinstance(saved, dict) and isinstance(saved.get("video"), dict):
                 vp = saved["video"].get("path") or ""
                 if vp and os.path.isfile(vp):
                     STATE["spot"]["session"] = saved
+                    STATE["spot"]["file_sig"] = disk_sig
         return STATE["spot"]["session"]
 
 
@@ -696,8 +706,10 @@ def _save_spot_session(sess):
                 os.remove(SPOT_SESSION_PATH)
             except OSError:
                 pass
+            STATE["spot"]["file_sig"] = None
         else:
             L.write_json(SPOT_SESSION_PATH, sess)
+            STATE["spot"]["file_sig"] = _spot_file_sig()
 
 
 def spot_payload():
@@ -1507,16 +1519,32 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if "lane" in body and body["lane"] in SP.LANE_META:
                 target["lane"] = body["lane"]
             if "query" in body and str(body["query"]).strip() and str(body["query"]).strip() != target.get("query"):
-                target["query"] = str(body["query"]).strip()[:140]
+                parsed = SP.parse_sound_instruction(body["query"], prev_query="")
+                target["query"] = parsed["query"]
                 if body.get("label"):
                     target["label"] = str(body["label"]).strip()[:64]
-                re_matched = SP.match_cue_to_library(index, target, peaks_fn=peaks_for, top_n=3)
+                if parsed["shape"]:
+                    target["shape"] = parsed["shape"]
+                if parsed["gain_delta"]:
+                    target["gain_db"] = round(max(-36.0, min(12.0, float(target.get("gain_db") or -6.0) + parsed["gain_delta"])), 1)
+                re_matched = SP.match_cue_to_library(
+                    index, target, peaks_fn=peaks_for, top_n=24,
+                    exclude_terms=parsed["exclude_terms"],
+                    dur_min_override=parsed["dur_min"],
+                    dur_max_override=parsed["dur_max"],
+                )
                 target["candidates"] = re_matched["candidates"]
                 target["selected"] = 0
             if "selected" in body:
-                target["selected"] = int(body["selected"] or 0)
+                cands = target.get("candidates") or []
+                sel = max(0, min(int(body["selected"] or 0), max(0, len(cands) - 1)))
+                target["selected"] = sel
+                if cands:
+                    SP.ensure_candidate_peak(index, cands[sel], target.get("lane") or "hits", peaks_fn=peaks_for)
             if "muted" in body:
                 target["muted"] = bool(body["muted"])
+            if "marked" in body:
+                target["marked"] = bool(body["marked"])
             if "nudge_sec" in body:
                 target["nudge_sec"] = round(max(-10.0, min(10.0, float(body["nudge_sec"] or 0.0))), 4)
             if "gain_db" in body:
@@ -1525,29 +1553,163 @@ class Handler(http.server.BaseHTTPRequestHandler):
             _save_spot_session(sess)
             return self._send(200, {"ok": True, "cue": target, "spot": spot_payload()})
 
+        if act == "next_alt":
+            # Endless 1-click alternative cycling (single cue or batch of marked cues!)
+            ids = body.get("ids") or ([body["id"]] if body.get("id") else [])
+            ids_set = {str(x) for x in ids if x}
+            step = int(body.get("step") or 1)
+            cues = sess.get("cues") or []
+            targets = [c for c in cues if c.get("id") in ids_set]
+            if not targets:
+                return self._send(404, {"ok": False, "error": "Cue not found."})
+            vdur = float(sess["video"]["duration"])
+            updated = []
+            for target in targets:
+                cands = target.get("candidates") or []
+                cur_sel = max(0, min(int(target.get("selected") or 0), max(0, len(cands) - 1)))
+                cur_cand = cands[cur_sel] if cands else None
+                # Auto-expand older 3-candidate sessions (or exhausted pools) up to 32 distinct library matches!
+                want_pool = 24 if len(cands) <= 3 else (len(cands) + 12 if (cur_sel + step >= len(cands) and len(cands) < 48) else 0)
+                if want_pool:
+                    excl_terms = set(target.get("exclude_terms") or ())
+                    re_m = SP.match_cue_to_library(index, target, peaks_fn=peaks_for, top_n=want_pool, exclude_terms=excl_terms)
+                    fresh = re_m.get("candidates") or []
+                    if cur_cand:
+                        existing_i = {x.get("i") for x in cands if x.get("i") is not None}
+                        for fc in fresh:
+                            if fc.get("i") not in existing_i:
+                                cands.append(fc)
+                                existing_i.add(fc.get("i"))
+                        target["candidates"] = cands
+                    else:
+                        cands = fresh
+                        target["candidates"] = cands
+                if cands:
+                    new_sel = (cur_sel + step) % len(cands)
+                    target["selected"] = new_sel
+                    SP.ensure_candidate_peak(index, cands[new_sel], target.get("lane") or "hits", peaks_fn=peaks_for)
+                    SP._recompute_cue_placement(target, video_dur=vdur)
+                updated.append(target)
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "cue": updated[0], "updated": len(updated), "spot": spot_payload()})
+
+        if act == "describe_change":
+            # Natural-language replacement for one cue OR all marked cues ("heavier iron sword clang, no gore")
+            ids = body.get("ids") or ([body["id"]] if body.get("id") else [])
+            ids_set = {str(x) for x in ids if x}
+            prompt = re.sub(r"\s+", " ", str(body.get("prompt") or "")).strip()
+            if not prompt:
+                return self._send(400, {"ok": False, "error": "Describe how you want this sound changed."})
+            cues = sess.get("cues") or []
+            targets = [c for c in cues if c.get("id") in ids_set]
+            if not targets:
+                return self._send(404, {"ok": False, "error": "Select or mark at least one cue first."})
+            vdur = float(sess["video"]["duration"])
+            used_counts = {}
+            updated = []
+            for target in targets:
+                cands = target.get("candidates") or []
+                cur_sel = max(0, min(int(target.get("selected") or 0), max(0, len(cands) - 1)))
+                rej = list(target.get("rejected_ids") or [])
+                if cands and cands[cur_sel].get("i") is not None:
+                    cur_i = cands[cur_sel]["i"]
+                    if cur_i not in rej:
+                        rej.append(cur_i)
+                target["rejected_ids"] = rej[-16:]
+                parsed = SP.parse_sound_instruction(prompt, prev_query=target.get("query") or "")
+                all_excl = set(target.get("exclude_terms") or ()) | parsed["exclude_terms"]
+                target["exclude_terms"] = sorted(all_excl)
+                target["query"] = parsed["query"]
+                target["user_note"] = prompt[:100]
+                if len(targets) == 1 or body.get("rename_label", True):
+                    # Give a crisp human title from their prompt while keeping it clean
+                    short_lbl = re.sub(r"(?:,|\b)\s*(?:no|not|without|less)\s+.*$", "", prompt, flags=re.I).strip(" ,.;:-")
+                    if short_lbl and len(short_lbl) >= 3:
+                        target["label"] = short_lbl[:54]
+                if parsed["shape"]:
+                    target["shape"] = parsed["shape"]
+                if parsed["gain_delta"]:
+                    target["gain_db"] = round(max(-36.0, min(12.0, float(target.get("gain_db") or -6.0) + parsed["gain_delta"])), 1)
+                if body.get("lane") in SP.LANE_META:
+                    target["lane"] = body["lane"]
+                re_m = SP.match_cue_to_library(
+                    index, target, peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
+                    exclude_indices=rej,
+                    exclude_terms=all_excl,
+                    dur_min_override=parsed["dur_min"],
+                    dur_max_override=parsed["dur_max"],
+                )
+                # Fallback without rejected_ids only if tiny library had 0 other sounds
+                if not re_m["candidates"]:
+                    re_m = SP.match_cue_to_library(
+                        index, target, peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
+                        exclude_terms=all_excl,
+                    )
+                target["candidates"] = re_m["candidates"]
+                target["selected"] = 0
+                target["muted"] = False
+                if body.get("clear_mark"):
+                    target["marked"] = False
+                SP._recompute_cue_placement(target, video_dur=vdur)
+                updated.append(target)
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "cue": updated[0], "updated": len(updated), "spot": spot_payload()})
+
+        if act == "mark":
+            cues = sess.get("cues") or []
+            if body.get("clear_all"):
+                for c in cues:
+                    c["marked"] = False
+            elif body.get("mute_marked") is not None:
+                want_m = bool(body["mute_marked"])
+                for c in cues:
+                    if c.get("marked"):
+                        c["muted"] = want_m
+            else:
+                cid = str(body.get("id") or "")
+                target = next((c for c in cues if c.get("id") == cid), None)
+                if not target:
+                    return self._send(404, {"ok": False, "error": "Cue not found."})
+                target["marked"] = (not target.get("marked")) if body.get("on") is None else bool(body["on"])
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "spot": spot_payload()})
+
         if act == "add_cue":
             vdur = float(sess["video"]["duration"])
             t_hit = max(0.0, min(vdur - 0.05, float(body.get("time") or 0.0)))
             ln = str(body.get("lane") or "hits").lower()
             if ln not in SP.LANE_META:
                 ln = "hits"
-            q = re.sub(r"\s+", " ", str(body.get("query") or "")).strip()
-            if not q:
+            raw_prompt = re.sub(r"\s+", " ", str(body.get("query") or "")).strip()
+            is_mark_pin = bool(body.get("mark_only"))
+            if not raw_prompt and not is_mark_pin:
                 return self._send(400, {"ok": False, "error": "Type a sound description for the new cue."})
+            parsed = SP.parse_sound_instruction(raw_prompt or "cinematic impact hit", prev_query="")
             raw_c = {
                 "id": "cue_%d" % int(time.time() * 1000),
                 "lane": ln,
                 "start": round(t_hit if ln in ("ambience", "foley") else max(0.0, t_hit - 0.2), 4),
                 "hit": round(t_hit, 4),
                 "end": round(min(vdur, t_hit + (5.0 if ln == "ambience" else 2.0)), 4),
-                "label": str(body.get("label") or q)[:60],
-                "query": q[:140],
-                "shape": "steady" if ln == "ambience" else "one-shot",
-                "gain_db": SP.LANE_META[ln]["default_gain"],
+                "label": ("⚑ Marked Spot — Describe sound…" if is_mark_pin and not raw_prompt else str(body.get("label") or raw_prompt)[:60]),
+                "query": parsed["query"],
+                "shape": parsed["shape"] or ("steady" if ln == "ambience" else "one-shot"),
+                "gain_db": round(SP.LANE_META[ln]["default_gain"] + parsed["gain_delta"], 1),
                 "confidence": 1.0,
                 "source": "manual",
+                "marked": bool(body.get("marked", is_mark_pin)),
+                "exclude_terms": sorted(parsed["exclude_terms"]),
             }
-            matched = SP.match_cue_to_library(index, raw_c, peaks_fn=peaks_for, top_n=3)
+            matched = SP.match_cue_to_library(
+                index, raw_c, peaks_fn=peaks_for, top_n=24,
+                exclude_terms=parsed["exclude_terms"],
+                dur_min_override=parsed["dur_min"],
+                dur_max_override=parsed["dur_max"],
+            )
+            matched["marked"] = raw_c["marked"]
+            matched["exclude_terms"] = raw_c["exclude_terms"]
+            if is_mark_pin and not raw_prompt:
+                matched["muted"] = True  # silent pin until the user describes what sound they want!
             SP._recompute_cue_placement(matched, video_dur=vdur)
             sess.setdefault("cues", []).append(matched)
             sess["cues"].sort(key=lambda c: (float(c.get("hit") or 0), SP.LANE_ORDER.index(c.get("lane") or "hits")))

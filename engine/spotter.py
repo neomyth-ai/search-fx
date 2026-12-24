@@ -932,30 +932,148 @@ def _transient_offset_sec(peaks, dur, lane):
     return round(min(dur * 0.4, (idx / float(len(arr))) * dur), 4)
 
 
-def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=3):
-    """Match one spotted cue query against the user's local Search FX index and compute frame-exact peak sync."""
+def parse_sound_instruction(prompt, prev_query=""):
+    """Turn a filmmaker's natural-language change request (e.g. 'heavier iron sword clang, no gore',
+    'make it shorter and punchier', 'soft footsteps without rain') into a clean acoustic query, negative
+    exclusions, duration bounds, shape hint, and gain adjustment."""
+    raw = re.sub(r"\s+", " ", str(prompt or "")).strip()
+    prev = re.sub(r"\s+", " ", str(prev_query or "")).strip()
+    if not raw:
+        return {"query": prev, "exclude_terms": set(), "dur_min": None, "dur_max": None, "shape": None, "gain_delta": 0.0}
+
+    exclude_terms = set()
+    # Extract negative phrases: "no X", "not X", "without X", "less X", "instead of X"
+    neg_pat = re.compile(r"(?:,|\b)\s*(?:no|not|without|less|avoid|instead of)\s+([a-z0-9][a-z0-9\s\-]{0,28}?)(?=$|[,.;]|(?:\s+(?:and|with|but|more)\b))", re.I)
+    for m in neg_pat.finditer(raw):
+        phrase = m.group(1).strip().lower()
+        for tok in re.findall(r"[a-z0-9]{3,}", phrase):
+            if tok not in ("sound", "sounds", "sfx", "audio", "effect", "effects", "the", "that", "this", "one"):
+                exclude_terms.add(tok)
+    cleaned = neg_pat.sub(" ", raw)
+    cleaned = re.sub(r"^(?:change(?:\s+it|\s+this)?\s+to|replace(?:\s+it|\s+with)?|use|give\s+me|make\s+it|i\s+want|need)\s+", "", cleaned, flags=re.I)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.;:-")
+
+    low = cleaned.lower()
+    words = re.findall(r"[a-z0-9]+", low)
+    dur_min, dur_max, shape, gain_delta = None, None, None, 0.0
+
+    if any(w in words for w in ("shorter", "short", "quick", "tight", "tighter", "snappy", "brief")):
+        dur_max = 3.2
+        shape = "one-shot"
+    elif any(w in words for w in ("longer", "long", "sustained", "extended", "continuous")):
+        dur_min = 3.0
+        shape = "steady"
+
+    if any(w in words for w in ("louder", "bigger", "harder", "heavier", "stronger", "massive", "punchier")):
+        gain_delta += 2.0
+    elif any(w in words for w in ("softer", "quieter", "subtle", "gentle", "lighter", "distant", "faint")):
+        gain_delta -= 3.0
+
+    # If the user gave only a relative modifier ("shorter and heavier", "more metallic", "punchier"), keep the existing subject!
+    modifier_vocab = {
+        "and", "or", "with", "but", "the", "this", "that", "one", "for", "from", "into", "some", "too", "way",
+        "sound", "sounds", "sfx", "audio", "effect", "effects", "take", "pick", "version", "hit", "cue",
+        "more", "less", "just", "bit", "little", "very", "much", "shorter", "short", "quick", "tight", "tighter",
+        "snappy", "brief", "longer", "long", "sustained", "extended", "continuous",
+        "louder", "loud", "bigger", "big", "harder", "hard", "heavier", "heavy", "stronger", "strong",
+        "massive", "punchier", "punchy", "softer", "soft", "quieter", "quiet", "subtle", "gentle",
+        "lighter", "light", "distant", "faint", "reverb", "echo", "dry", "wet", "metallic",
+        "wooden", "deep", "deeper", "low", "lower", "high", "higher", "bright", "brighter",
+        "dark", "darker", "clean", "cleaner", "different", "another", "other", "alternative",
+    }
+    subject_words = [w for w in words if w not in modifier_vocab and len(w) >= 3]
+    if not subject_words and prev:
+        final_q = ("%s %s" % (cleaned, prev)).strip() if cleaned else prev
+    else:
+        final_q = cleaned or prev
+
+    final_q = re.sub(r"\b(?:different|another|other|alternative)\b", " ", final_q, flags=re.I)
+    final_q = re.sub(r"\s+", " ", final_q).strip() or prev or raw
+    return {
+        "query": final_q[:140],
+        "exclude_terms": exclude_terms,
+        "dur_min": dur_min,
+        "dur_max": dur_max,
+        "shape": shape,
+        "gain_delta": gain_delta,
+    }
+
+
+def _record_matches_exclusions(r, exclude_terms):
+    if not exclude_terms:
+        return False
+    hay = " ".join([
+        str(r.get("name") or ""),
+        str(r.get("rel") or ""),
+        str(r.get("library") or ""),
+        " ".join(r.get("heard") or []),
+        " ".join(r.get("tags") or []),
+    ]).lower()
+    hay_toks = set(re.findall(r"[a-z0-9]+", hay))
+    for term in exclude_terms:
+        if term in hay_toks or (len(term) >= 4 and term in hay):
+            return True
+    return False
+
+
+def ensure_candidate_peak(index, cand, lane, peaks_fn=None):
+    """Lazily compute peak_offset on candidates beyond #4 when the user cycles to them with 1-click Next."""
+    if cand is None or cand.get("peak_ready"):
+        return cand
+    rec_i = cand.get("i")
+    p = cand.get("path")
+    r = None
+    if index is not None and isinstance(rec_i, int) and 0 <= rec_i < len(index.recs):
+        r = index.recs[rec_i]
+        p = p or index.path(r)
+    if r is not None and p and os.path.isfile(p):
+        sdur = float(cand.get("dur") or r.get("dur") or 1.0)
+        pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
+        cand["peak_offset"] = _transient_offset_sec(pks, sdur, lane)
+    else:
+        cand.setdefault("peak_offset", 0.0)
+    cand["peak_ready"] = True
+    return cand
+
+
+def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
+                         exclude_indices=None, exclude_terms=None, dur_min_override=None, dur_max_override=None):
+    """Match one spotted cue query against the user's local Search FX index, returning a deep pool of up to 24
+    distinct alternatives for endless 1-click 'Next Sound' cycling."""
     used_counts = used_counts if used_counts is not None else {}
+    exclude_indices = set(exclude_indices or ())
+    exclude_terms = set(exclude_terms or ())
     ln = cue["lane"]
     q = cue["query"]
     dur_need = max(0.3, float(cue["end"]) - float(cue["start"]))
 
     filters = {"mode": "sfx"}
-    if ln == "ambience":
+    if dur_min_override is not None:
+        filters["dur_min"] = float(dur_min_override)
+    elif ln == "ambience":
         filters["dur_min"] = min(4.0, max(1.5, dur_need * 0.5))
+
+    if dur_max_override is not None:
+        filters["dur_max"] = float(dur_max_override)
     elif ln == "hits":
         filters["dur_max"] = 18.0
     elif ln == "transitions":
         filters["dur_max"] = 15.0
 
-    hits = index.search(q, 24, filters, explain=True)
-    if len(hits) < top_n and ("dur_min" in filters or "dur_max" in filters):
-        hits = index.search(q, 24, {"mode": "sfx"}, explain=True)
+    pool_k = max(60, top_n * 3)
+    hits = index.search(q, pool_k, filters, explain=True)
+    if len(hits) < min(top_n, 6) and ("dur_min" in filters or "dur_max" in filters):
+        hits = index.search(q, pool_k, {"mode": "sfx"}, explain=True)
 
     # Keep Search FX's relevance ranking primary; use shape/duration only as a gentle tie-breaker
     want_shape = cue.get("shape")
     scored = []
     for rank, h in enumerate(hits):
+        if h["i"] in exclude_indices:
+            continue
         r = index.recs[h["i"]]
+        if _record_matches_exclusions(r, exclude_terms):
+            continue
         p = index.path(r)
         if not os.path.isfile(p):
             continue
@@ -970,18 +1088,26 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=3):
 
     cands = []
     seen_names = set()
+    seen_fps = set()
     for _, h, r, p in scored:
-        base_stem = re.sub(r"[\s_\-]*\d+$", "", (r.get("name") or "").lower())
+        fp = r.get("fp") or r.get("rel")
+        if fp in seen_fps:
+            continue
         if len(cands) >= 1 and r.get("name") in seen_names:
             continue
+        seen_fps.add(fp)
         seen_names.add(r.get("name"))
-        sdur = float(r.get("dur") or 1.0)
-        pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
-        pk_off = _transient_offset_sec(pks, sdur, ln)
         pr = L.public_record(r, p)
         pr["i"] = h["i"]
-        pr["peak_offset"] = pk_off
-        pr["peaks_mini"] = [round(float(x), 3) for x in (pks[::2] if pks and len(pks) > 80 else (pks or []))]
+        # Eagerly compute waveform-peak offset on the top 4 picks; compute lazily on #5..#24 when cycled to!
+        if len(cands) < 4:
+            sdur = float(r.get("dur") or 1.0)
+            pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
+            pr["peak_offset"] = _transient_offset_sec(pks, sdur, ln)
+            pr["peak_ready"] = True
+        else:
+            pr["peak_offset"] = 0.0
+            pr["peak_ready"] = False
         for k in ("kw", "sound", "label"):
             if k in h:
                 pr[k] = h[k]
@@ -994,8 +1120,9 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=3):
     cue_out = dict(cue)
     cue_out["candidates"] = cands
     cue_out["selected"] = 0
-    cue_out["muted"] = False
-    cue_out["nudge_sec"] = 0.0
+    cue_out.setdefault("muted", False)
+    cue_out.setdefault("marked", False)
+    cue_out.setdefault("nudge_sec", 0.0)
     _recompute_cue_placement(cue_out)
     return cue_out
 
@@ -1094,7 +1221,7 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     matched = []
     for idx, c in enumerate(raw_cues):
         c["id"] = "cue_%03d" % (idx + 1)
-        m = match_cue_to_library(index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=3)
+        m = match_cue_to_library(index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=24)
         _recompute_cue_placement(m, video_dur=info["duration"])
         matched.append(m)
         if progress:

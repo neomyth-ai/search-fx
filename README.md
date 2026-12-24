@@ -4,14 +4,14 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.3.1/Search-FX-1.3.1-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.3.1-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.3.1 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.3.2/Search-FX-1.3.2-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v1.3.2-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.3.2 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.3.1/Search-FX-1.3.1-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v1.3.1-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.3.1 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v1.3.2/Search-FX-1.3.2-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v1.3.2-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v1.3.2 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.3.1">
-      <img src="https://img.shields.io/badge/Release-v1.3.1%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.3.1" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v1.3.2">
+      <img src="https://img.shields.io/badge/Release-v1.3.2%20Latest-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v1.3.2" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -51,7 +51,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 - **AI Video Spotter → Premiere Pro & DaVinci Resolve (`NEW in v1.3.0`):**
   - **Drop any `.mp4` / `.mov` edit cut (`Video` tab or `g`):** Search FX detects exact `24 / 25 / 30 / 60 fps` scene cuts (ignoring brief lightning or muzzle flashes), locates exact visual impact frames, maps guide-track dialogue so SFX don't clash over spoken lines, and understands every shot visually **100% offline** using a compact ~155 MB CLIP-ViT ONNX vision model (plus an optional free **Gemini Flash Turbo** key for deeper story reasoning).
   - **Waveform-Peak Transient Snapping:** Automatically pre-rolls sound files that start with leading silence so the actual audio waveform peak lands squarely on the exact visual hit frame (`±0 frames`).
-  - **Live Synced Preview & Top 3 Alternates:** Watch your video right inside Search FX with a 4-track visual timeline (*Ambience · Hits · Foley · Transitions*), flip any cue between **`Alt 1 · Alt 2 · Alt 3`** from your library while the video plays, nudge by `±2 frames`, or add custom cues at the playhead.
+  - **1-Click `↻ Next` Endless Sound Cycling & Mark-to-Change (`NEW in v1.3.2`):** Watch your video right inside Search FX with a 4-track visual timeline (*Ambience · Hits · Foley · Transitions*). Tap **`↻ Next`** (`n`) on any cue to endlessly audition the next matching sound from your library (up to 24–48+ distinct takes, waveform-peak aligned automatically), drop **`⚑ Mark Frame`** (`m`) pins without stopping playback, or click **`✎ Change…`** (`c`) to redirect one or multiple marked cues in plain English — including exclusions and tweaks like *"iron sword clash, no gore"* or *"shorter punchy whoosh"*.
   - **Zero-Plugin Premiere Pro (`.xml`) & DaVinci Resolve / Final Cut (`.fcpxml`) Link:** Copies used WAVs + a muted **Alternates** track into a self-contained project folder (`0` offline media, original library untouched) and lets you **`⤢ Drag`** the synced multi-track sequence straight from Search FX into Premiere's Project bin or Resolve's Media Pool.
 - **Built for real NLE timelines (`Filmmaker Cut`):**
   - **160-Bar Waveform Scrubber:** See every hit, gap, and decay tail in the docked player before you drop a clip.
@@ -72,12 +72,12 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-1.3.1-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-1.3.1-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-1.3.2-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-1.3.2-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
 3. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
-4. **Auto-spot sound effects onto any video cut (`Video` tab or `g`):** Pick a rough cut or scene `.mp4`/`.mov`, preview the 4-track synced SFX mix live inside Search FX, swap `Alt 1 / 2 / 3` takes in one click, and drag **`⤢ Drag Premiere .xml`** or **`⤢ Drag Resolve .fcpxml`** straight into your editing timeline.
+4. **Auto-spot sound effects onto any video cut (`Video` tab or `g`):** Pick a rough cut or scene `.mp4`/`.mov`, preview the 4-track synced SFX mix live inside Search FX, tap **`↻ Next`** (`n`) to keep cycling fresh alternatives from your library, mark moments (`⚑`) and click **`✎ Change…`** (`c`) to describe a different sound, and drag **`⤢ Drag Premiere .xml`** or **`⤢ Drag Resolve .fcpxml`** straight into your editing timeline.
 5. **Stay up to date in 1 click:** Click **Check for updates** in the Library sidebar any time to check both Search FX app releases and AI listening-model updates.
 
 ### Keyboard Shortcuts
@@ -93,6 +93,8 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 | `Enter` | Reveal file in Finder |
 | `s` | Find acoustically similar sounds (*More like this*) |
 | `t` / `g` | Switch between **SFX** and **Music** / Open **AI Video Spotter** |
+| `n` / `b` *(in Video)* | 1-click **↻ Next** / **◀ Previous** alternative sound from library + instant video audition |
+| `c` / `m` *(in Video)* | **✎ Change…** (describe replacement sound) / **⚑ Mark Frame** pin at playhead |
 | `/` / `h` | Focus search bar / Home (clear search & filters) |
 
 ---

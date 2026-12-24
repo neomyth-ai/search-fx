@@ -238,8 +238,12 @@ for _ in range(100):
 
 # 0. Verify Video Spotter UI elements are served
 ui_html = urllib.request.urlopen(SRV_URL, timeout=10).read().decode("utf-8", "replace")
-check("UI serves Video Spotter tab, 4-lane timeline, high-contrast button ink, and Premiere/Resolve drag buttons",
-      all(tok in ui_html for tok in ('data-kind="video"', 'id="spotPanel"', 'id="spotDragPremiere"', 'id="spotDragResolve"', 'color:var(--ink);background:var(--paper)')),
+check("UI serves Video Spotter tab, Mark/Change/Next controls, high-contrast button ink, and Premiere/Resolve drag buttons",
+      all(tok in ui_html for tok in (
+          'data-kind="video"', 'id="spotPanel"', 'id="spotMarkFrameBtn"', 'id="spotMarkBar"',
+          'data-ca="next_alt"', 'data-ca="describe"', 'id="spotDragPremiere"', 'id="spotDragResolve"',
+          'color:var(--ink);background:var(--paper)',
+      )),
       len(ui_html))
 
 # 1. Index sound library
@@ -313,17 +317,85 @@ check("waveform-peak snapping aligns WAV with 0.55s leading silence so transient
       {"peak_offset": pk_off, "timeline_in": added_cue.get("timeline_in"),
        "source_in": added_cue.get("source_in"), "lands_at": round(actual_transient_on_timeline, 4)})
 
-# 6. Test interactive cue edits: Alt 2 swap, frame nudge, custom re-query, and mute
+# 6. Test interactive cue edits: Alt swap, frame nudge, endless 1-click Next cycling (including legacy 3-cand expansion),
+#    natural-language describe_change ("no wooden" + relative modifiers), and Mark Frame + batch replacement
 cid = added_cue["id"]
 upd_alt = api("api/spot", {"action": "update_cue", "id": cid, "selected": 1, "nudge_sec": 2.0 / 24.0})
 check("1-click Alternate swap (Alt 2) and +2f frame nudge recompute placement cleanly",
       upd_alt.get("ok") and upd_alt["cue"]["selected"] == 1 and abs(upd_alt["cue"]["nudge_sec"] - (2.0 / 24.0)) < 1e-3,
       upd_alt.get("cue", {}).get("selected"))
 
-upd_q = api("api/spot", {"action": "update_cue", "id": cid, "query": "fast air whoosh transition"})
-check("editing a cue's query re-matches Top 3 sounds from library live",
-      upd_q.get("ok") and "whoosh" in ((upd_q["cue"]["candidates"][0].get("name") or "").lower()),
-      [c.get("name") for c in (upd_q.get("cue", {}).get("candidates") or [])])
+# Simulate an older v1.3.0/v1.3.1 3-candidate cue in spot_session.json and confirm next_alt auto-expands past #3!
+sess_file = os.path.join(DATA_DIR, "spot_session.json")
+with open(sess_file, "r", encoding="utf-8") as f:
+    raw_sess = json.load(f)
+for c_item in raw_sess.get("cues", []):
+    if c_item.get("id") == cid:
+        c_item["candidates"] = c_item["candidates"][:3]
+        c_item["selected"] = 2  # sitting on #3 of 3
+with open(sess_file, "w", encoding="utf-8") as f:
+    json.dump(raw_sess, f)
+
+nxt_res = api("api/spot", {"action": "next_alt", "id": cid, "step": 1})
+nxt_cue = nxt_res.get("cue") or {}
+nxt_cands = nxt_cue.get("candidates") or []
+check("1-click next_alt auto-expands legacy 3-pick session and cycles seamlessly to #4+ with lazy peak alignment",
+      nxt_res.get("ok") and len(nxt_cands) >= 5 and nxt_cue.get("selected") == 3
+      and nxt_cands[3].get("peak_ready") is True,
+      {"pool": len(nxt_cands), "selected": nxt_cue.get("selected"), "pick4": nxt_cands[3].get("name") if len(nxt_cands) > 3 else None})
+
+prv_res = api("api/spot", {"action": "next_alt", "id": cid, "step": -1})
+check("previous alternative (step=-1) steps back cleanly",
+      prv_res.get("ok") and prv_res["cue"]["selected"] == 2,
+      prv_res.get("cue", {}).get("selected"))
+
+# Reset to pick #1 (heavy wooden door slam 01), then test describe_change ("no wooden") & relative modifier ("heavier and shorter")
+api("api/spot", {"action": "update_cue", "id": cid, "selected": 0})
+chg_res = api("api/spot", {"action": "describe_change", "ids": [cid], "prompt": "iron metal gate clang, no wooden"})
+chg_cue = chg_res.get("cue") or {}
+chg_cands = chg_cue.get("candidates") or []
+check("describe_change excludes 'no wooden' files, rejects prior take, and picks iron metal gate clang",
+      chg_res.get("ok") and bool(chg_cands)
+      and "metal" in (chg_cands[0].get("name") or "").lower()
+      and all("wooden" not in (x.get("name") or "").lower() for x in chg_cands)
+      and "wooden" in (chg_cue.get("exclude_terms") or [])
+      and len(chg_cue.get("rejected_ids") or []) >= 1,
+      {"top": chg_cands[0].get("name") if chg_cands else None, "excl": chg_cue.get("exclude_terms")})
+
+prev_gain = float(chg_cue.get("gain_db") or -6.0)
+prev_top_i = chg_cands[0]["i"]
+mod_res = api("api/spot", {"action": "describe_change", "ids": [cid], "prompt": "heavier and shorter"})
+mod_cue = mod_res.get("cue") or {}
+check("relative modifier ('heavier and shorter') keeps subject, boosts gain +2 dB, and advances past rejected take",
+      mod_res.get("ok") and "metal" in (mod_cue.get("query") or "").lower()
+      and float(mod_cue.get("gain_db") or -6.0) > prev_gain
+      and prev_top_i in (mod_cue.get("rejected_ids") or []),
+      {"query": mod_cue.get("query"), "gain_db": mod_cue.get("gain_db"), "rejected": mod_cue.get("rejected_ids")})
+
+# Test Mark Frame pin (mark_only=True) + marking existing cue + batch describe_change replacement across marked cues
+pin_res = api("api/spot", {"action": "add_cue", "time": 4.50, "lane": "hits", "mark_only": True})
+pin_cue = pin_res.get("cue") or {}
+pin_id = pin_cue.get("id")
+mk_res = api("api/spot", {"action": "mark", "id": cid, "on": True})
+batch_res = api("api/spot", {
+    "action": "describe_change",
+    "ids": [cid, pin_id],
+    "prompt": "fast air whoosh transition",
+    "lane": "transitions",
+    "clear_mark": True,
+})
+batch_cues = {c["id"]: c for c in ((batch_res.get("spot") or {}).get("session") or {}).get("cues") or []}
+check("Mark Frame drops silent marked pin and batch describe_change replaces & unmarks multiple marked cues at once",
+      pin_res.get("ok") and pin_cue.get("marked") is True and pin_cue.get("muted") is True
+      and mk_res.get("ok") and batch_res.get("ok") and batch_res.get("updated") == 2
+      and all(
+          batch_cues[k]["lane"] == "transitions"
+          and batch_cues[k]["marked"] is False
+          and batch_cues[k]["muted"] is False
+          and "whoosh" in ((batch_cues[k]["candidates"][0].get("name") or "").lower())
+          for k in (cid, pin_id)
+      ),
+      {"updated": batch_res.get("updated")})
 
 # 7. Export self-contained Premiere Pro (.xml) & DaVinci Resolve (.fcpxml) package and run strict XML validation
 EXP_PARENT = os.path.join(W, "Episode_04_Edit")
