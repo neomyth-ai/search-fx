@@ -155,6 +155,21 @@ class Bridge(object):
             return res
         return str(res[0]) if res else ""
 
+    def choose_audio(self):
+        """The Mac's file picker for selecting a Voice-Over or ADR audio file (.wav, .mp3, .m4a, .aiff, .flac)."""
+        import webview
+        kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if kind is None:
+            kind = webview.OPEN_DIALOG
+        res = self.window.create_file_dialog(
+            kind,
+            allow_multiple=False,
+            file_types=("Audio Files (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.aif;*.flac;*.ogg)", "All files (*.*)"),
+        )
+        if isinstance(res, str):
+            return res
+        return str(res[0]) if res else ""
+
     def copy_file(self, path):
         """Put the actual audio file on the Mac clipboard (Cmd+V pastes into Premiere, Resolve or Finder)."""
         p = str(path or "")

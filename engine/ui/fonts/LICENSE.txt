@@ -1,3 +1,7 @@
-Fonts bundled with Search FX, all under the SIL Open Font License 1.1 (OFL-1.1):
-  Anton (Vernon Adams), Archivo (Omnibus-Type), Inter (Rasmus Andersson), Space Mono (Colophon Foundry)
-Obtained from the Fontsource packages on npm. Full license text: https://openfontlicense.org
+Bundled Self-Hosted Studio Webfonts (Regular 400 Only — SIL Open Font License 1.1)
+==================================================================================
+- Schibsted Grotesk 400 (Bakken & Baeck / Schibsted — OFL-1.1)
+- Figtree 400 (Erik Kennedy — OFL-1.1)
+- Instrument Serif 400 (Rodrigo Fuenzalida & Jordan Egstad — OFL-1.1)
+- DM Sans 400 (Colophon Foundry — OFL-1.1)
+- JetBrains Mono 400 (JetBrains — OFL-1.1)

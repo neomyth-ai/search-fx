@@ -115,8 +115,9 @@ SPOT_BANK = [
     ("trn_sub_drop", "Deep Sub Drop Transition", "transitions", "a bold title card logo slate or dramatic scene transition", "deep low sub bass drop cinematic transition", "one-shot", -8.0),
 ]
 
-LANE_ORDER = ("ambience", "hits", "foley", "transitions", "music")
+LANE_ORDER = ("vo", "ambience", "hits", "foley", "transitions", "music")
 LANE_META = {
+    "vo": {"title": "Voice-Over & ADR", "track_name": "VO_ADR_Narration", "default_gain": -1.5},
     "ambience": {"title": "Ambience & Room Tone", "track_name": "SFX_Ambience", "default_gain": -17.0},
     "hits": {"title": "Impacts & Spot Hits", "track_name": "SFX_Hits_Impacts", "default_gain": -5.5},
     "foley": {"title": "Foley & Movement", "track_name": "SFX_Foley_Movement", "default_gain": -10.5},
@@ -1143,7 +1144,11 @@ def _recompute_cue_placement(cue, video_dur=None):
     hit_t = max(0.0, float(cue.get("hit") or 0.0) + nudge)
 
     cue.setdefault("fade_in", 0.35 if ln == "music" else (0.18 if ln == "ambience" else 0.015))
-    cue.setdefault("fade_out", 0.80 if ln == "music" else (0.22 if ln == "ambience" else 0.06))
+    cue.setdefault("fade_out", 0.80 if ln == "music" else (0.22 if ln == "ambience" else (0.04 if ln == "vo" else 0.06)))
+    cue.setdefault("space", "dry")
+    cue.setdefault("pan", 0.0)
+    cue.setdefault("distance", 0.0)
+    cue.setdefault("vol_points", [])
 
     if not cands:
         cue["timeline_in"] = round(max(0.0, float(cue.get("start") or 0.0) + nudge), 4)
@@ -1168,7 +1173,15 @@ def _recompute_cue_placement(cue, video_dur=None):
 
     pk = max(0.0, float(cand.get("peak_offset") or 0.0))
 
-    if ln in ("ambience", "music"):
+    if ln == "vo":
+        t_in = max(0.0, float(cue.get("start") or hit_t) + nudge)
+        max_end = t_in + sdur
+        if video_dur:
+            max_end = min(float(video_dur), max_end)
+        cue["timeline_in"] = round(t_in, 4)
+        cue["timeline_out"] = round(max(t_in + 0.12, max_end), 4)
+        cue["source_in"] = 0.0
+    elif ln in ("ambience", "music"):
         t_in = max(0.0, float(cue.get("start") or 0.0) + nudge)
         default_span = 12.0 if ln == "music" else 3.0
         want_end = max(t_in + 0.4, float(cue.get("end") or (t_in + default_span)) + nudge)

@@ -692,6 +692,18 @@ def choose_video_file(prompt="Choose the video cut you want sound effects spotte
     return r.stdout.strip(), None
 
 
+def choose_audio_file(prompt="Choose a Voice-Over or ADR audio file (.wav, .mp3, .m4a)"):
+    """The Mac's file picker for selecting a VO / ADR audio file when running in a browser window."""
+    script = 'POSIX path of (choose file with prompt "%s" of type {"public.audio", "wav", "mp3", "m4a", "aiff", "flac"})' % prompt.replace('"', "'")
+    try:
+        r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
+    except Exception as e:
+        return None, str(e)
+    if r.returncode != 0:
+        return None, (None if "-128" in (r.stderr or "") else (r.stderr or "").strip() or "the file picker didn't open")
+    return r.stdout.strip(), None
+
+
 # ------------------------------------------------------------------ Video Spotter orchestration
 VIDEO_MIME = {
     ".mp4": "video/mp4",
@@ -1204,6 +1216,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/spot":
             touch_active()
             return self._send(200, spot_payload())
+        if u.path == "/api/guide_peaks":
+            touch_active()
+            sess = _load_spot_session()
+            vp = ((sess or {}).get("video") or {}).get("path") or ""
+            try:
+                bins = int(q.get("bins", ["240"])[0] or 240)
+            except ValueError:
+                bins = 240
+            cdir = os.path.join(A.cache_dir() if APP_MODE else CACHE, "guide_peaks")
+            return self._send(200, dict(ok=True, **ST.extract_guide_peaks(vp, bins=bins, cache_dir=cdir)))
         if u.path == "/spot_video":
             touch_active()
             sess = _load_spot_session()
@@ -1218,16 +1240,29 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._file(vp, VIDEO_MIME.get(ext, "video/mp4"))
         if u.path == "/spot_clip_audio":
             touch_active()
-            if index is None:
-                return self._send(503, {"error": "loading"})
-            index, i, r = self._rec(q)
-            if r is None or not os.path.exists(index.path(r)):
-                return self._send(404, {"error": "file not found"})
             try:
                 s_in = float(q.get("start", ["0"])[0] or 0.0)
                 dur_s = float(q.get("dur", ["15"])[0] or 15.0)
             except ValueError:
                 s_in, dur_s = 0.0, 15.0
+            cid_q = (q.get("cid", [""])[0] or "").strip()
+            if cid_q:
+                sess_c = _load_spot_session()
+                cue_c = next((c for c in ((sess_c or {}).get("cues") or []) if c.get("id") == cid_q), None)
+                cands_c = (cue_c or {}).get("candidates") or []
+                cand_c = cands_c[min(max(0, int((cue_c or {}).get("selected") or 0)), len(cands_c) - 1)] if cands_c else None
+                cp_c = (cand_c or {}).get("path") or ""
+                if cp_c and os.path.isfile(cp_c):
+                    wav_b = _spot_clip_wav_bytes(cp_c, s_in, dur_s)
+                    if wav_b:
+                        return self._send(200, wav_b, "audio/wav")
+                    return self._file(cp_c, "audio/wav")
+                return self._send(404, {"error": "file not found"})
+            if index is None:
+                return self._send(503, {"error": "loading"})
+            index, i, r = self._rec(q)
+            if r is None or not os.path.exists(index.path(r)):
+                return self._send(404, {"error": "file not found"})
             wav_b = _spot_clip_wav_bytes(index.path(r), s_in, dur_s)
             if wav_b:
                 return self._send(200, wav_b, "audio/wav")
@@ -1912,6 +1947,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 target["nudge_sec"] = round(max(-10.0, min(10.0, float(body["nudge_sec"] or 0.0))), 4)
             if "gain_db" in body:
                 target["gain_db"] = round(max(-36.0, min(12.0, float(body["gain_db"] or 0.0))), 1)
+            if "space" in body and str(body["space"] or "dry").lower() in ST.ACOUSTIC_SPACES:
+                target["space"] = str(body["space"] or "dry").lower()
+            if "pan" in body:
+                target["pan"] = round(max(-1.0, min(1.0, float(body["pan"] or 0.0))), 2)
+            if "distance" in body:
+                target["distance"] = round(max(0.0, min(1.0, float(body["distance"] or 0.0))), 2)
             SP._recompute_cue_placement(target, video_dur=float(sess["video"]["duration"]))
             _save_spot_session(sess)
             return self._send(200, {"ok": True, "cue": target, "spot": spot_payload()})
@@ -2258,13 +2299,70 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 _sync_spot_mirror(nxt)
                 return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
 
-            if act in ("drop_library_item", "auto_score_music", "trim_clip", "split_clip", "duplicate_clip",
-                       "add_marker", "update_marker", "delete_marker", "toggle_lane_lock", "set_auto_duck"):
+            if act == "import_vo_file":
+                sess = _load_spot_session()
+                if not sess:
+                    return self._send(400, {"ok": False, "error": "Select or create an episode timeline first."})
+                ap = str(body.get("path") or "").strip()
+                if body.get("choose") and not ap:
+                    if sys.platform != "darwin":
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    ap, err = choose_audio_file("Choose Voice-Over or ADR audio file (.wav, .mp3, .m4a)")
+                    if err:
+                        return self._send(400, {"ok": False, "error": err})
+                    if not ap:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                res = STUDIO.apply_timeline_action(
+                    sess,
+                    {"sub_action": "add_vo_clip", "path": ap, "time": body.get("time") or 0.0,
+                     "label": body.get("label") or "", "source": "vo_import"},
+                    index, peaks_fn=peaks_for,
+                )
+                _sync_spot_mirror(res["session"])
+                return self._send(200, {"ok": True, "cue": res["cue"], "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act == "upload_vo_recording":
+                sess = _load_spot_session()
+                if not sess:
+                    return self._send(400, {"ok": False, "error": "Select or create an episode timeline first."})
+                b64 = str(body.get("wav_base64") or "").strip()
+                if "," in b64 and b64.startswith("data:"):
+                    b64 = b64.split(",", 1)[1]
+                if not b64:
+                    return self._send(400, {"ok": False, "error": "Empty voice-over recording."})
+                import base64
+                raw_bytes = base64.b64decode(b64)
+                if len(raw_bytes) < 64 or len(raw_bytes) > 64 * 1024 * 1024:
+                    return self._send(400, {"ok": False, "error": "Invalid voice-over recording size."})
+                snap_now = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
+                vo_dir = os.path.join(snap_now.get("active_project_sfx_dir") or SUPPORT, "VO_Recordings")
+                os.makedirs(vo_dir, exist_ok=True)
+                stamp = time.strftime("%Y%m%d_%H%M%S")
+                take_lbl = ST._slug(body.get("label") or ("Scratch_VO_%s" % stamp), "Scratch_VO")
+                out_wav = os.path.join(vo_dir, "%s.wav" % take_lbl)
+                idx_v = 2
+                while os.path.exists(out_wav):
+                    out_wav = os.path.join(vo_dir, "%s_%d.wav" % (take_lbl, idx_v))
+                    idx_v += 1
+                with open(out_wav, "wb") as wf:
+                    wf.write(raw_bytes)
+                res = STUDIO.apply_timeline_action(
+                    sess,
+                    {"sub_action": "add_vo_clip", "path": out_wav, "time": body.get("time") or 0.0,
+                     "label": body.get("label") or take_lbl.replace("_", " "), "source": "mic_recording"},
+                    index, peaks_fn=peaks_for,
+                )
+                _sync_spot_mirror(res["session"])
+                return self._send(200, {"ok": True, "cue": res["cue"], "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
+
+            if act in ("drop_library_item", "add_vo_clip", "auto_score_music", "trim_clip", "split_clip",
+                       "duplicate_clip", "add_marker", "update_marker", "delete_marker", "toggle_lane_lock",
+                       "set_auto_duck", "set_mix_console"):
                 sess = _load_spot_session()
                 res = STUDIO.apply_timeline_action(sess, dict(body, sub_action=act), index, peaks_fn=peaks_for)
                 _sync_spot_mirror(res["session"])
                 out = {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()}
-                for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music"):
+                for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music", "mix_console"):
                     if k in res:
                         out[k] = res[k]
                 return self._send(200, out)
@@ -2277,7 +2375,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 dest = body.get("dest")
                 if body.get("choose") and not dest and sys.platform == "darwin":
                     dest, err = choose_folder(snap.get("active_project_exports_dir") or None,
-                                              "Choose destination folder for 48 kHz WAV Mix, Stems & Preview MP4")
+                                              "Choose destination folder for 48 kHz Broadcast Master WAV, Stems & Mastered Video")
                     if err:
                         return self._send(400, {"ok": False, "error": err})
                     if not dest:
@@ -2285,11 +2383,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 if not dest:
                     base_exp = snap.get("active_project_exports_dir") or (A.cache_dir() if APP_MODE else CACHE)
                     stem = re.sub(r"[^\w\-\.]+", "_", str((sess.get("video") or {}).get("stem") or "Studio_Cut"))
-                    dest = os.path.join(base_exp, "%s_Studio_Master" % stem)
+                    dest = os.path.join(base_exp, "%s_Broadcast_Master" % stem)
                 mix = ST.render_studio_mixdown(
                     sess, index, dest,
                     include_stems=bool(body.get("include_stems", True)),
                     mux_video=bool(body.get("mux_video", True)),
+                    loudness_target=body.get("loudness_target"),
                 )
                 if body.get("reveal", True) and sys.platform == "darwin" and os.path.isdir(mix["folder"]):
                     subprocess.Popen(["open", mix["folder"]])

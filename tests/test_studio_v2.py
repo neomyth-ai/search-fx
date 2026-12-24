@@ -48,8 +48,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION is 2.1.2 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.1.2" and os.path.isfile(mit_lic_p)
+check("VERSION is 2.2.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.2.0" and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -177,16 +177,27 @@ for _ in range(100):
 
 # ------------------------------------------------------------------ 2. UI & Canopy Themes + Permissions Door
 ui_html = urllib.request.urlopen(SRV_URL, timeout=10).read().decode("utf-8", "replace")
-check("UI serves SearchFX Studio Project Tree, Adaptive 9:16/16:9 Monitor, Resizable 6-Track Timeline & Cue Sheet, 5 Architectural Canopy Themes, and NLE Plugin controls",
+check("UI serves Quiet Studio Console, 7-Track Waveform Timeline, Mix & Mastering Drawer, 5 Canopy Themes, and NLE Plugin controls",
       all(tok in ui_html for tok in (
           'id="themeBtn"', 'id="themeAmbient"', 'id="sideToggleBtn"',
           'id="studioSidePanel"', 'id="stProjSel"', 'id="stTree"',
           'id="spotUpper"', 'id="spotArBadge"', 'id="stDeckResizer"', 'id="stLayoutGrp"',
           'id="stUndoBtn"', 'id="stRedoBtn"', 'id="stSplitBtn"', 'id="stAddMarkerBtn"',
           'id="stAutoScoreBtn"', 'id="stMixdownBtn"', 'id="stExtBtn"', 'id="spotRuler"', 'id="stClipInsp"',
+          'id="stConsoleBtn"', 'id="stMixDrawer"', 'id="stHdrLufs"', 'id="stDeliverBtn"', 'id="stDeliverMenu"',
+          'id="stRecVoBtn"', 'id="stImportVoBtn"', 'id="mxTogPolish"', 'id="mxTogRoom"', 'id="mxTogPocket"',
+          'id="mxTogPhone"', 'id="mxAbBtn"', 'id="mxTargetQuick"', 'id="mxFaderBank"',
           'neobrutalism', 'cinema', 'aurora', 'glassmorphism', 'bento',
       )),
       len(ui_html))
+
+with urllib.request.urlopen(SRV_URL + "fonts/schibsted-grotesk-400-latin.woff2", timeout=10) as fr1, \
+     urllib.request.urlopen(SRV_URL + "fonts/jetbrains-mono-400-latin.woff2", timeout=10) as fr2:
+    f1_b, f1_ct = fr1.read(), fr1.headers.get("Content-Type")
+    f2_b, f2_ct = fr2.read(), fr2.headers.get("Content-Type")
+check("Self-hosted pure-400 Studio WOFF2 webfonts load offline with Content-Type font/woff2",
+      f1_ct == "font/woff2" and f2_ct == "font/woff2" and f1_b[:4] == b"wOF2" and f2_b[:4] == b"wOF2",
+      {"schibsted_bytes": len(f1_b), "jetbrains_bytes": len(f2_b)})
 
 check("UI enforces 100% Regular 400 typography (zero bold font weights or heavy display faces anywhere)",
       "font-weight:400!important" in ui_html
@@ -293,7 +304,7 @@ check("1-click Auto-Score matches library Music onto MUSIC track and applies -5.
       and "cello" in (mus_cue["candidates"][0]["name"].lower()),
       {"lane": mus_cue.get("lane"), "gain_db": mus_cue.get("gain_db")})
 
-# Non-destructive edge trim + fade + gain
+# Non-destructive edge trim + fade + gain + Acoustic Space, Stereo Pan, Distance & Rubber-Band Volume Keyframes
 trim_res = api("api/studio", {
     "action": "trim_clip",
     "id": hit_cid,
@@ -303,11 +314,66 @@ trim_res = api("api/studio", {
     "fade_in": 0.08,
     "fade_out": 0.25,
     "gain_db": -3.5,
+    "space": "stone_hall",
+    "pan": -0.45,
+    "distance": 0.35,
+    "vol_points": [{"t": 0.0, "db": 0.0}, {"t": 0.4, "db": -5.5}, {"t": 0.9, "db": 0.0}],
 })
-check("non-destructive clip trim updates timeline_in/out, source_in, fades, and gain_db",
+check("non-destructive clip trim updates timeline_in/out, fades, gain_db, acoustic space, pan, distance & rubber-band vol_points",
       trim_res.get("ok") and abs(trim_res["cue"]["timeline_out"] - 2.60) < 0.05
-      and trim_res["cue"]["custom_trim"] is True and trim_res["cue"]["gain_db"] == -3.5,
-      trim_res.get("cue"))
+      and trim_res["cue"]["custom_trim"] is True and trim_res["cue"]["gain_db"] == -3.5
+      and trim_res["cue"]["space"] == "stone_hall"
+      and abs(trim_res["cue"]["pan"] - (-0.45)) < 0.02
+      and abs(trim_res["cue"]["distance"] - 0.35) < 0.02
+      and len(trim_res["cue"].get("vol_points") or []) == 3,
+      {k: trim_res.get("cue", {}).get(k) for k in ("space", "pan", "distance", "vol_points")})
+
+# Guide Audio Waveform & Speech Envelope Extraction (/api/guide_peaks)
+gp_res = api("api/guide_peaks?bins=120")
+check("GET /api/guide_peaks extracts Video Guide waveform peaks and speech envelope for timeline & Voice-Pocket ducking",
+      gp_res.get("ok") and gp_res.get("has_audio") is True
+      and len(gp_res.get("peaks") or []) == 120 and len(gp_res.get("speech") or []) == 120
+      and max(gp_res.get("peaks") or [0]) > 0.1,
+      {"bins": len(gp_res.get("peaks") or []), "peak_max": max(gp_res.get("peaks") or [0])})
+
+# 7th VO / ADR Track: Direct VO File Import + Live Scratch Mic WAV Upload
+import base64
+vo_ext_wav = os.path.join(W, "Narrator_Line_01.wav")
+make_stereo_wav(vo_ext_wav, 215.0, dur=1.4)
+orig_vo_stat = (os.path.getsize(vo_ext_wav), int(os.stat(vo_ext_wav).st_mtime_ns))
+vo_imp = api("api/studio", {"action": "import_vo_file", "path": vo_ext_wav, "time": 0.25, "label": "Narrator Opening Line"})
+with open(vo_ext_wav, "rb") as vf:
+    vo_b64 = base64.b64encode(vf.read()).decode("ascii")
+vo_rec = api("api/studio", {"action": "upload_vo_recording", "wav_base64": vo_b64, "time": 2.90, "label": "Scratch ADR Breath"})
+vo_cid = (vo_rec.get("cue") or {}).get("id") or ""
+with urllib.request.urlopen(SRV_URL + ("spot_clip_audio?cid=%s&start=0&dur=0.8" % vo_cid), timeout=10) as vcr:
+    vo_slice_b = vcr.read()
+    vo_slice_ct = vcr.headers.get("Content-Type")
+check("VO / ADR track imports external VO WAVs and live scratch mic recordings with waveform peaks and /spot_clip_audio?cid= streaming",
+      vo_imp.get("ok") and vo_imp["cue"]["lane"] == "vo"
+      and len(vo_imp["cue"]["candidates"][0].get("peaks") or []) >= 40
+      and vo_rec.get("ok") and vo_rec["cue"]["lane"] == "vo"
+      and vo_slice_ct == "audio/wav" and vo_slice_b[:4] == b"RIFF",
+      {"imp_id": vo_imp.get("cue", {}).get("id"), "rec_id": vo_cid, "slice_bytes": len(vo_slice_b)})
+
+# Re-Recording Mix & Mastering Console settings persistence
+mc_res = api("api/studio", {
+    "action": "set_mix_console",
+    "mix_console": {
+        "dialogue_polish": True,
+        "room_tone_glue": True,
+        "voice_pocket": True,
+        "loudness_target": "neomyth_ott",
+        "buses": {"dialogue": 0.0, "vo": 1.0, "sfx": -0.5, "ambience": -2.0, "music": -1.5, "master": 0.0},
+    },
+})
+check("set_mix_console persists Dialogue Polish, Room-Tone Glue, Voice-Pocket ducking, 6 bus faders & -16 LUFS target",
+      mc_res.get("ok") and mc_res["mix_console"]["dialogue_polish"] is True
+      and mc_res["mix_console"]["room_tone_glue"] is True
+      and mc_res["mix_console"]["voice_pocket"] is True
+      and mc_res["mix_console"]["loudness_target"] == "neomyth_ott"
+      and mc_res["mix_console"]["buses"]["vo"] == 1.0,
+      mc_res.get("mix_console"))
 
 # Razor Split at Playhead (1.80s -> splits [1.00..2.60] into [1.00..1.80] + [1.80..2.60] with source_in=0.90!)
 split_res = api("api/studio", {"action": "split_clip", "id": hit_cid, "time": 1.80})
@@ -354,21 +420,37 @@ check("multi-step Undo & Redo restores and reapplies timeline edits cleanly",
       {"before": cues_before_del, "del": cues_after_del, "undo": cues_after_undo, "redo": cues_after_redo})
 
 # ------------------------------------------------------------------ 5. All 3 Delivery Workflows (Mixdown, XML/FCPXML, NLE Plugins)
-# Workflow A: In-Studio 48 kHz 24-bit Stereo WAV Master + Stems + Preview MP4
+# Workflow A: Two-Pass -16.0 LUFS / -1.0 dBTP Broadcast Master WAV + M&E Stem + 3 Bus Stems + Lossless Video + QC Report
 mix_dir = os.path.join(W, "Studio_Master_Out")
-mix_res = api("api/studio", {"action": "export_mixdown", "dest": mix_dir, "include_stems": True, "mux_video": True, "reveal": False})
+mix_res = api("api/studio", {
+    "action": "export_mixdown",
+    "dest": mix_dir,
+    "include_stems": True,
+    "mux_video": True,
+    "loudness_target": "neomyth_ott",
+    "reveal": False,
+})
 mix = mix_res.get("mixdown") or {}
 m_info = sf.info(mix["master_wav"]) if mix.get("master_wav") and os.path.isfile(mix["master_wav"]) else None
 m_pcm, _ = sf.read(mix["master_wav"], dtype="float32", always_2d=True) if m_info else (np.zeros((1, 2)), 48000)
-check("render_studio_mixdown produces 48kHz 24-bit Stereo WAV master (peak <= -1.0 dBTP), per-track Stems, and Preview MP4",
+qc_txt = open(mix["qc_report"], "r", encoding="utf-8").read() if mix.get("qc_report") and os.path.isfile(mix["qc_report"]) else ""
+lic_txt = open(mix["music_licence_notes"], "r", encoding="utf-8").read() if mix.get("music_licence_notes") and os.path.isfile(mix["music_licence_notes"]) else ""
+check("render_studio_mixdown produces two-pass -16 LUFS / <= -1.0 dBTP 48kHz 24-bit Master WAV, M&E WAV, 3 Broadcast Bus Stems, Per-Lane Stems, Lossless MP4 & MIX_QC_REPORT.txt",
       mix_res.get("ok") and m_info is not None
       and m_info.samplerate == 48000 and m_info.channels == 2 and m_info.subtype == "PCM_24"
-      and 0.05 < float(np.abs(m_pcm).max()) <= 0.90
-      and "hits" in (mix.get("stems") or {}) and "music" in (mix.get("stems") or {})
-      and os.path.isfile(mix.get("preview_mp4") or ""),
-      {"sr": m_info.samplerate if m_info else 0, "stems": list((mix.get("stems") or {}).keys()), "mp4": os.path.basename(mix.get("preview_mp4") or "")})
+      and float(mix.get("measured_tp_db") or 0.0) <= -1.0
+      and -16.5 <= float(mix.get("measured_lufs") or -99.0) <= -15.5
+      and os.path.isfile(mix.get("me_wav") or "")
+      and all(k in (mix.get("broadcast_stems") or {}) for k in ("vox_dialogue", "sfx_foley_ducked", "music_ambience_ducked"))
+      and all(k in (mix.get("stems") or {}) for k in ("vo", "hits", "music"))
+      and os.path.isfile(mix.get("preview_mp4") or "")
+      and "Dialogue Polish" in qc_txt and "Voice-Pocket Ducking" in qc_txt
+      and "Music & Cue Attribution Notes" in lic_txt,
+      {"lufs": mix.get("measured_lufs"), "tp_db": mix.get("measured_tp_db"),
+       "bus_stems": list((mix.get("broadcast_stems") or {}).keys()),
+       "stems": list((mix.get("stems") or {}).keys())})
 
-# Workflow B: Premiere .xml & Resolve .fcpxml with Music_Score track + user markers
+# Workflow B: Premiere .xml & Resolve .fcpxml with VO_ADR_Narration + Music_Score tracks + user markers
 xml_dir = os.path.join(W, "XML_Export")
 os.makedirs(xml_dir, exist_ok=True)
 exp_res = api("api/spot", {"action": "export", "dest": xml_dir, "reveal": False})
@@ -377,8 +459,8 @@ proot = ET.parse(exp["premiere_xml"]).getroot()
 froot = ET.parse(exp["resolve_fcpxml"]).getroot()
 track_names = [t.findtext("name") or "" for t in proot.findall(".//media/audio/track")]
 marker_names = [m.findtext("name") or "" for m in proot.findall(".//sequence/marker")]
-check("Premiere .xml & Resolve .fcpxml include Music_Score track and color-coded user timeline markers",
-      exp_res.get("ok") and "Music_Score" in track_names
+check("Premiere .xml & Resolve .fcpxml include VO_ADR_Narration + Music_Score tracks and color-coded user timeline markers",
+      exp_res.get("ok") and "Music_Score" in track_names and "VO_ADR_Narration" in track_names
       and any("Blade Clash Peak" in mn for mn in marker_names)
       and len(froot.findall(".//marker")) >= 1,
       {"tracks": track_names, "markers": marker_names})
@@ -415,7 +497,10 @@ check("0600 runtime_server.json token grants CORS access to local Premiere CEP p
 
 # ------------------------------------------------------------------ 6. Original Library Safety Guarantee
 after_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (SFX_WAV, AMB_WAV, MUS_WAV)}
-check("original sound & music library files remain 100% untouched", orig_stats == after_stats, after_stats == orig_stats)
+after_vo_stat = (os.path.getsize(vo_ext_wav), int(os.stat(vo_ext_wav).st_mtime_ns))
+check("original sound, music & imported VO files remain 100% untouched",
+      orig_stats == after_stats and orig_vo_stat == after_vo_stat,
+      after_stats == orig_stats and orig_vo_stat == after_vo_stat)
 
 srv_proc.terminate()
 srv_proc.wait()

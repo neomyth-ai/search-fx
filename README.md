@@ -4,20 +4,20 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.2/Search-FX-2.1.2-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.1.2-Apple%20Silicon%20DMG-2DD4BF?style=for-the-badge&logo=apple&logoColor=05221E&labelColor=111111" alt="Download Search FX v2.1.2 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.2.0/Search-FX-2.2.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.2.0-Apple%20Silicon%20DMG-2BB598?style=for-the-badge&logo=apple&logoColor=041E18&labelColor=111111" alt="Download Search FX v2.2.0 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.2/Search-FX-2.1.2-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.1.2-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.1.2 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.2.0/Search-FX-2.2.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.2.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.2.0 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.1.2">
-      <img src="https://img.shields.io/badge/Release-v2.1.2%20SearchFX%20Studio-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.1.2" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.2.0">
+      <img src="https://img.shields.io/badge/Release-v2.2.0%20Quiet%20Studio%20%26%20Mastering%20Suite-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.2.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
     </a>
     <img src="https://img.shields.io/badge/macOS-13.0%2B%20(Apple%20Silicon%20%2B%20Intel)-111111?style=for-the-badge" alt="macOS 13+" />
-    <img src="https://img.shields.io/badge/Studio-6--Track%20Timeline%20%2B%20Premiere%20%26%20Resolve%20Plugins-22C07A?style=for-the-badge" alt="SearchFX Studio 6-Track Timeline + Premiere & Resolve Plugins" />
+    <img src="https://img.shields.io/badge/Studio-7--Track%20Timeline%20%2B%206--Bus%20Mastering%20Console-22C07A?style=for-the-badge" alt="SearchFX Studio 7-Track Timeline + 6-Bus Mastering Console" />
     <img src="https://img.shields.io/badge/Themes-5%20Canopy%20Designs%20%C3%97%20Light%2FDark%20%C3%97%205%20Fonts-8B6CF7?style=for-the-badge" alt="5 Canopy Themes x Light/Dark x 5 Fonts" />
     <img src="https://img.shields.io/badge/License-MIT%20Core%20%2B%20Studio%20Free%20Beta-F2483B?style=for-the-badge" alt="MIT Core + Studio Free Beta" />
   </p>
@@ -45,7 +45,13 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **Reimagined Adaptive Studio UI & 5 True Theme Architectures (`NEW in v2.1.0`):**
+- **Quiet Studio Console & Full Re-Recording / Broadcast Mastering Suite (`NEW in v2.2.0`):**
+  - **Quiet Studio Console Design & Pure Regular `400` Typography:** Rebuilt from the ground up with zero nested card-inside-card clutter, a single `50px` Studio Header + anchored **`Deliver ▾`** popover, borderless tonal Finder sidebar, progressive-disclosure 4-column cue sheet, and **5 self-hosted pure Regular `400` `.woff2` webfonts** (*Schibsted Grotesk*, *Figtree*, *Instrument Serif*, *DM Sans*, *JetBrains Mono*) across all 5 architectural themes.
+  - **7-Track Waveform-Filled Timeline + Live `VO / ADR` Track:** Real audio waveforms render inside every timeline clip and the Video Guide dialogue track, joined by a dedicated **`VO / ADR`** track supporting both **`+ VO`** file import and live Mac microphone **`Rec VO`** scratch recording at the playhead, plus rubber-band **`Curve Dip`** volume keyframes.
+  - **1-Click Dialogue Polish, Room-Tone Glue & `2–4 kHz` Voice-Pocket Ducking:** Clean production dialogue in one click (`95 Hz` rumble cut, `50/60/120 Hz` hum notches, `+3 dB @ 2.55 kHz` presence lift, dynamic `6–8.5 kHz` de-esser, per-shot speaker auto-leveling, and soft-knee vocal compression), bridge dead-air dialogue cuts with spectral-matched **Room-Tone Glue**, and carve a dynamic `15 ms`-lookahead `2–4 kHz` **Voice Pocket** (`70%` stereo width narrowing) in Music only while speech is active.
+  - **"Put the Sound in the Shot" Acoustic Spaces, Pan & Distance:** Place any dry sound effect inside **`Dry` · `Small Room` · `Car Interior` · `Open Street` · `Forest` · `Stone Hall` · `Canyon`** convolution reverb spaces with equal-power `L ↔ R` stereo screen panning and `0–100%` next-room distance air absorption.
+  - **Tactile 6-Bus Mix Console & Closed-Loop Broadcast Mastering:** Open the docked **`Mix`** console for 6 bus faders & live meters (*Dialogue · VO · SFX · Ambience · Music · Master*), live Short-Term `LUFS` & `True Peak dBTP` radar, **`Phone Check`** mobile speaker translation, **`A/B`** Raw Guide bypass, and two-pass broadcast loudness mastering (**`-16.0 LUFS`** OTT House, **`-15.0 LUFS`** OTT Punch, **`-14.0 LUFS`** YouTube/Web, **`-24.0 LUFS`** Cinema; `≤ -1.0 dBTP` true-peak brickwall) outputting **`48 kHz 24-bit`** Broadcast Master WAV, International **M&E** WAV, **3 Broadcast Bus Stems**, per-lane stems, **lossless `-c:v copy` video**, and `MIX_QC_REPORT.txt`.
+- **Reimagined Adaptive Studio UI & 5 True Theme Architectures (`v2.1.0`):**
   - **5 Distinct Architectural Design Systems (Not Just Color Swaps):** *Canopy Aurora* (spatial crosshair grid, specular glass rim, emerald glow), *Frosted Glass* (`999px` refractive capsules, floating translucent islands, scenic blur backdrop), *Cinema Console* (`5px` beveled anodized hardware keycaps, amber tally LEDs, recessed darkroom wells), *Editorial Bento* (`20px` floating Swiss gallery cards on a dot-matrix canvas), and *Neo-Brutalism* (`2.2px` ink borders, `4px` hard pop shadows) — each in Light or Dark mode with bespoke vector icons, ambient SVG backdrops, and 5 mix-and-match typefaces.
   - **Aspect-Ratio-Adaptive Video Monitor (`9:16` Vertical · `1:1` Square · `16:9` Wide · `2.39:1` Scope):** Automatically reshapes the preview column to fit vertical `9:16` reels without wasted pillarboxes (giving extra horizontal width to the 6-track timeline) or expands for widescreen cinema cuts, with 1-click Theater expand.
   - **Spacious Resizable Effects Sheet & Fluid Desktop Adaptability:** Shows **8–15+ sound & music cues simultaneously** via a draggable horizontal deck splitter plus instant **`[Split View | Effects Focus | Timeline Focus]`** workspace switching, a collapsible sidebar (`⌘B`), and fluid zero-clipping topbar controls down to compact split-screen window widths.
@@ -90,7 +96,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-2.1.2-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.1.2-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-2.2.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.2.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).

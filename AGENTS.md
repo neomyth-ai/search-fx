@@ -60,6 +60,7 @@ on a Mac yet; see docs/RELEASING.md.
 - **Folders off by default:** whole disks, `/Volumes`, the home folder, and folders inside or containing
   another location.
 - **App text is plain English** for filmmakers. No jargon in the UI.
+- **Zero-bold typography (Search FX only).** Never use bold weights (`500`–`900`, `bold`, or `<strong>`/`<b>` styling) anywhere in the Search FX UI or NLE panels. Every typeface, heading, button, badge, and label runs strictly at Regular (`font-weight: 400`, `font-synthesis-weight: none`), creating hierarchy through type scale, ink contrast, spacing, and bundled `.woff2` typeface pairing rather than stroke weight.
 - **Installing.** Builds are ad-hoc signed and not notarized. On a normal Mac, drag to Applications and use
   Open Anyway once if macOS blocks the first open. If a third-party DMG helper (such as **Vorssaint**) takes
   over opening DMGs and refuses unsigned apps ("Could not install… This Mac could not verify the app"), Copy

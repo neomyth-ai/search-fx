@@ -137,6 +137,7 @@ def info_plist(version, build):
         "NSDownloadsFolderUsageDescription": usage,
         "NSRemovableVolumesUsageDescription": usage,
         "NSNetworkVolumesUsageDescription": usage,
+        "NSMicrophoneUsageDescription": "Search FX uses your microphone only when you click Record VO in SearchFX Studio to record a scratch voice-over onto the timeline.",
         "NSAppleEventsUsageDescription": "Search FX connects with Premiere Pro, DaVinci Resolve, and Finder so you can send spotted sound effects and timelines in one click.",
         # the window shows the app's own engine on http://127.0.0.1 (this Mac only)
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
