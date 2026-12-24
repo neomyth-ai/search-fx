@@ -4,14 +4,14 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.0.0/Search-FX-2.0.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.0.0-Apple%20Silicon%20DMG-FFD23F?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.0.0 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.0/Search-FX-2.1.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.1.0-Apple%20Silicon%20DMG-2DD4BF?style=for-the-badge&logo=apple&logoColor=05221E&labelColor=111111" alt="Download Search FX v2.1.0 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.0.0/Search-FX-2.0.0-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.0.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.0.0 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.1.0/Search-FX-2.1.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.1.0-Intel%20Mac%20DMG-FFFCF5?style=for-the-badge&logo=apple&logoColor=111111&labelColor=111111" alt="Download Search FX v2.1.0 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.0.0">
-      <img src="https://img.shields.io/badge/Release-v2.0.0%20SearchFX%20Studio-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.0.0" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.1.0">
+      <img src="https://img.shields.io/badge/Release-v2.1.0%20SearchFX%20Studio-3B7BFF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.1.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -45,7 +45,11 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **SearchFX Studio (`NEW in v2.0.0` — Complete Multi-Project Sound & Music Post Suite):**
+- **Reimagined Adaptive Studio UI & 5 True Theme Architectures (`NEW in v2.1.0`):**
+  - **5 Distinct Architectural Design Systems (Not Just Color Swaps):** *Canopy Aurora* (spatial crosshair grid, specular glass rim, emerald glow), *Frosted Glass* (`999px` refractive capsules, floating translucent islands, scenic blur backdrop), *Cinema Console* (`5px` beveled anodized hardware keycaps, amber tally LEDs, recessed darkroom wells), *Editorial Bento* (`20px` floating Swiss gallery cards on a dot-matrix canvas), and *Neo-Brutalism* (`2.2px` ink borders, `4px` hard pop shadows) — each in Light or Dark mode with bespoke vector icons, ambient SVG backdrops, and 5 mix-and-match typefaces.
+  - **Aspect-Ratio-Adaptive Video Monitor (`9:16` Vertical · `1:1` Square · `16:9` Wide · `2.39:1` Scope):** Automatically reshapes the preview column to fit vertical `9:16` reels without wasted pillarboxes (giving extra horizontal width to the 6-track timeline) or expands for widescreen cinema cuts, with 1-click Theater expand.
+  - **Spacious Resizable Effects Sheet & Fluid Desktop Adaptability:** Shows **8–15+ sound & music cues simultaneously** via a draggable horizontal deck splitter plus instant **`[Split View | Effects Focus | Timeline Focus]`** workspace switching, a collapsible sidebar (`⌘B`), and fluid zero-clipping topbar controls down to compact split-screen window widths.
+- **SearchFX Studio (`v2.0.0` — Complete Multi-Project Sound & Music Post Suite):**
   - **Hierarchical Studio Project Manager:** Organize series, client films, and reels into **Projects → Folders → Nested Subfolders → Episodes / Video Cuts** (or blank audio sequences), automatically maintaining clean `01_Videos/`, `02_SFX/`, `03_Music/`, and `04_Exports/` folders on disk.
   - **Pro 6-Track Sound & Music Editing Timeline (`Guide` · `Ambience` · `Hits` · `Foley` · `Transitions` · `Music / Score`):** Scrub a zoomable SMPTE ruler (`00:00:00:00`), drop color-coded **Timeline Markers** (`Shift+M`) with director notes, razor-**Split** clips at the playhead (`x`), **trim left/right clip edges** non-destructively, adjust per-clip **Gain (`dB`)** and **Fade-In / Fade-Out**, lock/solo/mute tracks, browse and drop SFX or Music from the **In-Studio Library Drawer**, click **`🎵 Auto-Score`** with automatic dialogue ducking, and step back/forward with 30-step **`⌘Z` / `⇧⌘Z` Undo & Redo**.
   - **All 3 Sound Post Workflows in One App:**
@@ -86,7 +90,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-2.0.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.0.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-2.1.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.1.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).

@@ -47,8 +47,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION is 2.0.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.0.0" and os.path.isfile(mit_lic_p)
+check("VERSION is 2.1.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.1.0" and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -176,9 +176,11 @@ for _ in range(100):
 
 # ------------------------------------------------------------------ 2. UI & Canopy Themes + Permissions Door
 ui_html = urllib.request.urlopen(SRV_URL, timeout=10).read().decode("utf-8", "replace")
-check("UI serves SearchFX Studio Project Tree, 6-Track Timeline, Clip Inspector, Canopy Themes, and NLE Plugin controls",
+check("UI serves SearchFX Studio Project Tree, Adaptive 9:16/16:9 Monitor, Resizable 6-Track Timeline & Cue Sheet, 5 Architectural Canopy Themes, and NLE Plugin controls",
       all(tok in ui_html for tok in (
-          'id="themeBtn"', 'id="studioSidePanel"', 'id="stProjSel"', 'id="stTree"',
+          'id="themeBtn"', 'id="themeAmbient"', 'id="sideToggleBtn"',
+          'id="studioSidePanel"', 'id="stProjSel"', 'id="stTree"',
+          'id="spotUpper"', 'id="spotArBadge"', 'id="stDeckResizer"', 'id="stLayoutGrp"',
           'id="stUndoBtn"', 'id="stRedoBtn"', 'id="stSplitBtn"', 'id="stAddMarkerBtn"',
           'id="stAutoScoreBtn"', 'id="stMixdownBtn"', 'id="stExtBtn"', 'id="spotRuler"', 'id="stClipInsp"',
           'neobrutalism', 'cinema', 'aurora', 'glassmorphism', 'bento',

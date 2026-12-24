@@ -197,19 +197,19 @@ def load_settings():
     s.setdefault("model_checked_at", 0)
     s.setdefault("gemini_api_key", "")
     s.setdefault("spot_engine", "auto")
-    s.setdefault("theme", "neobrutalism")
-    s.setdefault("color_mode", "light")
-    s.setdefault("font_family", "mono")
-    s.setdefault("wallpaper", {"mode": "aurora-mesh", "blur": 14, "dim": 18})
+    s.setdefault("theme", "aurora")
+    s.setdefault("color_mode", "dark")
+    s.setdefault("font_family", "avenir")
+    s.setdefault("wallpaper", {"mode": "aurora-mesh", "blur": 18, "dim": 22})
     s.setdefault("studio_license_key", "")
     return s
 
 
 def theme_settings_public(s=None):
     s = s or load_settings()
-    th = s.get("theme") if s.get("theme") in VALID_THEMES else "neobrutalism"
-    cm = s.get("color_mode") if s.get("color_mode") in VALID_MODES else "light"
-    ff = s.get("font_family") if s.get("font_family") in VALID_FONTS else THEME_DEFAULT_FONT.get(th, "mono")
+    th = s.get("theme") if s.get("theme") in VALID_THEMES else "aurora"
+    cm = s.get("color_mode") if s.get("color_mode") in VALID_MODES else "dark"
+    ff = s.get("font_family") if s.get("font_family") in VALID_FONTS else THEME_DEFAULT_FONT.get(th, "avenir")
     wp_raw = s.get("wallpaper") if isinstance(s.get("wallpaper"), dict) else {}
     wp_mode = wp_raw.get("mode") if wp_raw.get("mode") in VALID_WALLPAPERS else "aurora-mesh"
     return {
