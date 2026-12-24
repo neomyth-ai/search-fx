@@ -238,8 +238,8 @@ for _ in range(100):
 
 # 0. Verify Video Spotter UI elements are served
 ui_html = urllib.request.urlopen(SRV_URL, timeout=10).read().decode("utf-8", "replace")
-check("UI serves Video Spotter tab, 4-lane timeline, and Premiere/Resolve drag buttons",
-      all(tok in ui_html for tok in ('data-kind="video"', 'id="spotPanel"', 'id="spotDragPremiere"', 'id="spotDragResolve"')),
+check("UI serves Video Spotter tab, 4-lane timeline, high-contrast button ink, and Premiere/Resolve drag buttons",
+      all(tok in ui_html for tok in ('data-kind="video"', 'id="spotPanel"', 'id="spotDragPremiere"', 'id="spotDragResolve"', 'color:var(--ink);background:var(--paper)')),
       len(ui_html))
 
 # 1. Index sound library
