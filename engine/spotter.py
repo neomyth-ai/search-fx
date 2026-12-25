@@ -31,6 +31,7 @@ except Exception:
     sf = None
 
 import sfxlib as L
+import fx_dsp as FX
 
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"}
 VISION_URL = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main"
@@ -1149,6 +1150,8 @@ def _recompute_cue_placement(cue, video_dur=None):
     cue.setdefault("pan", 0.0)
     cue.setdefault("distance", 0.0)
     cue.setdefault("vol_points", [])
+    if isinstance(cue.get("fx"), dict):
+        cue["fx"] = FX.normalize_fx_chain(cue["fx"], legacy_cue=cue)
 
     if not cands:
         cue["timeline_in"] = round(max(0.0, float(cue.get("start") or 0.0) + nudge), 4)
@@ -1701,6 +1704,9 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
         return out_p, fid
 
     exported_cues = []
+    track_fx_map = plan.get("track_fx") if isinstance(plan.get("track_fx"), dict) else {}
+    wet_rendered_count = [0]
+
     for cue in (plan.get("cues") or []):
         if cue.get("muted"):
             continue
@@ -1709,48 +1715,87 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
             continue
         _recompute_cue_placement(cue, video_dur=video["duration"])
         sel = min(max(0, int(cue.get("selected") or 0)), len(cands) - 1)
-        picks_to_write = [(sel, False)]
+        ln_key = cue.get("lane") or "hits"
+        cue_fx = FX.normalize_fx_chain(cue.get("fx"), legacy_cue=cue)
+        trk_fx = FX.normalize_fx_chain(track_fx_map.get(ln_key)) if isinstance(track_fx_map.get(ln_key), dict) else None
+        cue_has_fx = FX.has_active_fx(cue_fx) or bool(trk_fx and FX.has_active_fx(trk_fx))
+
+        picks_to_write = [(sel, False, cue_has_fx)]
+        if include_alternates and cue_has_fx:
+            # Option 2A: Place untouched Raw Dry WAV muted right underneath the Wet FX clip on Alternates!
+            picks_to_write.append((sel, True, False))
         if include_alternates and len(cands) > 1:
             alt_idx = 1 if sel == 0 else 0
-            picks_to_write.append((alt_idx, True))
+            picks_to_write.append((alt_idx, True, False))
 
-        for c_idx, is_alt in picks_to_write:
+        for c_idx, is_alt, render_wet in picks_to_write:
             cand = cands[c_idx]
             orig_p = cand.get("path")
             if not orig_p and index is not None and isinstance(cand.get("i"), int) and 0 <= cand["i"] < len(index.recs):
                 orig_p = index.path(index.recs[cand["i"]])
             if not orig_p:
                 continue
-            copied_p, fid = stage_audio_copy(orig_p)
-            if not copied_p:
-                continue
 
-            sdur = max(0.15, float(cand.get("dur") or 1.0))
-            file_frames = max(1, int(round(sdur * fps)))
-            if is_alt:
+            if is_alt and c_idx != sel:
                 tmp_cue = dict(cue, selected=c_idx)
                 _recompute_cue_placement(tmp_cue, video_dur=video["duration"])
                 t_in, t_out, s_in = tmp_cue["timeline_in"], tmp_cue["timeline_out"], tmp_cue["source_in"]
             else:
                 t_in, t_out, s_in = cue["timeline_in"], cue["timeline_out"], cue["source_in"]
 
-            start_f = max(0, min(total_frames - 1, int(round(t_in * fps))))
-            dur_f = max(1, int(round((t_out - t_in) * fps)))
-            in_f = max(0, min(file_frames - 1, int(round(s_in * fps))))
-            if in_f + dur_f > file_frames:
-                dur_f = max(1, file_frames - in_f)
-            end_f = min(total_frames, start_f + dur_f)
-            dur_f = max(1, end_f - start_f)
-            out_f = min(file_frames, in_f + dur_f)
+            wet_info = None
+            if render_wet and sf is not None:
+                safe_cid = re.sub(r"[^A-Za-z0-9_-]+", "", str(cue.get("id") or "cue"))
+                orig_stem = re.sub(r"[^A-Za-z0-9._-]+", "_", os.path.splitext(os.path.basename(orig_p))[0])[:44]
+                wet_p = os.path.join(sfx_dir, "%s__FX_%s.wav" % (orig_stem, safe_cid))
+                wet_info = FX.render_cue_wet_wav(orig_p, s_in, max(0.08, t_out - t_in), cue, track_fx=trk_fx, out_wav=wet_p, sr=48000)
+
+            if wet_info and os.path.isfile(wet_info["path"]):
+                copied_p = wet_info["path"]
+                fid = "sfx-fx-file-%d" % file_seq[0]
+                file_seq[0] += 1
+                copied_map[copied_p] = (copied_p, fid)
+                wet_rendered_count[0] += 1
+                file_frames = max(1, int(round(float(wet_info["dur"]) * fps)))
+                start_f = max(0, min(total_frames - 1, int(round(t_in * fps))))
+                end_f = min(total_frames, start_f + file_frames)
+                dur_f = max(1, end_f - start_f)
+                in_f = 0
+                out_f = min(file_frames, dur_f)
+                fx_tag = ", ".join((wet_info.get("fx_modules") or ["FX"])[:3])
+                clip_lbl = "%s [FX: %s] — %s" % (cue.get("label") or "Cue", fx_tag, cand.get("name") or os.path.basename(orig_p))
+                c_sr, c_ch, c_bits = 48000, 2, 24
+            else:
+                copied_p, fid = stage_audio_copy(orig_p)
+                if not copied_p:
+                    continue
+                sdur = max(0.15, float(cand.get("dur") or 1.0))
+                file_frames = max(1, int(round(sdur * fps)))
+                start_f = max(0, min(total_frames - 1, int(round(t_in * fps))))
+                dur_f = max(1, int(round((t_out - t_in) * fps)))
+                in_f = max(0, min(file_frames - 1, int(round(s_in * fps))))
+                if in_f + dur_f > file_frames:
+                    dur_f = max(1, file_frames - in_f)
+                end_f = min(total_frames, start_f + dur_f)
+                dur_f = max(1, end_f - start_f)
+                out_f = min(file_frames, in_f + dur_f)
+                prefix = "[DRY RAW] " if (is_alt and c_idx == sel and cue_has_fx) else ""
+                clip_lbl = "%s%s — %s" % (prefix, cue.get("label") or "Cue", cand.get("name") or os.path.basename(copied_p))
+                c_sr = cand.get("sr") or 48000
+                c_ch = cand.get("ch") or 2
+                c_bits = cand.get("bits") or 24
+
             hit_f = max(start_f, min(end_f, int(round((float(cue.get("hit") or t_in) + float(cue.get("nudge_sec") or 0.0)) * fps))))
 
             exported_cues.append({
-                "lane": cue.get("lane") or "hits",
+                "lane": ln_key,
                 "is_alt": is_alt,
+                "is_dry_backup": bool(is_alt and c_idx == sel and cue_has_fx),
+                "is_wet_fx": bool(wet_info),
                 "cue_label": cue.get("label") or cue.get("query") or "SFX",
                 "query": cue.get("query") or "",
                 "sound_name": cand.get("name") or os.path.basename(copied_p),
-                "clip_label": "%s — %s" % (cue.get("label") or "Cue", cand.get("name") or os.path.basename(copied_p)),
+                "clip_label": clip_lbl,
                 "copied_path": copied_p,
                 "file_id": fid,
                 "file_frames": file_frames,
@@ -1760,9 +1805,9 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
                 "out_f": out_f,
                 "hit_f": hit_f,
                 "gain_db": float(cue.get("gain_db") if cue.get("gain_db") is not None else -6.0),
-                "sr": cand.get("sr") or 48000,
-                "ch": cand.get("ch") or 2,
-                "bits": cand.get("bits") or 24,
+                "sr": c_sr,
+                "ch": c_ch,
+                "bits": c_bits,
             })
 
     premiere_xml = os.path.join(pkg_dir, "%s_SearchFX_Premiere.xml" % safe_stem)
@@ -1795,6 +1840,7 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
         "premiere_xml": premiere_xml,
         "resolve_fcpxml": resolve_fcpxml,
         "copied_files": len(copied_map),
+        "wet_fx_files": wet_rendered_count[0],
         "placed_clips": sum(1 for x in exported_cues if not x["is_alt"]),
         "alt_clips": sum(1 for x in exported_cues if x["is_alt"]),
     }

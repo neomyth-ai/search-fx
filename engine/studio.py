@@ -42,10 +42,11 @@ except Exception:
     sf = None
 
 import sfxlib as L
+import fx_dsp as FX
 import spotter as SP
 
 STUDIO_EDITION = "free_beta"
-STUDIO_VERSION = "2.2.0"
+STUDIO_VERSION = "2.3.0"
 MARKER_COLORS = ("gold", "red", "emerald", "cyan", "violet")
 
 LOUDNESS_TARGETS = {
@@ -331,12 +332,20 @@ class StudioManager(object):
         sess.setdefault("locked_lanes", [])
         sess.setdefault("auto_duck_music", True)
         sess["mix_console"] = normalize_mix_console(sess.get("mix_console"), sess.get("auto_duck_music", True))
+        tfx = sess.get("track_fx")
+        sess["track_fx"] = {
+            ln: FX.normalize_fx_chain(v)
+            for ln, v in (tfx.items() if isinstance(tfx, dict) else ())
+            if ln in SP.LANE_META and isinstance(v, dict)
+        }
         for c in (sess.get("cues") or []):
             if isinstance(c, dict):
                 c.setdefault("space", "dry")
                 c.setdefault("pan", 0.0)
                 c.setdefault("distance", 0.0)
                 c.setdefault("vol_points", [])
+                if isinstance(c.get("fx"), dict):
+                    c["fx"] = FX.normalize_fx_chain(c["fx"], legacy_cue=c)
         return sess
 
     def ensure_initialized(self, legacy_spot_session_path=None):
@@ -404,6 +413,10 @@ class StudioManager(object):
                 "active_project_exports_dir": os.path.join(active_proj["root_dir"], "04_Exports") if active_proj else "",
                 "loudness_targets": list(LOUDNESS_TARGETS.values()),
                 "acoustic_spaces": [{"id": k, "label": v["label"]} for k, v in ACOUSTIC_SPACES.items()],
+                "reverb_spaces": [{"id": k, "label": v["label"], "base_decay": v["base_decay"]} for k, v in FX.REVERB_SPACES.items()],
+                "worldizer_modes": [{"id": k, "label": v["label"]} for k, v in FX.WORLDIZER_MODES.items()],
+                "fx_presets": FX.STORY_FX_PRESETS,
+                "custom_fx_presets": list((settings or {}).get("custom_fx_presets") or []),
                 "undo_count": len(self._undo.get(ep_id) or []),
                 "redo_count": len(self._redo.get(ep_id) or []),
             }
@@ -1050,11 +1063,25 @@ class StudioManager(object):
                 cue["gain_db"] = round(max(-42.0, min(12.0, float(body["gain_db"] or 0.0))), 1)
             if "space" in body:
                 sp_id = str(body["space"] or "dry").strip().lower()
-                cue["space"] = sp_id if sp_id in ACOUSTIC_SPACES else "dry"
+                cue["space"] = sp_id if (sp_id in ACOUSTIC_SPACES or sp_id in FX.REVERB_SPACES) else "dry"
+                if isinstance(cue.get("fx"), dict):
+                    if cue["space"] == "dry":
+                        cue["fx"]["rev_on"] = False
+                    elif cue["space"] in FX.REVERB_SPACES:
+                        cue["fx"]["rev_on"] = True
+                        cue["fx"]["rev_space"] = cue["space"]
             if "pan" in body:
                 cue["pan"] = round(max(-1.0, min(1.0, float(body["pan"] or 0.0))), 2)
+                if isinstance(cue.get("fx"), dict):
+                    cue["fx"]["pan"] = cue["pan"]
             if "distance" in body:
                 cue["distance"] = round(max(0.0, min(1.0, float(body["distance"] or 0.0))), 2)
+            if "fx" in body and isinstance(body["fx"], dict):
+                base_fx = FX.normalize_fx_chain(cue.get("fx"), legacy_cue=cue)
+                base_fx.update(body["fx"])
+                cue["fx"] = FX.normalize_fx_chain(base_fx)
+                cue["pan"] = round(float(cue["fx"]["pan"]), 2)
+                cue["space"] = cue["fx"]["rev_space"] if (cue["fx"]["rev_on"] and cue["fx"]["rev_mix"] > 0.02) else "dry"
             if "vol_points" in body and isinstance(body["vol_points"], list):
                 pts = []
                 for pt in body["vol_points"][:24]:
@@ -1215,6 +1242,68 @@ class StudioManager(object):
             push_h = bool(body.get("push_history", True))
             self.save_active_session(sess, push_history=push_h, prev_sess=prev if push_h else None)
             return {"mix_console": merged, "session": sess}
+
+        if act == "set_clip_fx":
+            ids = [str(x) for x in (body.get("ids") or []) if x]
+            if body.get("id") and str(body["id"]) not in ids:
+                ids.insert(0, str(body["id"]))
+            if not ids:
+                raise ValueError("Select at least one clip to apply FX.")
+            custom_presets = body.get("_custom_presets") or []
+            updated = []
+            for c in (sess.get("cues") or []):
+                if c.get("id") not in ids:
+                    continue
+                if c.get("lane") in locked:
+                    raise ValueError("Unlock track '%s' before changing clip FX." % c.get("lane"))
+                if body.get("reset"):
+                    next_fx = FX.normalize_fx_chain({})
+                elif body.get("preset"):
+                    next_fx = FX.preset_fx_chain(body["preset"], custom_presets=custom_presets)
+                    if isinstance(body.get("fx"), dict):
+                        next_fx.update(body["fx"])
+                        next_fx = FX.normalize_fx_chain(next_fx)
+                else:
+                    cur_fx = FX.normalize_fx_chain(c.get("fx"), legacy_cue=c)
+                    if isinstance(body.get("fx"), dict):
+                        cur_fx.update(body["fx"])
+                    next_fx = FX.normalize_fx_chain(cur_fx)
+                c["fx"] = next_fx
+                c["pan"] = round(float(next_fx["pan"]), 2)
+                c["space"] = next_fx["rev_space"] if (next_fx["rev_on"] and next_fx["rev_mix"] > 0.02) else "dry"
+                if not next_fx["eq_on"] and next_fx["worldizer"] == "none":
+                    c["distance"] = 0.0
+                updated.append(c)
+            if not updated:
+                raise ValueError("Clip not found on timeline.")
+            push_h = bool(body.get("push_history", True))
+            self.save_active_session(sess, push_history=push_h, prev_sess=prev if push_h else None)
+            return {"cue": updated[0], "cues_updated": len(updated), "fx": updated[0]["fx"], "session": sess}
+
+        if act == "set_track_fx":
+            ln = str(body.get("lane") or "").strip().lower()
+            if ln not in SP.LANE_META:
+                raise ValueError("Unknown audio track: %s" % ln)
+            if ln in locked:
+                raise ValueError("Unlock track '%s' before changing Track Bus FX." % ln)
+            tfx_map = sess.setdefault("track_fx", {})
+            custom_presets = body.get("_custom_presets") or []
+            if body.get("reset"):
+                next_fx = FX.normalize_fx_chain({})
+            elif body.get("preset"):
+                next_fx = FX.preset_fx_chain(body["preset"], custom_presets=custom_presets)
+                if isinstance(body.get("fx"), dict):
+                    next_fx.update(body["fx"])
+                    next_fx = FX.normalize_fx_chain(next_fx)
+            else:
+                cur_fx = FX.normalize_fx_chain(tfx_map.get(ln))
+                if isinstance(body.get("fx"), dict):
+                    cur_fx.update(body["fx"])
+                next_fx = FX.normalize_fx_chain(cur_fx)
+            tfx_map[ln] = next_fx
+            push_h = bool(body.get("push_history", True))
+            self.save_active_session(sess, push_history=push_h, prev_sess=prev if push_h else None)
+            return {"lane": ln, "fx": next_fx, "track_fx": tfx_map, "session": sess}
 
         raise ValueError("Unknown timeline action: %s" % act)
 
@@ -1752,32 +1841,13 @@ def render_studio_mixdown(sess, index, out_dir, include_stems=True, mux_video=Tr
         gain_lin = float(10.0 ** (float(cue.get("gain_db") if cue.get("gain_db") is not None else -6.0) / 20.0))
         seg *= gain_lin
 
-        # Pillar 4: Distance / Next-Room Air Absorption Filter (`distance` 0.0 -> 1.0)
-        dist_amt = max(0.0, min(1.0, float(cue.get("distance") or 0.0)))
-        if dist_amt > 0.02 and len(seg) >= 32:
-            fc_dist = 19000.0 * (0.058 ** dist_amt)   # 19 kHz close-up -> 1.1 kHz muffled next-room
-            seg = _apply_fft_eq_stereo(seg, sr, lambda f: 1.0 / np.sqrt(1.0 + (f / fc_dist) ** 4))
-            seg *= float(10.0 ** ((-4.5 * dist_amt) / 20.0))
-
-        # Pillar 4: Equal-Power Stereo Screen Pan (`pan` -1.0 Left .. +1.0 Right)
-        pan_val = max(-1.0, min(1.0, float(cue.get("pan") or 0.0)))
-        if abs(pan_val) >= 0.02:
-            angle = (pan_val + 1.0) * (math.pi / 4.0)
-            gl = float(math.cos(angle) * math.sqrt(2.0))
-            gr = float(math.sin(angle) * math.sqrt(2.0))
-            seg[:, 0] *= min(1.414, gl)
-            seg[:, 1] *= min(1.414, gr)
-
-        # Pillar 4: Acoustic Space Convolution Reverb (`space`) with natural ring-out past clip end!
-        space_id = str(cue.get("space") or "dry").lower()
-        ir, wet = _get_space_ir(space_id, sr=sr)
         ln = cue.get("lane") if cue.get("lane") in stems else "hits"
-        if ir is not None and wet > 0.001:
-            wet_eff = min(0.65, wet + 0.14 * dist_amt)
-            conv = _fft_convolve_stereo(seg, ir)
-            n_tail = min(n_total - dst0, len(conv))
-            stems[ln][dst0:dst1] += seg * (1.0 - 0.35 * wet_eff)
-            stems[ln][dst0:dst0 + n_tail] += conv[:n_tail] * wet_eff
+        cue_fx = FX.normalize_fx_chain(cue.get("fx"), legacy_cue=cue)
+        if FX.has_active_fx(cue_fx):
+            proc_seg = FX.render_fx_chain_stereo(seg, sr, cue_fx, allow_tail=True)
+            n_add = min(n_total - dst0, len(proc_seg))
+            if n_add > 0:
+                stems[ln][dst0:dst0 + n_add] += proc_seg[:n_add]
         else:
             stems[ln][dst0:dst1] += seg
 
@@ -1789,6 +1859,17 @@ def render_studio_mixdown(sess, index, out_dir, include_stems=True, mux_video=Tr
                 "in_s": round(t_in, 2),
                 "out_s": round(t_out, 2),
             })
+
+    # Apply Track Bus FX (`sess["track_fx"][lane]`) across each lane stem before 3-bus mastering!
+    track_fx_map = sess.get("track_fx") if isinstance(sess.get("track_fx"), dict) else {}
+    for ln_k in SP.LANE_ORDER:
+        tfx = track_fx_map.get(ln_k)
+        if isinstance(tfx, dict) and FX.has_active_fx(tfx) and float(np.max(np.abs(stems[ln_k]))) > 1e-6:
+            proc_trk = FX.render_fx_chain_stereo(stems[ln_k], sr, tfx, allow_tail=False)
+            n_t = min(n_total, len(proc_trk))
+            out_stem = np.zeros_like(stems[ln_k])
+            out_stem[:n_t] = proc_trk[:n_t]
+            stems[ln_k] = out_stem
 
     # Pillar 2: Video Guide Dialogue Extraction, Polish & Continuous Room-Tone Glue
     vp = str(vid.get("path") or "").strip()

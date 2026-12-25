@@ -17,7 +17,8 @@ cffi ................... MIT.   pycparser ... BSD-3-Clause.
 pywebview .............. BSD-3-Clause.   proxy_tools ... MIT.   bottle ... MIT.
 PyObjC (core, Cocoa, Quartz, Security, UniformTypeIdentifiers, WebKit) ... MIT.
 typing_extensions ...... Python Software Foundation License.
-Fonts (Anton, Archivo, Inter, Space Mono) ... SIL Open Font License 1.1 (engine/ui/fonts/LICENSE.txt).
+Motion (motion 15.0.3) . MIT License (engine/ui/vendor/MOTION-LICENSE.txt).
+Fonts (Schibsted Grotesk, Figtree, Instrument Serif, DM Sans, JetBrains Mono) ... SIL Open Font License 1.1 (engine/ui/fonts/LICENSE.txt).
 
 The listening model is not bundled inside Search FX.app or its repository. It is copied from a user-chosen
 folder or downloaded on first use from Hugging Face (Xenova/larger_clap_general, an ONNX conversion of

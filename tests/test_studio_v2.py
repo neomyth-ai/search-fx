@@ -48,8 +48,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION is 2.2.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.2.0" and os.path.isfile(mit_lic_p)
+check("VERSION is 2.3.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.3.0" and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -187,9 +187,17 @@ check("UI serves Quiet Studio Console, 7-Track Waveform Timeline, Mix & Masterin
           'id="stConsoleBtn"', 'id="stMixDrawer"', 'id="stHdrLufs"', 'id="stDeliverBtn"', 'id="stDeliverMenu"',
           'id="stRecVoBtn"', 'id="stImportVoBtn"', 'id="mxTogPolish"', 'id="mxTogRoom"', 'id="mxTogPocket"',
           'id="mxTogPhone"', 'id="mxAbBtn"', 'id="mxTargetQuick"', 'id="mxFaderBank"',
+          'id="stFxBtn"', 'id="fxInspector"', 'id="fxXyPad"', 'id="fxEqSvg"', 'id="fxPresetGrid"',
+          'id="fxReverseBtn"', 'class="fx-scrub"', '/vendor/motion.js',
           'neobrutalism', 'cinema', 'aurora', 'glassmorphism', 'bento',
       )),
       len(ui_html))
+
+with urllib.request.urlopen(SRV_URL + "vendor/motion.js", timeout=10) as mr:
+    m_js, m_ct = mr.read(), mr.headers.get("Content-Type")
+check("Offline Framer Motion (motion@15.0.3) spring bundle loads from /vendor/motion.js",
+      "javascript" in (m_ct or "") and len(m_js) > 50000 and b"Motion" in m_js,
+      {"bytes": len(m_js), "ct": m_ct})
 
 with urllib.request.urlopen(SRV_URL + "fonts/schibsted-grotesk-400-latin.woff2", timeout=10) as fr1, \
      urllib.request.urlopen(SRV_URL + "fonts/jetbrains-mono-400-latin.woff2", timeout=10) as fr2:
@@ -420,7 +428,31 @@ check("multi-step Undo & Redo restores and reapplies timeline edits cleanly",
       {"before": cues_before_del, "del": cues_after_del, "undo": cues_after_undo, "redo": cues_after_redo})
 
 # ------------------------------------------------------------------ 5. All 3 Delivery Workflows (Mixdown, XML/FCPXML, NLE Plugins)
-# Workflow A: Two-Pass -16.0 LUFS / -1.0 dBTP Broadcast Master WAV + M&E Stem + 3 Bus Stems + Lossless Video + QC Report
+# Workflow A: Apple 8-Module FX Engine (Clip FX + Track Bus FX + Custom Presets) & Two-Pass -16 LUFS Mastering
+fx_clip_res = api("api/studio", {
+    "action": "set_clip_fx",
+    "id": hit_cid,
+    "preset": "temple_echo",
+    "fx": {
+        "punch_on": True, "transient_db": 4.5, "sub_bass": 0.55, "tape_drive": 0.25,
+        "eq_on": True, "eq_low_cut_hz": 55.0, "eq_mid_hz": 2100.0, "eq_mid_db": 3.0, "eq_high_cut_hz": 12000.0,
+        "worldizer": "helmet", "world_amt": 0.45,
+        "pitch_st": -2.0,
+    },
+})
+fx_vo_res = api("api/studio", {"action": "set_clip_fx", "id": vo_cid, "preset": "cell_phone"})
+fx_trk_res = api("api/studio", {"action": "set_track_fx", "lane": "hits", "fx": {"dyn_on": True, "comp_amt": 0.30, "stereo_width": 1.25}})
+fx_save_p = api("api/studio", {"action": "save_fx_preset", "name": "Temple Helmet Hit", "fx": fx_clip_res.get("fx") or {}})
+saved_pid = (fx_save_p.get("preset") or {}).get("id") or ""
+fx_del_p = api("api/studio", {"action": "delete_fx_preset", "id": saved_pid})
+check("8-module Clip FX, Track Bus FX & Custom Preset CRUD persist Reverb, Echo, 3-Band EQ, Worldizer, Punch/Sub, Pitch & Width",
+      fx_clip_res.get("ok") and fx_clip_res["fx"]["rev_on"] is True and fx_clip_res["fx"]["echo_on"] is True
+      and fx_clip_res["fx"]["punch_on"] is True and fx_clip_res["fx"]["pitch_st"] == -2.0
+      and fx_vo_res.get("ok") and fx_vo_res["fx"]["worldizer"] == "cell_phone"
+      and fx_trk_res.get("ok") and fx_trk_res["fx"]["stereo_width"] == 1.25
+      and fx_save_p.get("ok") and saved_pid.startswith("usr_") and fx_del_p.get("ok"),
+      {"clip_preset": fx_clip_res.get("fx", {}).get("preset"), "saved_id": saved_pid})
+
 mix_dir = os.path.join(W, "Studio_Master_Out")
 mix_res = api("api/studio", {
     "action": "export_mixdown",
@@ -450,7 +482,7 @@ check("render_studio_mixdown produces two-pass -16 LUFS / <= -1.0 dBTP 48kHz 24-
        "bus_stems": list((mix.get("broadcast_stems") or {}).keys()),
        "stems": list((mix.get("stems") or {}).keys())})
 
-# Workflow B: Premiere .xml & Resolve .fcpxml with VO_ADR_Narration + Music_Score tracks + user markers
+# Workflow B: Option 2A Premiere .xml & Resolve .fcpxml (Wet FX WAVs Active + Raw Dry WAVs Muted Underneath!)
 xml_dir = os.path.join(W, "XML_Export")
 os.makedirs(xml_dir, exist_ok=True)
 exp_res = api("api/spot", {"action": "export", "dest": xml_dir, "reveal": False})
@@ -459,11 +491,20 @@ proot = ET.parse(exp["premiere_xml"]).getroot()
 froot = ET.parse(exp["resolve_fcpxml"]).getroot()
 track_names = [t.findtext("name") or "" for t in proot.findall(".//media/audio/track")]
 marker_names = [m.findtext("name") or "" for m in proot.findall(".//sequence/marker")]
-check("Premiere .xml & Resolve .fcpxml include VO_ADR_Narration + Music_Score tracks and color-coded user timeline markers",
-      exp_res.get("ok") and "Music_Score" in track_names and "VO_ADR_Narration" in track_names
+all_clip_names = [c.findtext("name") or "" for c in proot.findall(".//media/audio/track/clipitem")]
+sfx_files_on_disk = os.listdir(exp["sfx_dir"]) if exp.get("sfx_dir") and os.path.isdir(exp["sfx_dir"]) else []
+check("Premiere .xml & Resolve .fcpxml export Option 2A Wet-FX WAVs on active tracks + muted [DRY RAW] WAVs underneath + VO/Music tracks",
+      exp_res.get("ok")
+      and any("Music_Score" in tn for tn in track_names)
+      and any("VO_ADR_Narration" in tn for tn in track_names)
+      and any("SFX_Alternates_Muted" in tn for tn in track_names)
+      and int(exp.get("wet_fx_files") or 0) >= 2
+      and any("__FX_" in fn for fn in sfx_files_on_disk)
+      and any("[FX:" in cn for cn in all_clip_names)
+      and any("[DRY RAW]" in cn for cn in all_clip_names)
       and any("Blade Clash Peak" in mn for mn in marker_names)
       and len(froot.findall(".//marker")) >= 1,
-      {"tracks": track_names, "markers": marker_names})
+      {"tracks": track_names, "wet_fx_files": exp.get("wet_fx_files"), "sfx_dir_files": sfx_files_on_disk})
 
 # Workflow C: 1-Click Premiere Pro CEP Extension & DaVinci Resolve Script Installer + Token Auth Security
 fake_home = os.path.join(W, "fake_home")

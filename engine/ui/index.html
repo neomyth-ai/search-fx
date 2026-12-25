@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search FX · NeoMyth.ai</title>
+<script src="/vendor/motion.js"></script>
 <style>
   /* ==========================================================================
      SELF-HOSTED PURE REGULAR (400) STUDIO WEBFONTS (OFL-1.1, 100% OFFLINE)
@@ -39,32 +40,36 @@
   html[data-font="swiss"]{--body:"DM Sans",-apple-system,sans-serif;--head:"DM Sans",-apple-system,sans-serif;--display:"DM Sans",-apple-system,sans-serif}
   html[data-font="mono"]{--body:"JetBrains Mono",ui-monospace,monospace;--head:"JetBrains Mono",ui-monospace,monospace;--display:"JetBrains Mono",ui-monospace,monospace}
 
-  /* ---------------- 1. CANOPY STUDIO (aurora — Slate Obsidian & Mineral Jade) ---------------- */
+  /* ---------------- 1. APPLE STUDIO PRO (aurora — Pro Display XDR Graphite & Machined Silver) ---------------- */
   :root,html[data-theme="aurora"][data-mode="dark"]{
-    --cream:#0c1117;--paper:#121922;--paper-2:#18222e;--paper-top:#1f2b3a;--ink:#eef4f8;--mute:#9eb2c7;
-    --bg-topbar:#10171f;--bg-sidebar:#0f151d;--bg-pill:rgba(255,255,255,.055);--bg-pill-h:rgba(255,255,255,.105);--bg-track:#0b1016;
-    --yellow:#2bb598;--yellow-2:rgba(43,181,152,.16);--yellow-ink:#041e18;
-    --blue:#4d94d6;--blue-2:rgba(77,148,214,.16);--green:#3aa873;--green-2:rgba(58,168,115,.16);
-    --red:#df5c52;--red-2:rgba(223,92,82,.16);--amber:#d89b3c;--amber-2:rgba(216,155,60,.16);--pink:#d97559;--pink-2:rgba(217,117,89,.16);
-    --b-subtle:rgba(200,220,240,.09);--b-strong:rgba(200,220,240,.19);
+    --cream:#09090b;--paper:#111114;--paper-2:#17171c;--paper-top:#24242c;--ink:#f5f5f7;--mute:#a9a9b5;
+    --bg-topbar:rgba(18,18,22,.88);--bg-sidebar:#0d0d10;--bg-pill:rgba(255,255,255,.06);--bg-pill-h:rgba(255,255,255,.11);--bg-track:#070709;
+    --yellow:#f2f2f7;--yellow-2:rgba(242,242,247,.12);--yellow-ink:#09090c;
+    --accent:#0a84ff;--accent-2:rgba(10,132,255,.16);
+    --blue:#2e88e6;--blue-2:rgba(46,136,230,.16);--green:#30d158;--green-2:rgba(48,209,88,.15);
+    --red:#ff453a;--red-2:rgba(255,69,58,.16);--amber:#f59e0b;--amber-2:rgba(245,158,11,.16);--pink:#e06d53;--pink-2:rgba(224,109,83,.16);
+    --b-subtle:rgba(255,255,255,.075);--b-strong:rgba(255,255,255,.15);
     --b:1px solid var(--b-strong);--b-card:1px solid var(--b-subtle);
-    --r-shell:0px;--r-panel:10px;--r-card:8px;--r-btn:7px;--r-input:8px;--r-badge:6px;
-    --sh:0 12px 30px rgba(0,0,0,.42);--sh-s:0 2px 8px rgba(0,0,0,.22);
-    --sh-btn:0 1px 2px rgba(0,0,0,.24);--sh-btn-h:0 4px 12px rgba(0,0,0,.32);
-    --tf-hover:none;--tf-active:scale(.985);--shell-pad:0px;
+    --r-shell:0px;--r-panel:9px;--r-card:7px;--r-btn:7px;--r-input:7px;--r-badge:6px;
+    --sh:0 16px 38px rgba(0,0,0,.55);--sh-s:0 2px 8px rgba(0,0,0,.32);
+    --sh-btn:0 1px 2px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.08);--sh-btn-h:0 4px 12px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
+    --tf-hover:none;--tf-active:scale(.982);--shell-pad:0px;
+    --tc-bg:#070709;--tc-ink:#f59e0b;
   }
   html[data-theme="aurora"][data-mode="light"]{
-    --cream:#eef2f5;--paper:#ffffff;--paper-2:#f4f7f9;--paper-top:#ffffff;--ink:#111922;--mute:#506173;
-    --bg-topbar:#f9fbfc;--bg-sidebar:#f4f7f9;--bg-pill:rgba(17,25,34,.055);--bg-pill-h:rgba(17,25,34,.1);--bg-track:#e9eff3;
-    --yellow:#0f826c;--yellow-2:rgba(15,130,108,.12);--yellow-ink:#ffffff;
-    --blue:#1c6bb8;--blue-2:rgba(28,107,184,.12);--green:#167c4d;--green-2:rgba(22,124,77,.12);
-    --red:#c93b31;--red-2:rgba(201,59,49,.12);--amber:#b87414;--amber-2:rgba(184,116,20,.12);--pink:#bf563b;--pink-2:rgba(191,86,59,.12);
-    --b-subtle:rgba(17,25,34,.09);--b-strong:rgba(17,25,34,.18);
+    --cream:#ececee;--paper:#ffffff;--paper-2:#f5f5f7;--paper-top:#ffffff;--ink:#1d1d1f;--mute:#585862;
+    --bg-topbar:rgba(250,250,252,.88);--bg-sidebar:#f3f3f6;--bg-pill:rgba(29,29,31,.055);--bg-pill-h:rgba(29,29,31,.1);--bg-track:#e4e4e9;
+    --yellow:#1d1d1f;--yellow-2:rgba(29,29,31,.09);--yellow-ink:#ffffff;
+    --accent:#0071e3;--accent-2:rgba(0,113,227,.12);
+    --blue:#0071e3;--blue-2:rgba(0,113,227,.12);--green:#1a893c;--green-2:rgba(26,137,60,.12);
+    --red:#cf2f26;--red-2:rgba(207,47,38,.12);--amber:#b86b08;--amber-2:rgba(184,107,8,.12);--pink:#c25238;--pink-2:rgba(194,82,56,.12);
+    --b-subtle:rgba(29,29,31,.085);--b-strong:rgba(29,29,31,.17);
     --b:1px solid var(--b-strong);--b-card:1px solid var(--b-subtle);
-    --r-shell:0px;--r-panel:10px;--r-card:8px;--r-btn:7px;--r-input:8px;--r-badge:6px;
-    --sh:0 10px 26px rgba(17,25,34,.08);--sh-s:0 2px 6px rgba(17,25,34,.05);
-    --sh-btn:0 1px 2px rgba(17,25,34,.06);--sh-btn-h:0 4px 10px rgba(17,25,34,.1);
-    --tf-hover:none;--tf-active:scale(.985);--shell-pad:0px;
+    --r-shell:0px;--r-panel:9px;--r-card:7px;--r-btn:7px;--r-input:7px;--r-badge:6px;
+    --sh:0 12px 28px rgba(0,0,0,.08);--sh-s:0 2px 6px rgba(0,0,0,.05);
+    --sh-btn:0 1px 2px rgba(0,0,0,.06);--sh-btn-h:0 4px 10px rgba(0,0,0,.1);
+    --tf-hover:none;--tf-active:scale(.982);--shell-pad:0px;
+    --tc-bg:#1d1d1f;--tc-ink:#f5b942;
   }
 
   /* ---------------- 2. FROSTED GLASS (glassmorphism — Smoked Mineral Capsules) ---------------- */
@@ -180,9 +185,13 @@
   }
 
   html[data-mode="light"]{--tc-bg:#161a20;--tc-ink:#f3c64f}
-  html[data-theme="aurora"][data-mode="light"]{--tc-bg:#111922;--tc-ink:#4fd1b5}
+  html[data-theme="aurora"][data-mode="light"]{--tc-bg:#1d1d1f;--tc-ink:#f5b942}
   html[data-theme="bento"][data-mode="light"]{--tc-bg:#161917;--tc-ink:#f09379}
   html[data-theme="neobrutalism"][data-mode="light"]{--tc-bg:#141414;--tc-ink:#f2c230}
+  html[data-theme="aurora"] .topbar{backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)}
+  html[data-theme="aurora"] .wm span{color:var(--blue)}
+  html[data-theme="aurora"] .mode.on .mc{color:var(--blue)}
+  html[data-theme="aurora"] .logo{background:var(--ink);color:var(--paper)}
 
   /* ==========================================================================
      BASE RESET, STRICT REGULAR 400 ENFORCEMENT & CLEAN AMBIENT SURFACES
@@ -454,6 +463,12 @@
     body.spotmode #themeBtn .ub-lbl,body.spotmode #tourBtn .ub-lbl,body.spotmode #miniBtn .ub-lbl{display:none}
     body.spotmode #themeBtn,body.spotmode #tourBtn,body.spotmode #miniBtn{padding:0 8px}
   }
+  @media (max-width:1360px){
+    .spot-vmeta{flex:0 1 104px}
+    #spotRerunBtn span:last-child{display:none}
+    #spotRerunBtn{padding:4px 8px}
+    .scue:hover .alt-mw,.scue.sel .alt-mw{display:none}
+  }
   @media (max-width:1380px){ .by{display:none} #tourBtn .ub-lbl{display:none} #tourBtn{padding:0 8px} }
   @media (max-width:1260px){
     #themeBtn .ub-lbl,#miniBtn .ub-lbl,#home .ub-lbl{display:none}
@@ -659,7 +674,146 @@
   .spot-ecard h2 span{color:var(--yellow)}
   .spot-ecard p{font:400 14.5px/1.58 var(--body);color:var(--mute);margin:0 0 18px;text-wrap:pretty}
 
-  .spot-stage{flex:1;min-height:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+  .spot-stage{flex:1;min-height:0;display:flex;flex-direction:row;gap:0;overflow:hidden}
+  .spot-center{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+
+  /* Flush Edge-to-Edge Apple Split-View Architecture in Apple Studio Pro & Cinema Console */
+  html[data-theme="aurora"] body.spotmode .main,
+  html[data-theme="cinema"] body.spotmode .main{padding:0}
+  html[data-theme="aurora"] body.spotmode .spot,
+  html[data-theme="cinema"] body.spotmode .spot{gap:0}
+  html[data-theme="aurora"] .spot-upper,
+  html[data-theme="cinema"] .spot-upper{gap:0;border-bottom:1px solid var(--b-subtle)}
+  html[data-theme="aurora"] .spot-mon,
+  html[data-theme="cinema"] .spot-mon{border:0;border-right:1px solid var(--b-subtle);border-radius:0}
+  html[data-theme="aurora"] .spot-tl,
+  html[data-theme="cinema"] .spot-tl{border:0;border-radius:0}
+  html[data-theme="aurora"] .spot-sheet,
+  html[data-theme="cinema"] .spot-sheet{border:0;border-radius:0}
+  html[data-theme="aurora"] .mix-drawer,
+  html[data-theme="cinema"] .mix-drawer{border:0;border-bottom:1px solid var(--b-subtle);border-radius:0;margin-bottom:0}
+  html[data-theme="aurora"] .deck-resizer,
+  html[data-theme="cinema"] .deck-resizer{height:7px;flex:0 0 7px;background:var(--bg-sidebar);border-bottom:1px solid var(--b-subtle);opacity:1}
+
+  /* ---- Collapsible Right-Side Apple FX Inspector Drawer (Option 1A — ⌘I) ---- */
+  .fx-insp{
+    flex:0 0 332px;width:332px;min-height:0;
+    display:flex;flex-direction:column;gap:0;
+    background:var(--bg-sidebar);border-left:1px solid var(--b-subtle);
+    overflow:hidden;will-change:transform,opacity;
+  }
+  @media (max-width:1360px){
+    .fx-insp{flex:0 0 302px;width:302px}
+  }
+  html[data-theme="glassmorphism"] .fx-insp,
+  html[data-theme="bento"] .fx-insp,
+  html[data-theme="neobrutalism"] .fx-insp{
+    border:var(--b-card);border-radius:var(--r-panel);margin-left:8px;background:var(--paper);
+  }
+  html[data-theme="glassmorphism"] .fx-insp{
+    backdrop-filter:blur(var(--wp-blur,18px)) saturate(160%);
+    -webkit-backdrop-filter:blur(var(--wp-blur,18px)) saturate(160%);
+  }
+  .fxi-top{
+    flex:none;padding:10px 12px 9px;border-bottom:1px solid var(--b-subtle);
+    display:flex;flex-direction:column;gap:8px;background:var(--paper);
+  }
+  .fxi-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .fxi-title-wrap{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
+  .fxi-title{font:400 13.5px/1.38 var(--body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fxi-sub{font:400 12px/1.35 var(--body);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fxi-bar{display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .fxi-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+  .fxi-tab{
+    border:1px solid transparent;border-radius:var(--r-btn);background:var(--bg-pill);color:var(--mute);
+    font:400 12px/1.35 var(--body);padding:5px 6px;cursor:pointer;text-align:center;transition:background .14s,color .14s,border-color .14s;
+  }
+  .fxi-tab:hover{color:var(--ink);background:var(--bg-pill-h)}
+  .fxi-tab.on{background:var(--paper-top);color:var(--ink);border-color:var(--b-strong);box-shadow:var(--sh-btn)}
+  html[data-theme="neobrutalism"] .fxi-tab.on{background:var(--yellow);color:var(--yellow-ink)}
+
+  .fxi-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:10px 12px 16px;display:flex;flex-direction:column;gap:11px}
+  .fxi-scroll::-webkit-scrollbar{width:5px}
+  .fxi-scroll::-webkit-scrollbar-thumb{background:rgba(145,155,170,.26);border-radius:99px}
+
+  .fxi-sec{
+    background:var(--paper);border:1px solid var(--b-subtle);border-radius:var(--r-card);
+    padding:10px;display:flex;flex-direction:column;gap:8px;
+  }
+  html[data-theme="neobrutalism"] .fxi-sec{border:2px solid var(--b-strong)}
+  .fxi-shdr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .fxi-sname{font:400 12.5px/1.38 var(--body);color:var(--ink);display:inline-flex;align-items:center;gap:6px}
+  .fx-led{
+    width:18px;height:18px;border-radius:50%;border:1px solid var(--b-strong);
+    background:var(--bg-track);display:grid;place-items:center;cursor:pointer;padding:0;flex:0 0 18px;
+  }
+  .fx-led::after{content:"";width:7px;height:7px;border-radius:50%;background:var(--mute);opacity:.45;transition:background .15s,opacity .15s}
+  .fx-led.on{border-color:color-mix(in srgb,var(--blue) 60%,var(--b-strong))}
+  .fx-led.on::after{background:var(--blue);opacity:1}
+
+  /* Filmmaker Story Presets Strip */
+  .fx-presets{display:flex;flex-wrap:wrap;gap:5px}
+  .fx-pchip{
+    border:1px solid var(--b-subtle);border-radius:var(--r-btn);background:var(--bg-pill);color:var(--mute);
+    font:400 12px/1.35 var(--body);padding:4px 8px;cursor:pointer;transition:background .12s,color .12s,border-color .12s;
+  }
+  .fx-pchip:hover{background:var(--bg-pill-h);color:var(--ink)}
+  .fx-pchip.on{background:var(--blue-2);color:var(--ink);border-color:var(--blue)}
+  html[data-theme="neobrutalism"] .fx-pchip.on{background:var(--yellow);color:var(--yellow-ink);border-color:var(--b-strong)}
+
+  /* 2D Tactile Glass X/Y Space & Echo Acoustic Pad */
+  .fx-xy{
+    position:relative;height:146px;padding:10px;border-radius:var(--r-card);
+    background:var(--bg-track);border:1px solid var(--b-strong);
+    overflow:hidden;cursor:crosshair;user-select:none;touch-action:none;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.45);
+  }
+  .fx-xy svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .fx-xy-lbl{position:absolute;font:400 12px/1.35 var(--mono);color:var(--mute);opacity:.78;pointer-events:none}
+  .fx-xy-lbl.tl{top:8px;left:10px}.fx-xy-lbl.tr{top:8px;right:10px}
+  .fx-xy-lbl.bl{bottom:8px;left:10px}.fx-xy-lbl.br{bottom:8px;right:10px}
+  .fx-puck{
+    position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;
+    background:var(--ink);border:2.5px solid var(--blue);
+    box-shadow:0 3px 10px rgba(0,0,0,.55);pointer-events:none;left:35%;top:55%;
+  }
+
+  /* Interactive 3-Band Draggable Bezier EQ Curve Canvas */
+  .fx-eq{
+    position:relative;height:132px;border-radius:var(--r-card);
+    background:var(--bg-track);border:1px solid var(--b-strong);
+    overflow:hidden;user-select:none;touch-action:none;
+    box-shadow:inset 0 2px 8px rgba(0,0,0,.45);
+  }
+  .fx-eq svg{width:100%;height:100%;display:block}
+  .fx-eq-node{cursor:grab}
+  .fx-eq-node:active{cursor:grabbing}
+
+  /* Apple Control-Center Filled Tactile Scrub Capsules (Zero Raw Range Sticks!) */
+  .fx-scrub{
+    position:relative;min-height:32px;border-radius:7px;
+    background:var(--bg-track);border:1px solid var(--b-subtle);
+    overflow:hidden;cursor:ew-resize;user-select:none;touch-action:none;
+    display:flex;align-items:center;justify-content:space-between;padding:7px 11px;
+  }
+  .fx-scrub:hover{border-color:var(--b-strong)}
+  .fx-sfill{
+    position:absolute;top:0;bottom:0;left:0;width:40%;
+    background:color-mix(in srgb,var(--blue) 26%,var(--paper-top));
+    border-right:1.5px solid color-mix(in srgb,var(--blue) 70%,transparent);
+    pointer-events:none;
+  }
+  .fx-slbl{position:relative;z-index:1;font:400 12px/1.35 var(--body);color:var(--mute);pointer-events:none}
+  .fx-sval{position:relative;z-index:1;font:400 12px/1.35 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums;pointer-events:none}
+
+  /* Track Bus & Clip Active FX Pills */
+  .tl-smb.fxon{background:var(--blue-2);color:var(--blue);border:1px solid color-mix(in srgb,var(--blue) 45%,transparent)}
+  .tl-clip.has-fx{box-shadow:inset 0 2px 0 var(--blue)}
+  .sc-fx-tag{
+    font:400 12px/1.35 var(--body);color:var(--ink);
+    background:var(--blue-2);border:1px solid color-mix(in srgb,var(--blue) 38%,transparent);
+    border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px;flex:0 1 auto;cursor:pointer;
+  }
 
   /* ---- Upper Deck: Adaptive Aspect Monitor + 7-Track Waveform Timeline ---- */
   .spot-upper{
@@ -719,7 +873,7 @@
 
   .tl-scroll{position:relative;flex:1;min-height:0;overflow:auto;padding-right:2px}
   .tl-canvas{position:relative;min-width:100%;display:flex;flex-direction:column;gap:3px}
-  .tl-ruler{display:grid;grid-template-columns:154px minmax(0,1fr);gap:8px;align-items:center;position:sticky;top:0;z-index:7;background:var(--paper);padding-bottom:2px}
+  .tl-ruler{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;align-items:center;position:sticky;top:0;z-index:7;background:var(--paper);padding-bottom:2px}
   .tl-rcorner{font:400 12px/1.35 var(--body);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tl-rtrack{position:relative;height:22px;background:var(--bg-track);border-radius:5px;cursor:pointer;overflow:hidden}
   .tl-tick{position:absolute;bottom:0;width:1px;height:6px;background:var(--b-strong);pointer-events:none}
@@ -730,7 +884,7 @@
   .tl-mkr.c-gold{color:#e09624}.tl-mkr.c-red{color:#dc5042}.tl-mkr.c-emerald{color:#3aa873}.tl-mkr.c-cyan{color:#4d94d6}.tl-mkr.c-violet{color:#d97559}
 
   .tl-lanes{position:relative;display:flex;flex-direction:column;gap:3px}
-  .tl-row{display:grid;grid-template-columns:154px minmax(0,1fr);gap:8px;align-items:center}
+  .tl-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;align-items:center}
   .tl-lhdr{
     display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;
     padding:2px 4px 2px 6px;height:27px;border-radius:5px;
@@ -865,10 +1019,11 @@
     padding:7px 8px 4px;border-bottom:1px solid var(--b-subtle);
     display:flex;align-items:center;justify-content:space-between;
   }
+  .spot-stage:has(#fxInspector:not([hidden])) .st-insp-basic-fx{display:none}
   .scue{
     display:grid;
-    grid-template-columns:86px minmax(170px,1.15fr) minmax(210px,1.45fr) auto;
-    gap:12px;align-items:center;
+    grid-template-columns:78px minmax(84px,1.1fr) minmax(76px,1.25fr) auto;
+    gap:8px;align-items:center;
     border-bottom:1px solid var(--b-subtle);
     padding:6px 8px;min-height:40px;
     transition:background .12s;
@@ -903,7 +1058,7 @@
   .sc-space-tag{font:400 12px/1.35 var(--body);color:var(--mute);background:var(--bg-pill);border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:136px;flex:0 1 auto}
   .sc-excl{font:400 12px/1.35 var(--body);background:var(--red-2);color:var(--ink);border-radius:4px;padding:1px 6px;white-space:nowrap;flex:none}
 
-  .sc-col3{display:flex;align-items:center;gap:8px;min-width:0}
+  .sc-col3{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden}
   .altb.cur{
     flex:1;min-width:0;display:inline-flex;align-items:center;gap:8px;
     border:0;background:transparent;color:var(--mute);padding:3px 6px;border-radius:var(--r-btn);
@@ -1155,6 +1310,12 @@
 
     <div class="tb-right">
       <div class="studio-rtools" id="studioRightTools">
+        <button type="button" class="btn sm" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⌘I)">
+          <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
+          <span>FX</span>
+          <span class="lufs-pill" id="stHdrFxCnt" hidden>0</span>
+        </button>
+
         <button type="button" class="btn sm" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar">
           <span class="vi sm"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
           <span>Mix</span>
@@ -1379,6 +1540,7 @@
       </div>
 
       <div class="spot-stage" id="spotStage" data-layout="split" hidden>
+        <div class="spot-center">
         <div class="spot-upper" id="spotUpper" data-ar="landscape">
           <div class="spot-mon" id="spotMon">
             <div class="spot-vbox" id="spotVbox" title="Click to play / pause with synced 7-track Studio mix (Space)">
@@ -1542,19 +1704,22 @@
                 <label>dB <input type="number" id="stInspGain" step="0.5" min="-42" max="12"></label>
                 <label>In <input type="number" id="stInspFadeIn" step="0.05" min="0" max="10"></label>
                 <label>Out <input type="number" id="stInspFadeOut" step="0.05" min="0" max="10"></label>
-                <label title="Acoustic room / outdoor impulse response">Space
+                <label class="st-insp-basic-fx" title="Acoustic room / outdoor impulse response">Space
                   <select id="stInspSpace">
                     <option value="dry">Close-Up Dry</option>
                     <option value="small_room">Small Room</option>
+                    <option value="tile_bath">Tile Bath</option>
                     <option value="car">Car Interior</option>
                     <option value="street">Street / Alley</option>
                     <option value="forest">Open Woods</option>
                     <option value="stone_hall">Stone Hall</option>
+                    <option value="cathedral">Temple Vault</option>
                     <option value="canyon">Distant Outdoors</option>
+                    <option value="plate">Studio Plate</option>
                   </select>
                 </label>
-                <label title="Screen L/R stereo pan (-100 Left to +100 Right)">Pan <input type="number" id="stInspPan" step="10" min="-100" max="100"></label>
-                <label title="Distance & next-room air absorption (0% Near to 100% Far)">Dist% <input type="number" id="stInspDist" step="10" min="0" max="100"></label>
+                <label class="st-insp-basic-fx" title="Screen L/R stereo pan (-100 Left to +100 Right)">Pan <input type="number" id="stInspPan" step="10" min="-100" max="100"></label>
+                <label class="st-insp-basic-fx" title="Distance & next-room air absorption (0% Near to 100% Far)">Dist% <input type="number" id="stInspDist" step="10" min="0" max="100"></label>
                 <button type="button" class="btn xs" id="stInspDuckCurve" title="Toggle a smooth -8 dB rubber-band mid-clip volume dip">Curve Dip</button>
                 <button type="button" class="btn xs y" id="stInspApply">Apply</button>
               </div>
@@ -1590,6 +1755,181 @@
 
           <div class="spot-cues" id="spotCues"></div>
         </div>
+        </div>
+
+        <!-- Collapsible Right-Side Apple FX Inspector Drawer (Option 1A — ⌘I) -->
+        <aside class="fx-insp" id="fxInspector" hidden aria-label="Sound Effects and Audio Sculpting Inspector">
+          <div class="fxi-top">
+            <div class="fxi-hdr">
+              <button type="button" class="fx-led on" id="fxMasterToggle" title="Bypass / Enable FX chain" aria-label="Toggle FX chain"></button>
+              <div class="fxi-title-wrap">
+                <span class="fxi-title" id="fxTargetTitle">Select a Clip or Track</span>
+                <span class="fxi-sub" id="fxTargetSub">8-Module Real-Time &amp; 48 kHz FX</span>
+              </div>
+              <div class="bgrp" id="fxScopeGrp">
+                <button type="button" class="btn xs on" data-fxscope="clip" title="Sculpt only the selected timeline clip">Clip</button>
+                <button type="button" class="btn xs" data-fxscope="track" title="Apply shared Bus FX to the entire track">Track</button>
+              </div>
+              <button type="button" class="icon-pill" id="fxCloseBtn" title="Close FX Inspector (⌘I)" aria-label="Close FX Inspector">×</button>
+            </div>
+
+            <div class="fxi-bar">
+              <button type="button" class="btn xs" id="fxHoldDryBtn" title="Compare raw dry sound vs sculpted FX live">Dry A/B</button>
+              <button type="button" class="btn xs" id="fxCopyBtn" title="Copy FX chain (⌥⌘C)">Copy</button>
+              <button type="button" class="btn xs" id="fxPasteBtn" title="Paste FX onto selected clip or all marked ⚑ clips (⌥⌘V)">Paste</button>
+              <button type="button" class="btn xs" id="fxSavePresetBtn" title="Save current settings as a custom preset">+ Save</button>
+              <button type="button" class="btn xs" id="fxResetBtn" title="Reset FX to clean studio dry">Reset</button>
+            </div>
+
+            <div class="fxi-tabs" id="fxTabGrp" role="tablist">
+              <button type="button" class="fxi-tab on" data-fxtab="space" role="tab" aria-selected="true">Space &amp; Echo</button>
+              <button type="button" class="fxi-tab" data-fxtab="eq" role="tab" aria-selected="false">EQ &amp; World</button>
+              <button type="button" class="fxi-tab" data-fxtab="design" role="tab" aria-selected="false">Punch &amp; Pitch</button>
+            </div>
+          </div>
+
+          <div class="fxi-scroll">
+            <!-- Story Presets -->
+            <div class="fxi-sec">
+              <div class="fxi-shdr">
+                <span class="fxi-sname">Story Presets</span>
+                <select id="fxTrackPick" aria-label="Select track bus for Track FX" hidden style="width:auto;min-height:24px;padding:2px 22px 2px 7px;font-size:12px">
+                  <option value="vo">VO / ADR Bus</option>
+                  <option value="ambience">Ambience Bus</option>
+                  <option value="hits">Hits Bus</option>
+                  <option value="foley">Foley Bus</option>
+                  <option value="transitions">Trans. Bus</option>
+                  <option value="music">Music Bus</option>
+                </select>
+              </div>
+              <div class="fx-presets" id="fxPresetGrid"></div>
+            </div>
+
+            <!-- TAB 1: SPACE & ECHO -->
+            <div id="fxPaneSpace" style="display:flex;flex-direction:column;gap:11px">
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname">2D Acoustic Touch Field</span>
+                  <div class="bgrp" id="fxXyModeGrp">
+                    <button type="button" class="btn xs on" data-xym="reverb">Reverb</button>
+                    <button type="button" class="btn xs" data-xym="echo">Echo</button>
+                  </div>
+                </div>
+                <div class="fx-xy" id="fxXyPad" title="Drag anywhere to sculpt Space Size vs Wetness (or Echo Time vs Repeats) live">
+                  <svg viewBox="0 0 280 142" preserveAspectRatio="none">
+                    <line x1="140" y1="0" x2="140" y2="142" stroke="currentColor" stroke-opacity=".09" stroke-dasharray="3 3"/>
+                    <line x1="0" y1="71" x2="280" y2="71" stroke="currentColor" stroke-opacity=".09" stroke-dasharray="3 3"/>
+                    <g id="fxXyRings" stroke="#0a84ff" fill="none"></g>
+                  </svg>
+                  <span class="fx-xy-lbl tl" id="fxXyTl">Vast 6.0s</span>
+                  <span class="fx-xy-lbl tr" id="fxXyTr">Wet 100%</span>
+                  <span class="fx-xy-lbl bl" id="fxXyBl">Close Dry</span>
+                  <span class="fx-xy-lbl br" id="fxXyBr">Tight 0.2s</span>
+                  <div class="fx-puck" id="fxXyPuck"></div>
+                </div>
+              </div>
+
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname"><button type="button" class="fx-led" id="fxRevOn" aria-label="Toggle Reverb"></button><span>Chroma Reverb</span></span>
+                  <label class="switch" title="Extend rendered clip tail so reverb & echo ring out naturally"><input type="checkbox" id="fxTailExt" checked><span class="sw"></span>Auto-Tail</label>
+                </div>
+                <div class="fx-presets" id="fxSpacePills"></div>
+                <div class="fx-scrub" data-fxk="rev_mix" data-min="0" data-max="1" data-def="0.28" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Wet / Dry Mix</span><span class="fx-sval">28%</span></div>
+                <div class="fx-scrub" data-fxk="rev_decay" data-min="0.15" data-max="6" data-def="1.65" data-fmt="sec"><div class="fx-sfill"></div><span class="fx-slbl">Decay Time</span><span class="fx-sval">1.65 s</span></div>
+                <div class="fx-scrub" data-fxk="rev_predelay_ms" data-min="0" data-max="120" data-def="18" data-fmt="ms"><div class="fx-sfill"></div><span class="fx-slbl">Pre-Delay</span><span class="fx-sval">18 ms</span></div>
+                <div class="fx-scrub" data-fxk="rev_damp" data-min="0" data-max="1" data-def="0.35" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Air Damping (Warmth)</span><span class="fx-sval">35%</span></div>
+              </div>
+
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname"><button type="button" class="fx-led" id="fxEchoOn" aria-label="Toggle Echo"></button><span>Tape Echo &amp; Delay</span></span>
+                  <label class="switch" title="Bounce echo repeats Left ↔ Right across stereo"><input type="checkbox" id="fxEchoPp" checked><span class="sw"></span>Ping-Pong</label>
+                </div>
+                <div class="fx-presets" id="fxEchoQuick">
+                  <button type="button" class="fx-pchip" data-ems="85">85ms Slap</button>
+                  <button type="button" class="fx-pchip" data-ems="180">1/8 Fast</button>
+                  <button type="button" class="fx-pchip" data-ems="320">Dot 1/8</button>
+                  <button type="button" class="fx-pchip" data-ems="480">1/4 Beat</button>
+                  <button type="button" class="fx-pchip" data-ems="760">Canyon</button>
+                </div>
+                <div class="fx-scrub" data-fxk="echo_mix" data-min="0" data-max="1" data-def="0.24" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Echo Mix</span><span class="fx-sval">24%</span></div>
+                <div class="fx-scrub" data-fxk="echo_ms" data-min="25" data-max="1200" data-def="260" data-fmt="ms"><div class="fx-sfill"></div><span class="fx-slbl">Delay Time</span><span class="fx-sval">260 ms</span></div>
+                <div class="fx-scrub" data-fxk="echo_feedback" data-min="0" data-max="0.85" data-def="0.32" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Repeats (Feedback)</span><span class="fx-sval">32%</span></div>
+                <div class="fx-scrub" data-fxk="echo_tone_hz" data-min="600" data-max="12000" data-def="3400" data-fmt="hz"><div class="fx-sfill"></div><span class="fx-slbl">Tape High-Cut</span><span class="fx-sval">3.4 kHz</span></div>
+              </div>
+            </div>
+
+            <!-- TAB 2: EQ & WORLDIZER -->
+            <div id="fxPaneEq" hidden style="display:flex;flex-direction:column;gap:11px">
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname"><button type="button" class="fx-led" id="fxEqOn" aria-label="Toggle 3-Band EQ"></button><span>3-Band Sculpting EQ</span></span>
+                  <span style="font:400 12px/1.35 var(--mono);color:var(--mute)">Drag nodes</span>
+                </div>
+                <div class="fx-eq" id="fxEqBox">
+                  <svg id="fxEqSvg" viewBox="0 0 280 132" preserveAspectRatio="none">
+                    <line x1="0" y1="66" x2="280" y2="66" stroke="currentColor" stroke-opacity=".16"/>
+                    <line x1="65" y1="0" x2="65" y2="132" stroke="currentColor" stroke-opacity=".08" stroke-dasharray="2 3"/>
+                    <line x1="140" y1="0" x2="140" y2="132" stroke="currentColor" stroke-opacity=".08" stroke-dasharray="2 3"/>
+                    <line x1="215" y1="0" x2="215" y2="132" stroke="currentColor" stroke-opacity=".08" stroke-dasharray="2 3"/>
+                    <path id="fxEqFill" fill="rgba(10,132,255,.16)" stroke="none"/>
+                    <path id="fxEqPath" fill="none" stroke="#0a84ff" stroke-width="2"/>
+                    <circle class="fx-eq-node" id="fxEqN1" data-band="low" cx="24" cy="66" r="6" fill="#f5f5f7" stroke="#0a84ff" stroke-width="2"/>
+                    <circle class="fx-eq-node" id="fxEqN2" data-band="mid" cx="155" cy="66" r="6.5" fill="#f5f5f7" stroke="#0a84ff" stroke-width="2"/>
+                    <circle class="fx-eq-node" id="fxEqN3" data-band="high" cx="268" cy="66" r="6" fill="#f5f5f7" stroke="#0a84ff" stroke-width="2"/>
+                  </svg>
+                </div>
+                <div class="fx-scrub" data-fxk="eq_low_cut_hz" data-min="20" data-max="1200" data-def="20" data-log="1" data-fmt="hz"><div class="fx-sfill"></div><span class="fx-slbl">Low-Cut (Rumble)</span><span class="fx-sval">20 Hz</span></div>
+                <div class="fx-scrub" data-fxk="eq_mid_hz" data-min="150" data-max="8000" data-def="1600" data-log="1" data-fmt="hz"><div class="fx-sfill"></div><span class="fx-slbl">Mid Focus Freq</span><span class="fx-sval">1.6 kHz</span></div>
+                <div class="fx-scrub" data-fxk="eq_mid_db" data-min="-15" data-max="15" data-def="0" data-fmt="db"><div class="fx-sfill"></div><span class="fx-slbl">Mid Sculpt Gain</span><span class="fx-sval">0.0 dB</span></div>
+                <div class="fx-scrub" data-fxk="eq_high_cut_hz" data-min="400" data-max="20000" data-def="20000" data-log="1" data-fmt="hz"><div class="fx-sfill"></div><span class="fx-slbl">High-Cut (Muffle)</span><span class="fx-sval">20.0 kHz</span></div>
+              </div>
+
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname">Worldizer (Scene &amp; Speaker)</span>
+                </div>
+                <div class="fx-presets" id="fxWorldPills"></div>
+                <div class="fx-scrub" data-fxk="world_amt" data-min="0" data-max="1" data-def="0.85" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Worldizer Blend</span><span class="fx-sval">85%</span></div>
+              </div>
+            </div>
+
+            <!-- TAB 3: PUNCH, PITCH & STAGE -->
+            <div id="fxPaneDesign" hidden style="display:flex;flex-direction:column;gap:11px">
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname">Pitch &amp; Reverse Riser</span>
+                  <button type="button" class="btn xs" id="fxReverseBtn" title="Flip audio backwards into a cinematic reverse whoosh/riser">⇄ Reverse</button>
+                </div>
+                <div class="fx-scrub" data-fxk="pitch_st" data-min="-12" data-max="12" data-def="0" data-fmt="st"><div class="fx-sfill"></div><span class="fx-slbl">Pitch / Varispeed</span><span class="fx-sval">0.0 st</span></div>
+              </div>
+
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname"><button type="button" class="fx-led" id="fxPunchOn" aria-label="Toggle Punch and Sub"></button><span>Impact Punch, Sub &amp; Tape</span></span>
+                </div>
+                <div class="fx-scrub" data-fxk="transient_db" data-min="-9" data-max="9" data-def="0" data-fmt="db"><div class="fx-sfill"></div><span class="fx-slbl">Transient Snap</span><span class="fx-sval">0.0 dB</span></div>
+                <div class="fx-scrub" data-fxk="sub_bass" data-min="0" data-max="1" data-def="0" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Cinema Sub-Bass (45–85 Hz)</span><span class="fx-sval">0%</span></div>
+                <div class="fx-scrub" data-fxk="tape_drive" data-min="0" data-max="1" data-def="0" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Analog Tape Warmth</span><span class="fx-sval">0%</span></div>
+              </div>
+
+              <div class="fxi-sec">
+                <div class="fxi-shdr">
+                  <span class="fxi-sname"><button type="button" class="fx-led" id="fxDynOn" aria-label="Toggle Dynamics"></button><span>Compressor &amp; Clean Gate</span></span>
+                </div>
+                <div class="fx-scrub" data-fxk="comp_amt" data-min="0" data-max="1" data-def="0" data-fmt="pct"><div class="fx-sfill"></div><span class="fx-slbl">Optical Squeeze</span><span class="fx-sval">0%</span></div>
+                <div class="fx-scrub" data-fxk="gate_db" data-min="-80" data-max="-24" data-def="-80" data-fmt="gate"><div class="fx-sfill"></div><span class="fx-slbl">Background Noise Gate</span><span class="fx-sval">Off</span></div>
+              </div>
+
+              <div class="fxi-sec">
+                <div class="fxi-shdr"><span class="fxi-sname">Stereo Stage &amp; Width</span></div>
+                <div class="fx-scrub" data-fxk="pan" data-min="-1" data-max="1" data-def="0" data-fmt="pan"><div class="fx-sfill"></div><span class="fx-slbl">Screen Pan (L ↔ R)</span><span class="fx-sval">Center</span></div>
+                <div class="fx-scrub" data-fxk="stereo_width" data-min="0" data-max="2" data-def="1" data-fmt="width"><div class="fx-sfill"></div><span class="fx-slbl">Stereo Spread</span><span class="fx-sval">100%</span></div>
+              </div>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
   </main>
@@ -2758,7 +3098,7 @@ function paintEditorChrome(){
 function toggleSidebar(){
   if (window.innerWidth <= 1080) document.body.classList.toggle('side-open-mobile');
   else {
-    S.sideCollapsed = !S.sideCollapsed;
+    S.sideCollapsed = !document.body.classList.contains('side-collapsed');
     document.body.classList.toggle('side-collapsed', S.sideCollapsed);
     document.body.classList.remove('side-open-mobile');
   }
@@ -2973,7 +3313,7 @@ function paintTour(){
   const body = $('#tourBody');
   if (step === 0) {
     body.innerHTML = `
-      <p class="tour-lead">Welcome to Search FX v2.2 — your local sound and music engine plus SearchFX Studio for 7-track video sound design, VO recording, 2–4 kHz Voice-Pocket mixing, and broadcast -16 LUFS mastering.</p>
+      <p class="tour-lead">Welcome to Search FX v2.3 — your local sound and music engine plus SearchFX Studio for 7-track video sound design, 8-module tactile FX sculpting, VO recording, 2–4 kHz Voice-Pocket mixing, and broadcast -16 LUFS mastering.</p>
       <div class="pgrid">
         <div class="pcard"><div class="ptop"><b>Library &amp; Sub-Clip Trimmer</b><span class="pbadge">SFX + Music</span></div><p>Search any sound by how it sounds on set, isolate single hits on the waveform, shift pitch, or dock the floating Mini strip.</p></div>
         <div class="pcard"><div class="ptop"><b>7-Track Waveform Timeline &amp; VO</b><span class="pbadge">9:16 · 16:9</span></div><p>View real dialogue and clip waveforms, record scratch VO directly at the playhead, and place sounds in real acoustic spaces.</p></div>
@@ -3028,27 +3368,115 @@ function paintTour(){
     const ot = $('#tOpenThemes'); if (ot) ot.onclick = () => openThemeStudio();
   }
 }
-// ================================================================== SearchFX Studio v2.2 — 7-Track Waveform Timeline & Live 6-Pillar Mix Console
+// ================================================================== SearchFX Studio v2.3 — 7-Track Waveform Timeline, 8-Module FX & 6-Bus Mastering
 const SPACE_LABELS = {
-  dry: 'Dry', small_room: 'Small Room', car: 'Car', street: 'Street',
-  forest: 'Woods', stone_hall: 'Stone Hall', canyon: 'Outdoors',
+  dry: 'Dry', small_room: 'Small Room', tile_bath: 'Tile Bath', car: 'Car', street: 'Alley',
+  forest: 'Woods', stone_hall: 'Stone Hall', cathedral: 'Temple Vault', canyon: 'Canyon', plate: 'Studio Plate',
 };
 const SPACE_SPECS = {
-  small_room: {rt: 0.28, wet: 0.20, damp: 4600},
-  car:        {rt: 0.14, wet: 0.22, damp: 3200},
-  street:     {rt: 0.62, wet: 0.24, damp: 5400},
-  forest:     {rt: 0.85, wet: 0.22, damp: 3900},
-  stone_hall: {rt: 1.85, wet: 0.34, damp: 6200},
-  canyon:     {rt: 2.15, wet: 0.30, damp: 4200},
+  small_room: {rt: 0.42, wet: 0.22, damp: 4800},
+  tile_bath:  {rt: 0.78, wet: 0.26, damp: 7600},
+  car:        {rt: 0.22, wet: 0.22, damp: 2800},
+  street:     {rt: 0.95, wet: 0.24, damp: 5200},
+  forest:     {rt: 1.25, wet: 0.22, damp: 3600},
+  stone_hall: {rt: 1.95, wet: 0.32, damp: 5900},
+  cathedral:  {rt: 3.10, wet: 0.38, damp: 5100},
+  canyon:     {rt: 3.80, wet: 0.34, damp: 4200},
+  plate:      {rt: 1.55, wet: 0.28, damp: 7400},
 };
+const WORLD_SPECS_JS = {
+  none:          {label: 'Direct'},
+  next_room:     {label: 'Next-Room Door', hp: 65,  lp: 720,  resHz: 240,  resDb: 4.0, drive: 0.04},
+  car_trunk:     {label: 'Inside Trunk',   hp: 80,  lp: 540,  resHz: 165,  resDb: 5.5, drive: 0.06},
+  cell_phone:    {label: 'Phone Speaker',  hp: 430, lp: 3400, resHz: 1450, resDb: 5.0, drive: 0.20},
+  walkie:        {label: 'Walkie-Talkie',  hp: 580, lp: 2700, resHz: 1650, resDb: 7.0, drive: 0.42},
+  vintage_radio: {label: 'Vintage Radio',  hp: 320, lp: 4100, resHz: 1150, resDb: 4.5, drive: 0.26},
+  megaphone:     {label: 'PA Megaphone',   hp: 520, lp: 3900, resHz: 2050, resDb: 8.0, drive: 0.36},
+  helmet:        {label: 'Helmet POV',     hp: 110, lp: 1350, resHz: 380,  resDb: 5.0, drive: 0.08},
+  underwater:    {label: 'Underwater',     hp: 40,  lp: 460,  resHz: 210,  resDb: 6.0, drive: 0.03},
+};
+const BUILTIN_FX_PRESETS = [
+  {id: 'clean',           name: 'Clean Dry',      fx: {}},
+  {id: 'next_room',       name: 'Next-Room Door', fx: {worldizer: 'next_room', world_amt: 0.88, rev_on: true, rev_space: 'small_room', rev_decay: 0.55, rev_damp: 0.68, rev_mix: 0.24}},
+  {id: 'cell_phone',      name: 'Phone Speaker',  fx: {worldizer: 'cell_phone', world_amt: 0.92, dyn_on: true, comp_amt: 0.45, stereo_width: 0.25}},
+  {id: 'walkie',          name: 'Walkie-Talkie',  fx: {worldizer: 'walkie', world_amt: 0.95, punch_on: true, tape_drive: 0.35, dyn_on: true, comp_amt: 0.60, stereo_width: 0}},
+  {id: 'temple_echo',     name: 'Temple Vault',   fx: {rev_on: true, rev_space: 'cathedral', rev_decay: 2.85, rev_predelay_ms: 26, rev_damp: 0.36, rev_mix: 0.38, echo_on: true, echo_ms: 340, echo_feedback: 0.28, echo_mix: 0.18, echo_tone_hz: 2800, echo_pingpong: true, tail_extend: true}},
+  {id: 'dream_flashback', name: 'Dream Echo',     fx: {eq_on: true, eq_low_cut_hz: 175, eq_mid_hz: 2200, eq_mid_db: -2.5, eq_high_cut_hz: 5800, echo_on: true, echo_ms: 420, echo_feedback: 0.52, echo_mix: 0.34, echo_tone_hz: 2100, echo_pingpong: true, rev_on: true, rev_space: 'canyon', rev_decay: 3.6, rev_predelay_ms: 38, rev_damp: 0.52, rev_mix: 0.46, stereo_width: 1.45, tail_extend: true}},
+  {id: 'slap_alley',      name: 'Alley Slap',     fx: {echo_on: true, echo_ms: 118, echo_feedback: 0.22, echo_mix: 0.28, echo_tone_hz: 3800, echo_pingpong: false, rev_on: true, rev_space: 'street', rev_decay: 0.95, rev_predelay_ms: 18, rev_damp: 0.35, rev_mix: 0.22}},
+  {id: 'sub_impact',      name: 'Cinema Sub Hit', fx: {punch_on: true, transient_db: 5.5, sub_bass: 0.68, tape_drive: 0.24, dyn_on: true, comp_amt: 0.34, rev_on: true, rev_space: 'stone_hall', rev_decay: 1.35, rev_damp: 0.44, rev_mix: 0.18}},
+  {id: 'reverse_riser',   name: 'Reverse Riser',  fx: {reverse: true, rev_on: true, rev_space: 'plate', rev_decay: 1.45, rev_damp: 0.25, rev_mix: 0.26, stereo_width: 1.35, tail_extend: true}},
+  {id: 'helmet_pov',      name: 'Helmet POV',     fx: {worldizer: 'helmet', world_amt: 0.86, rev_on: true, rev_space: 'car', rev_decay: 0.26, rev_damp: 0.72, rev_mix: 0.25, punch_on: true, sub_bass: 0.22}},
+  {id: 'underwater',      name: 'Underwater',     fx: {worldizer: 'underwater', world_amt: 0.94, eq_on: true, eq_low_cut_hz: 35, eq_high_cut_hz: 520, rev_on: true, rev_space: 'canyon', rev_decay: 2.1, rev_damp: 0.88, rev_mix: 0.34}},
+  {id: 'tape_warmth',     name: 'Analog Tape',    fx: {punch_on: true, tape_drive: 0.38, sub_bass: 0.16, eq_on: true, eq_low_cut_hz: 42, eq_mid_hz: 2400, eq_mid_db: 1.8, eq_high_cut_hz: 14500, dyn_on: true, comp_amt: 0.28}},
+];
+const DEFAULT_FX_JS = {
+  enabled: true, preset: 'clean',
+  reverse: false, pitch_st: 0,
+  worldizer: 'none', world_amt: 0.85,
+  eq_on: false, eq_low_cut_hz: 20, eq_mid_hz: 1600, eq_mid_db: 0, eq_high_cut_hz: 20000,
+  punch_on: false, transient_db: 0, sub_bass: 0, tape_drive: 0,
+  dyn_on: false, comp_amt: 0, gate_db: -80,
+  echo_on: false, echo_ms: 260, echo_feedback: 0.32, echo_mix: 0.24, echo_tone_hz: 3400, echo_pingpong: true,
+  rev_on: false, rev_space: 'stone_hall', rev_decay: 1.65, rev_predelay_ms: 18, rev_damp: 0.35, rev_mix: 0.28, tail_extend: true,
+  pan: 0, stereo_width: 1,
+};
+
+function normalizeFxJs(raw, legacyCue){
+  const out = Object.assign({}, DEFAULT_FX_JS);
+  if (legacyCue && (!raw || !Object.keys(raw).length)) {
+    const sp = String(legacyCue.space || 'dry').toLowerCase();
+    if (sp !== 'dry' && SPACE_SPECS[sp]) {
+      out.rev_on = true; out.rev_space = sp; out.rev_decay = SPACE_SPECS[sp].rt; out.rev_mix = SPACE_SPECS[sp].wet;
+    }
+    const dist = Math.max(0, Math.min(1, +legacyCue.distance || 0));
+    if (dist > 0.02) { out.eq_on = true; out.eq_high_cut_hz = Math.max(650, Math.round(19000 * Math.pow(0.058, dist))); }
+    out.pan = +legacyCue.pan || 0;
+  }
+  if (raw && typeof raw === 'object') Object.assign(out, raw);
+  return out;
+}
+
+function fxBadgesJs(fxRaw, legacyCue){
+  const c = normalizeFxJs(fxRaw, legacyCue);
+  if (!c.enabled) return [];
+  const b = [];
+  if (c.reverse) b.push('Reverse');
+  if (Math.abs(+c.pitch_st || 0) >= 0.05) b.push(`${+c.pitch_st > 0 ? '+' : ''}${Number(c.pitch_st).toFixed(c.pitch_st % 1 ? 1 : 0)}st`);
+  if (c.worldizer && c.worldizer !== 'none' && (+c.world_amt || 0) > 0.03) b.push((WORLD_SPECS_JS[c.worldizer] || {}).label || c.worldizer);
+  if (c.eq_on && ((+c.eq_low_cut_hz || 20) > 24 || (+c.eq_high_cut_hz || 20000) < 19200 || Math.abs(+c.eq_mid_db || 0) >= 0.25)) b.push('EQ');
+  if (c.punch_on && (Math.abs(+c.transient_db || 0) >= 0.25 || (+c.sub_bass || 0) > 0.03 || (+c.tape_drive || 0) > 0.03)) b.push('Punch');
+  if (c.dyn_on && ((+c.comp_amt || 0) > 0.03 || (+c.gate_db || -80) > -78)) b.push('Dyn');
+  if (c.echo_on && (+c.echo_mix || 0) > 0.02) b.push('Echo');
+  if (c.rev_on && (+c.rev_mix || 0) > 0.02) b.push(SPACE_LABELS[c.rev_space] || 'Reverb');
+  if (Math.abs(+c.pan || 0) >= 0.04) b.push((+c.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(+c.pan) * 100));
+  if (Math.abs((+c.stereo_width == null ? 1 : +c.stereo_width) - 1) >= 0.06) b.push(`${Math.round((+c.stereo_width) * 100)}%W`);
+  return b;
+}
+
+// Real Framer Motion (`window.Motion`) Spring Animation Helper (Cancellable + Reduced-Motion Safe)
+const _activeSprings = new WeakMap();
+function sfxSpring(el, keyframes, opts){
+  if (!el) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const prev = _activeSprings.get(el);
+  if (prev && prev.cancel) { try { prev.cancel(); } catch (e) {} }
+  if (window.Motion && typeof window.Motion.animate === 'function') {
+    try {
+      const anim = window.Motion.animate(el, keyframes, Object.assign({type: 'spring', stiffness: 440, damping: 34}, opts || {}));
+      _activeSprings.set(el, anim);
+    } catch (e) {}
+  }
+}
+
 const TARGET_LUFS_MAP = {neomyth_ott: -16.0, ott_punch: -15.0, youtube_web: -14.0, cinema_dynamic: -24.0};
 
 const SpotAudio = {
   ctx: null, graphReady: false, vidMediaNode: null, vidMediaHooked: false,
-  bufs: new Map(), clipPeaks: new Map(), loading: new Map(), queue: [], activeLoads: 0,
+  bufs: new Map(), revBufs: new Map(), clipPeaks: new Map(), loading: new Map(), queue: [], activeLoads: 0,
   preloadTimer: 0, videoReadyFallback: false, nodes: [], masterVol: 1.0,
   raf: 0, meterRaf: 0, wantPlay: false, playGen: 0,
-  buses: {}, meters: {}, irBufs: new Map(), speechEnv: 0, lufsSmooth: -16.0, tpSmooth: -1.5,
+  buses: {}, trackFxChains: {}, liveClipFx: new Map(), meters: {}, irBufs: new Map(),
+  speechEnv: 0, lufsSmooth: -16.0, tpSmooth: -1.5, holdDry: false,
 };
 
 function currentMixConsole(){
@@ -3174,6 +3602,12 @@ function ensureSpotAudioGraph(){
       voxDry, voxWet, voxDetect, voxBuf: new Float32Array(voxDetect.fftSize),
       musPocket, bypassOut, phoneOut, spaceSends,
     };
+    // Build live 8-module Track Bus FX chains ahead of each lane's bus input
+    SpotAudio.trackFxChains = {};
+    for (const ln of ['vo', 'ambience', 'hits', 'foley', 'transitions', 'music']) {
+      const destBus = ln === 'vo' ? bVo.in : (ln === 'ambience' ? bAmb.in : (ln === 'music' ? bMus.in : bSfx.in));
+      SpotAudio.trackFxChains[ln] = createRealtimeFxGraph(ctx, DEFAULT_FX_JS, destBus);
+    }
     SpotAudio.graphReady = true;
   }
 
@@ -3418,6 +3852,7 @@ function stopSpotVoices(suspendCtx){
     try { n.src.disconnect(); n.chainEnd.disconnect(); if (n.send) n.send.disconnect(); } catch (e) {}
   }
   SpotAudio.nodes = [];
+  if (SpotAudio.liveClipFx) SpotAudio.liveClipFx.clear();
   cancelAnimationFrame(SpotAudio.raf);
   if (suspendCtx && SpotAudio.ctx && SpotAudio.ctx.state === 'running' && !S.voRec.active) {
     SpotAudio.ctx.suspend().catch(() => {});
@@ -3528,7 +3963,202 @@ function preloadSpotSessionBuffers(sess){
   drainSpotPreloadQueue();
 }
 
+function makeSoftClipCurve(driveAmt){
+  const n = 512, curve = new Float32Array(n);
+  const k = 1 + 6.5 * Math.max(0, Math.min(1, driveAmt || 0));
+  const norm = Math.tanh(k) || 1;
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / (n - 1) - 1;
+    curve[i] = driveAmt <= 0.01 ? x : (Math.tanh(x * k) / norm) * (1 - 0.1 * driveAmt);
+  }
+  return curve;
+}
+
+function buildDynamicIrBuffer(ctx, spaceId, decayS, preMs, dampAmt){
+  const qDec = Math.max(0.15, Math.min(6, Math.round((+decayS || 1.5) * 10) / 10));
+  const qPre = Math.max(0, Math.min(120, Math.round((+preMs || 0) / 4) * 4));
+  const qDmp = Math.max(0, Math.min(1, Math.round((+dampAmt || 0.35) * 10) / 10));
+  const key = `${spaceId}:${qDec}:${qPre}:${qDmp}`;
+  if (SpotAudio.irBufs.has(key)) return SpotAudio.irBufs.get(key);
+  const sr = ctx.sampleRate || 48000;
+  const preS = qPre / 1000;
+  const len = Math.max(256, Math.floor((qDec + preS + 0.05) * sr));
+  const buf = ctx.createBuffer(2, len, sr);
+  let seed = 2179 + key.length * 131 + Math.round(qDec * 100);
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed / 1073741823.5) - 1.0; };
+  const fc = 11500 * Math.pow(1500 / 11500, qDmp);
+  const alpha = Math.min(0.92, (2 * Math.PI * fc) / sr);
+  const preSamp = Math.floor(preS * sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch);
+    let lp = 0;
+    for (let i = preSamp; i < len; i++) {
+      const t = (i - preSamp) / sr;
+      const env = Math.exp(-6.9078 * t / qDec);
+      lp += alpha * (rnd() * env - lp);
+      d[i] = lp * 0.38;
+    }
+  }
+  if (SpotAudio.irBufs.size > 36) SpotAudio.irBufs.clear();
+  SpotAudio.irBufs.set(key, buf);
+  return buf;
+}
+
+function getReversedAudioBuffer(ctx, buf){
+  if (SpotAudio.revBufs.has(buf)) return SpotAudio.revBufs.get(buf);
+  const rev = ctx.createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+    const src = buf.getChannelData(ch), dst = rev.getChannelData(ch);
+    for (let i = 0, j = buf.length - 1; i < buf.length; i++, j--) dst[i] = src[j];
+  }
+  SpotAudio.revBufs.set(buf, rev);
+  return rev;
+}
+
+function createRealtimeFxGraph(ctx, fxRaw, destination){
+  const input = ctx.createGain();
+  const dryBypass = ctx.createGain();
+  const wetStart = ctx.createGain();
+
+  // Worldizer stage
+  const wHp = ctx.createBiquadFilter(); wHp.type = 'highpass'; wHp.frequency.value = 20;
+  const wRes = ctx.createBiquadFilter(); wRes.type = 'peaking'; wRes.frequency.value = 1000; wRes.Q.value = 1.5; wRes.gain.value = 0;
+  const wLp = ctx.createBiquadFilter(); wLp.type = 'lowpass'; wLp.frequency.value = 20000;
+  const wShaper = ctx.createWaveShaper(); wShaper.curve = makeSoftClipCurve(0);
+
+  // 3-Band Parametric EQ stage
+  const eqHp = ctx.createBiquadFilter(); eqHp.type = 'highpass'; eqHp.frequency.value = 20;
+  const eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1600; eqMid.Q.value = 1.1; eqMid.gain.value = 0;
+  const eqLp = ctx.createBiquadFilter(); eqLp.type = 'lowpass'; eqLp.frequency.value = 20000;
+
+  // Punch, Sub-Bass, Tape Drive & Compressor stage
+  const subBoost = ctx.createBiquadFilter(); subBoost.type = 'lowshelf'; subBoost.frequency.value = 82; subBoost.gain.value = 0;
+  const trBoost = ctx.createBiquadFilter(); trBoost.type = 'highshelf'; trBoost.frequency.value = 2400; trBoost.gain.value = 0;
+  const tape = ctx.createWaveShaper(); tape.curve = makeSoftClipCurve(0);
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = 0; comp.knee.value = 12; comp.ratio.value = 1; comp.attack.value = 0.006; comp.release.value = 0.09;
+
+  const coreDry = ctx.createGain();
+
+  // Tape Echo / Delay loop
+  const echoDelay = ctx.createDelay(2.0); echoDelay.delayTime.value = 0.26;
+  const echoTone = ctx.createBiquadFilter(); echoTone.type = 'lowpass'; echoTone.frequency.value = 3400;
+  const echoFb = ctx.createGain(); echoFb.gain.value = 0;
+  const echoWet = ctx.createGain(); echoWet.gain.value = 0;
+
+  // Convolution Reverb stage
+  const revConv = ctx.createConvolver();
+  revConv.buffer = buildDynamicIrBuffer(ctx, 'stone_hall', 1.65, 18, 0.35);
+  const revWet = ctx.createGain(); revWet.gain.value = 0;
+  const revDry = ctx.createGain(); revDry.gain.value = 1;
+
+  // Stereo Pan & Output
+  const sumBus = ctx.createGain();
+  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  const out = ctx.createGain();
+
+  input.connect(dryBypass);
+  dryBypass.connect(out);
+
+  input.connect(wetStart);
+  wetStart.connect(wHp); wHp.connect(wRes); wRes.connect(wLp); wLp.connect(wShaper);
+  wShaper.connect(eqHp); eqHp.connect(eqMid); eqMid.connect(eqLp);
+  eqLp.connect(subBoost); subBoost.connect(trBoost); trBoost.connect(tape); tape.connect(comp);
+
+  comp.connect(coreDry);
+  coreDry.connect(revDry);
+  revDry.connect(sumBus);
+
+  comp.connect(echoDelay);
+  echoDelay.connect(echoTone);
+  echoTone.connect(echoFb);
+  echoFb.connect(echoDelay);
+  echoTone.connect(echoWet);
+  echoWet.connect(sumBus);
+
+  comp.connect(revConv);
+  echoTone.connect(revConv);
+  revConv.connect(revWet);
+  revWet.connect(sumBus);
+
+  if (panner) { sumBus.connect(panner); panner.connect(out); }
+  else { sumBus.connect(out); }
+  if (destination) out.connect(destination);
+
+  const chain = {
+    input, out, dryBypass, wetStart, wHp, wRes, wLp, wShaper, eqHp, eqMid, eqLp,
+    subBoost, trBoost, tape, comp, echoDelay, echoTone, echoFb, echoWet, revConv, revWet, revDry, panner,
+    lastIrKey: 'stone_hall:1.7:16:0.4',
+    update(fxObj, legacyCue){
+      const c = normalizeFxJs(fxObj, legacyCue);
+      const t = ctx.currentTime;
+      const active = !SpotAudio.holdDry && c.enabled && fxBadgesJs(c).length > 0;
+      dryBypass.gain.setTargetAtTime(active ? 0 : 1, t, 0.015);
+      wetStart.gain.setTargetAtTime(active ? 1 : 0, t, 0.015);
+      if (!active) return;
+
+      const ws = (c.worldizer && c.worldizer !== 'none') ? WORLD_SPECS_JS[c.worldizer] : null;
+      const wAmt = ws ? Math.max(0, Math.min(1, +c.world_amt || 0.85)) : 0;
+      wHp.frequency.setTargetAtTime(ws ? (20 + (ws.hp - 20) * wAmt) : 20, t, 0.02);
+      wLp.frequency.setTargetAtTime(ws ? (20000 - (20000 - ws.lp) * wAmt) : 20000, t, 0.02);
+      wRes.frequency.setTargetAtTime(ws ? ws.resHz : 1000, t, 0.02);
+      wRes.gain.setTargetAtTime(ws ? ws.resDb * wAmt : 0, t, 0.02);
+      wShaper.curve = makeSoftClipCurve(ws ? ws.drive * wAmt : 0);
+
+      eqHp.frequency.setTargetAtTime(c.eq_on ? Math.max(20, +c.eq_low_cut_hz || 20) : 20, t, 0.02);
+      eqMid.frequency.setTargetAtTime(Math.max(150, +c.eq_mid_hz || 1600), t, 0.02);
+      eqMid.gain.setTargetAtTime(c.eq_on ? (+c.eq_mid_db || 0) : 0, t, 0.02);
+      eqLp.frequency.setTargetAtTime(c.eq_on ? Math.min(20000, +c.eq_high_cut_hz || 20000) : 20000, t, 0.02);
+
+      subBoost.gain.setTargetAtTime(c.punch_on ? (+c.sub_bass || 0) * 10.5 : 0, t, 0.02);
+      trBoost.gain.setTargetAtTime(c.punch_on ? (+c.transient_db || 0) * 0.55 : 0, t, 0.02);
+      tape.curve = makeSoftClipCurve(c.punch_on ? (+c.tape_drive || 0) : 0);
+
+      const cmpAmt = c.dyn_on ? Math.max(0, Math.min(1, +c.comp_amt || 0)) : 0;
+      comp.threshold.setTargetAtTime(cmpAmt > 0.02 ? (-10 - 20 * cmpAmt) : 0, t, 0.02);
+      comp.ratio.setTargetAtTime(cmpAmt > 0.02 ? (1 + 7 * cmpAmt) : 1, t, 0.02);
+
+      const eOn = c.echo_on && (+c.echo_mix || 0) > 0.01;
+      echoDelay.delayTime.setTargetAtTime(Math.max(0.025, Math.min(1.2, (+c.echo_ms || 260) / 1000)), t, 0.025);
+      echoTone.frequency.setTargetAtTime(Math.max(600, +c.echo_tone_hz || 3400), t, 0.02);
+      echoFb.gain.setTargetAtTime(eOn ? Math.min(0.85, +c.echo_feedback || 0.3) : 0, t, 0.02);
+      echoWet.gain.setTargetAtTime(eOn ? (+c.echo_mix || 0) : 0, t, 0.02);
+
+      const rOn = c.rev_on && (+c.rev_mix || 0) > 0.01;
+      if (rOn) {
+        const irKey = `${c.rev_space}:${Math.round((+c.rev_decay || 1.6) * 10)}:${Math.round((+c.rev_predelay_ms || 0) / 4)}:${Math.round((+c.rev_damp || 0.35) * 10)}`;
+        if (irKey !== chain.lastIrKey) {
+          chain.lastIrKey = irKey;
+          try { revConv.buffer = buildDynamicIrBuffer(ctx, c.rev_space, c.rev_decay, c.rev_predelay_ms, c.rev_damp); } catch (e) {}
+        }
+      }
+      const rMix = rOn ? Math.max(0, Math.min(1, +c.rev_mix || 0)) : 0;
+      revDry.gain.setTargetAtTime(Math.cos(rMix * Math.PI * 0.38), t, 0.02);
+      revWet.gain.setTargetAtTime(Math.sin(rMix * Math.PI * 0.5), t, 0.02);
+
+      if (panner) panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, +c.pan || 0)), t, 0.02);
+    },
+    disconnect(){
+      try { out.disconnect(); } catch (e) {}
+    },
+  };
+  chain.update(fxRaw);
+  return chain;
+}
+
+function syncTrackFxToAudioGraph(){
+  if (!SpotAudio.graphReady || !SpotAudio.trackFxChains) return;
+  const sess = S.spot && S.spot.session;
+  const tfx = (sess && sess.track_fx) || {};
+  for (const ln of Object.keys(SpotAudio.trackFxChains)) {
+    SpotAudio.trackFxChains[ln].update(tfx[ln] || DEFAULT_FX_JS);
+  }
+}
+
 function busTargetForLane(ln){
+  if (SpotAudio.trackFxChains && SpotAudio.trackFxChains[ln]) {
+    return SpotAudio.trackFxChains[ln].input;
+  }
   const B = SpotAudio.buses;
   if (ln === 'vo') return B.vo.in;
   if (ln === 'ambience') return B.ambience.in;
@@ -3570,10 +4200,18 @@ async function scheduleSpotVoices(){
       const playDur = Math.min(buf.duration - localOffset, tOut - Math.max(tIn, curV));
       if (playDur <= 0.02) return;
 
+      const cFx = normalizeFxJs(c.fx, c);
+      const useRev = !SpotAudio.holdDry && cFx.enabled && !!cFx.reverse;
+      const playBuf = useRev ? getReversedAudioBuffer(ctx, buf) : buf;
+      const pitchRatio = (!SpotAudio.holdDry && cFx.enabled && Math.abs(+cFx.pitch_st || 0) >= 0.05)
+        ? Math.pow(2, (+cFx.pitch_st || 0) / 12) : 1.0;
+
       const src = ctx.createBufferSource();
-      src.buffer = buf;
+      src.buffer = playBuf;
+      src.playbackRate.setValueAtTime(pitchRatio, curCtx);
+
       const g = ctx.createGain();
-      const distAmt = Math.max(0, Math.min(1, +c.distance || 0));
+      const distAmt = (!c.fx && +c.distance > 0) ? Math.max(0, Math.min(1, +c.distance || 0)) : 0;
       const baseDb = (+c.gain_db || -6) - (4.5 * distAmt);
       const lin = Math.pow(10, baseDb / 20);
       const startAt = curCtx + waitSec;
@@ -3605,35 +4243,15 @@ async function scheduleSpotVoices(){
         g.gain.linearRampToValueAtTime(0.0001, startAt + playDur);
       }
 
-      let chainEnd = g;
       src.connect(g);
-      if (distAmt > 0.02) {
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 19000 * Math.pow(0.058, distAmt);
-        chainEnd.connect(lp);
-        chainEnd = lp;
-      }
-      const panVal = Math.max(-1, Math.min(1, +c.pan || 0));
-      if (Math.abs(panVal) >= 0.02 && ctx.createStereoPanner) {
-        const panner = ctx.createStereoPanner();
-        panner.pan.value = panVal;
-        chainEnd.connect(panner);
-        chainEnd = panner;
-      }
-      chainEnd.connect(busTargetForLane(c.lane));
+      const clipFxNode = createRealtimeFxGraph(ctx, c.fx, busTargetForLane(c.lane));
+      clipFxNode.update(c.fx, c);
+      g.connect(clipFxNode.input);
+      SpotAudio.liveClipFx.set(c.id, {fxNode: clipFxNode, src});
 
-      let sendNode = null;
-      const spId = c.space || 'dry';
-      if (spId !== 'dry' && SpotAudio.buses.spaceSends && SpotAudio.buses.spaceSends[spId]) {
-        sendNode = ctx.createGain();
-        sendNode.gain.value = 1.0 + 0.35 * distAmt;
-        chainEnd.connect(sendNode);
-        sendNode.connect(SpotAudio.buses.spaceSends[spId]);
-      }
-
-      src.start(startAt, localOffset, playDur);
-      SpotAudio.nodes.push({src, chainEnd, send: sendNode});
+      const effOffset = useRev ? Math.max(0, playBuf.duration - localOffset - playDur) : localOffset;
+      src.start(startAt, effOffset, Math.min(playBuf.duration - effOffset, playDur * pitchRatio));
+      SpotAudio.nodes.push({src, chainEnd: clipFxNode, send: null, cid: c.id});
     };
     const existing = SpotAudio.bufs.get(spec.key);
     if (existing) scheduleOne(existing);
@@ -3968,7 +4586,7 @@ function renderSpotView(fromPoll){
       $('#stInspGain').value = selCue.gain_db != null ? selCue.gain_db : -6;
       $('#stInspFadeIn').value = selCue.fade_in != null ? selCue.fade_in : 0.02;
       $('#stInspFadeOut').value = selCue.fade_out != null ? selCue.fade_out : 0.06;
-      $('#stInspSpace').value = selCue.space || 'dry';
+      $('#stInspSpace').value = (selCue.fx && selCue.fx.enabled !== false && selCue.fx.rev_on && selCue.fx.rev_space) || selCue.space || 'dry';
       $('#stInspPan').value = Math.round((+selCue.pan || 0) * 100);
       $('#stInspDist').value = Math.round((+selCue.distance || 0) * 100);
       $('#stInspDuckCurve').classList.toggle('y', !!(selCue.vol_points && selCue.vol_points.length));
@@ -4064,6 +4682,8 @@ function renderSpotView(fromPoll){
     const isMute = !!(S.spotMutedLanes && S.spotMutedLanes[lk]);
     const isLock = lockedSet.has(lk);
     const silenced = isMute || (S.spotSoloLane && !isSolo);
+    const trkFxBadges = fxBadgesJs((sess.track_fx || {})[lk]);
+    const hasTrkFx = trkFxBadges.length > 0;
     const lcues = cues.filter(c => c.lane === lk);
     const blocks = lcues.map(c => {
       const tIn = +c.timeline_in || +c.start || 0;
@@ -4074,10 +4694,11 @@ function renderSpotView(fromPoll){
       const cand = (c.candidates || [])[c.selected || 0];
       const pks = getCuePeaks(c, cand);
       const wvSvg = buildWaveSvgPath(pks, (+c.fade_in || 0) / clipSpan, (+c.fade_out || 0) / clipSpan, c.vol_points);
+      const cBadges = fxBadgesJs(c.fx, c);
       const handles = isLock ? '' : `<span class="cl-h cl-hl" data-edge="in" title="Drag left edge to trim In"></span><span class="cl-h cl-hr" data-edge="out" title="Drag right edge to trim Out"></span>`;
-      return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(c.label)} · ${cand ? esc(cand.name) : 'No match'} (${(+c.gain_db || -6).toFixed(1)} dB)">${wvSvg}${handles}<span class="cl-txt">${c.approved ? '✓ ' : ''}${esc(c.label)}</span></div>`;
+      return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}${cBadges.length ? ' has-fx' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(c.label)}${cBadges.length ? ' [' + esc(cBadges.join(', ')) + ']' : ''} · ${cand ? esc(cand.name) : 'No match'} (${(+c.gain_db || -6).toFixed(1)} dB)">${wvSvg}${handles}<span class="cl-txt">${c.approved ? '✓ ' : ''}${c.fx && c.fx.reverse ? '⇄ ' : ''}${esc(c.label)}</span></div>`;
     }).join('');
-    return `<div class="tl-row"><div class="tl-lhdr lh-${lk}"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl}">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl}">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl}">${isLock ? VSVG.lock : VSVG.unlock}</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
+    return `<div class="tl-row"><div class="tl-lhdr lh-${lk}"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${hasTrkFx ? ' fxon' : ''}" data-lna="fx" data-ln="${lk}" title="Track Bus FX for ${lbl}${hasTrkFx ? ': ' + esc(trkFxBadges.join(', ')) : ''}">fx</button><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl}">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl}">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl}">${isLock ? VSVG.lock : VSVG.unlock}</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
   }).join('');
 
   // Render Serene 4-Column Progressive-Disclosure Cue Sheet
@@ -4117,11 +4738,9 @@ function renderSpotView(fromPoll){
       miniWave = `<svg class="alt-mw" viewBox="0 0 48 14"><path d="${mPath}" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
     }
 
-    const spMeta = [];
-    if (c.space && c.space !== 'dry') spMeta.push(SPACE_LABELS[c.space] || c.space);
-    if (Math.abs(+c.pan || 0) >= 0.05) spMeta.push((+c.pan < 0 ? 'L' : 'R') + Math.round(Math.abs(+c.pan) * 100));
-    if ((+c.distance || 0) >= 0.1) spMeta.push(`Dist ${Math.round((+c.distance) * 100)}%`);
-    const spBadge = spMeta.length ? `<span class="sc-space-tag">${esc(spMeta.join(' · '))}</span>` : '';
+    const spMeta = fxBadgesJs(c.fx, c);
+    if (!c.fx && (+c.distance || 0) >= 0.1) spMeta.push(`Dist ${Math.round((+c.distance) * 100)}%`);
+    const spBadge = spMeta.length ? `<button type="button" class="sc-fx-tag" data-ca="fx" title="Open Apple FX Inspector (⌘I)">${esc(spMeta.slice(0, 3).join(' · '))}</button>` : '';
     const excl = (c.exclude_terms && c.exclude_terms.length) ? `<span class="sc-excl">no ${esc(c.exclude_terms.slice(0, 2).join(', '))}</span>` : '';
 
     const soundCol = curCand
@@ -4143,6 +4762,7 @@ function renderSpotView(fromPoll){
       <div class="sc-col4">
         <span class="sc-rest">${c.approved ? '<span class="sc-ok-dot">✓</span>' : ''}<span>${esc(gainTxt)}</span></span>
         <div class="sc-tools">
+          <button class="btn xs${spMeta.length ? ' y' : ''}" data-ca="fx" title="Sculpt Reverb, Echo, EQ, Worldizer & Reverse FX (⌘I)">FX</button>
           ${cands.length > 1 ? '<button class="btn xs" data-ca="prev_alt" title="Previous take (b)">‹</button><button class="btn xs y" data-ca="next_alt" title="Next alternative sound (n)">Next</button>' : ''}
           <button class="btn xs" data-ca="describe" title="Describe a replacement sound (c)">Change</button>
           <button class="btn xs${c.approved ? ' y' : ''}" data-ca="approve" title="Approve cue">✓</button>
@@ -4155,6 +4775,8 @@ function renderSpotView(fromPoll){
     </div>`);
   }
   $('#spotCues').innerHTML = rowsOut.join('');
+  syncTrackFxToAudioGraph();
+  paintFxInspectorDom();
   paintSpotTime();
 }
 
@@ -4814,6 +5436,10 @@ $('#spotTlLanes').addEventListener('pointerdown', async e => {
     if (act === 'guide_mute') {
       const v = $('#spotVid'); if (v) v.muted = !v.muted; renderSpotView(true); return;
     }
+    if (act === 'fx') {
+      openFxInspector('track', ln);
+      return;
+    }
     if (act === 'lock') {
       const d = await studioPost({action: 'toggle_lane_lock', lane: ln});
       if (d && d.ok) toast((d.locked_lanes || []).includes(ln) ? `Locked ${ln} track` : `Unlocked ${ln} track`);
@@ -4897,6 +5523,7 @@ $('#spotCues').addEventListener('click', async e => {
   const btn = e.target.closest('button[data-ca]');
   if (!btn) { S.spotSelId = cid; renderSpotView(true); return; }
   const ca = btn.dataset.ca;
+  if (ca === 'fx') { S.spotSelId = cid; renderSpotView(true); openFxInspector('clip', null); return; }
   if (ca === 'jump') { auditionCue(cue); return; }
   if (ca === 'mark') {
     const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'mark', id: cid})})).json();
@@ -4974,7 +5601,7 @@ $('#tourModal').addEventListener('mousedown', e => { if (e.target.id === 'tourMo
 
 // ================================================================== Theme & Bundled Pure-400 Typography Studio
 const CANOPY_THEMES = [
-  {id: 'aurora', name: 'Canopy Studio', desc: 'Obsidian · Mineral Jade', bg: '#0c1117', bar: '#2bb598', sub: '#4d94d6', r: '5px', bdr: '1px solid rgba(200,220,240,.22)', font: 'avenir'},
+  {id: 'aurora', name: 'Apple Studio Pro', desc: 'XDR Graphite · Machined Silver', bg: '#09090b', bar: '#f2f2f7', sub: '#0a84ff', r: '5px', bdr: '1px solid rgba(255,255,255,.18)', font: 'avenir'},
   {id: 'glassmorphism', name: 'Frosted Mineral', desc: 'Smoked Capsules · Refraction', bg: 'linear-gradient(135deg,#0f1822,#192928)', bar: '#5aa9d6', sub: 'rgba(255,255,255,.5)', r: '999px', bdr: '1px solid rgba(255,255,255,.35)', font: 'rounded'},
   {id: 'cinema', name: 'Cinema Console', desc: 'Fairlight Darkroom · Amber', bg: '#0d0c0a', bar: '#e09624', sub: '#3d362d', r: '3px', bdr: '1px solid #453c32', font: 'editorial'},
   {id: 'bento', name: 'Editorial Bento', desc: 'Warm Stone · Vermilion', bg: '#efede7', bar: '#c85232', sub: '#275ea8', r: '9px', bdr: '1px solid rgba(22,25,23,.16)', font: 'swiss'},
@@ -5098,7 +5725,8 @@ function renderStudioSidebar(){
   const st = S.studio; if (!st) return;
   const ent = st.entitlement || {};
   const tb = $('#stTierBadge');
-  if (tb) tb.textContent = ent.edition === 'pro_licensed' ? 'Licensed' : 'v2.2';
+  const verTag = st.studio_version ? 'v' + String(st.studio_version).split('.').slice(0, 2).join('.') : 'v2.3';
+  if (tb) tb.textContent = ent.edition === 'pro_licensed' ? 'Licensed' : verTag;
   const psel = $('#stProjSel');
   const projs = st.projects || [];
   if (psel) psel.innerHTML = projs.map(p => `<option value="${esc(p.id)}"${p.id === st.active_project_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
@@ -5426,7 +6054,500 @@ $('#spotPanel').addEventListener('dragover', e => { e.preventDefault(); const dc
 $('#spotPanel').addEventListener('dragleave', () => { const dc = $('#spotDropCard'); if (dc) dc.classList.remove('drop-on'); });
 $('#spotPanel').addEventListener('drop', e => { e.preventDefault(); const dc = $('#spotDropCard'); if (dc) dc.classList.remove('drop-on'); });
 
+// ================================================================== Apple FX Inspector Controller (Option 1A — ⌘I)
+S.fxOpen = false;
+S.fxScope = 'clip';     // 'clip' | 'track'
+S.fxTrack = 'hits';
+S.fxTab = 'space';      // 'space' | 'eq' | 'design'
+S.fxXyMode = 'reverb';  // 'reverb' | 'echo'
+S.fxClipboard = null;
+
+function initFxPillGrids(){
+  const spEl = $('#fxSpacePills');
+  if (spEl && !spEl.children.length) {
+    spEl.innerHTML = Object.entries(SPACE_LABELS).filter(([k]) => k !== 'dry').map(([k, lbl]) =>
+      `<button type="button" class="fx-pchip" data-rsp="${k}">${esc(lbl)}</button>`
+    ).join('');
+  }
+  const wEl = $('#fxWorldPills');
+  if (wEl && !wEl.children.length) {
+    wEl.innerHTML = Object.entries(WORLD_SPECS_JS).map(([k, sp]) =>
+      `<button type="button" class="fx-pchip" data-wld="${k}">${esc(sp.label)}</button>`
+    ).join('');
+  }
+}
+
+function getActiveFxTarget(){
+  const sess = S.spot && S.spot.session;
+  if (!sess) return {kind: S.fxScope, cue: null, lane: S.fxTrack, fx: Object.assign({}, DEFAULT_FX_JS)};
+  if (S.fxScope === 'track') {
+    const ln = S.fxTrack || 'hits';
+    const raw = (sess.track_fx || {})[ln];
+    return {kind: 'track', cue: null, lane: ln, fx: normalizeFxJs(raw)};
+  }
+  const cues = sess.cues || [];
+  const cue = cues.find(c => c.id === S.spotSelId) || cues[0] || null;
+  return {kind: 'clip', cue, lane: (cue && cue.lane) || 'hits', fx: cue ? normalizeFxJs(cue.fx, cue) : Object.assign({}, DEFAULT_FX_JS)};
+}
+
+function formatFxVal(val, fmt){
+  const v = +val || 0;
+  if (fmt === 'pct') return Math.round(v * 100) + '%';
+  if (fmt === 'sec') return v.toFixed(2) + ' s';
+  if (fmt === 'ms') return Math.round(v) + ' ms';
+  if (fmt === 'hz') return v >= 1000 ? (v / 1000).toFixed(1) + ' kHz' : Math.round(v) + ' Hz';
+  if (fmt === 'db') return (v > 0 ? '+' : '') + v.toFixed(1) + ' dB';
+  if (fmt === 'st') return (v > 0 ? '+' : '') + v.toFixed(1) + ' st';
+  if (fmt === 'gate') return v <= -78 ? 'Off' : Math.round(v) + ' dB';
+  if (fmt === 'pan') return Math.abs(v) < 0.03 ? 'Center' : (v < 0 ? 'L' + Math.round(Math.abs(v) * 100) : 'R' + Math.round(v * 100));
+  if (fmt === 'width') return Math.round(v * 100) + '%';
+  return String(v);
+}
+
+function applyLiveFxPreview(nextFx){
+  const tgt = getActiveFxTarget();
+  const sess = S.spot && S.spot.session;
+  if (!sess) return;
+  if (tgt.kind === 'track') {
+    sess.track_fx = sess.track_fx || {};
+    sess.track_fx[tgt.lane] = nextFx;
+    syncTrackFxToAudioGraph();
+  } else if (tgt.cue) {
+    tgt.cue.fx = nextFx;
+    const live = SpotAudio.liveClipFx.get(tgt.cue.id);
+    if (live && live.fxNode) live.fxNode.update(nextFx, tgt.cue);
+    if (live && live.src && SpotAudio.ctx) {
+      const r = (!SpotAudio.holdDry && nextFx.enabled && Math.abs(+nextFx.pitch_st || 0) >= 0.05) ? Math.pow(2, (+nextFx.pitch_st) / 12) : 1.0;
+      try { live.src.playbackRate.setTargetAtTime(r, SpotAudio.ctx.currentTime, 0.02); } catch (e) {}
+    }
+  }
+}
+
+async function commitFxPatch(patch, opts){
+  const o = opts || {};
+  const tgt = getActiveFxTarget();
+  const sess = S.spot && S.spot.session;
+  if (!sess) return;
+  if (tgt.kind === 'track') {
+    const body = Object.assign({action: 'set_track_fx', lane: tgt.lane, push_history: o.pushHistory !== false}, patch);
+    const d = await studioPost(body);
+    if (d && d.ok) { syncTrackFxToAudioGraph(); paintFxInspectorDom(); }
+    return d;
+  }
+  if (!tgt.cue) { toast('Select a timeline clip first'); return null; }
+  const ids = o.batchMarked ? (sess.cues || []).filter(c => c.marked).map(c => c.id) : [tgt.cue.id];
+  const targetIds = ids.length ? ids : [tgt.cue.id];
+  const body = Object.assign({action: 'set_clip_fx', ids: targetIds, push_history: o.pushHistory !== false}, patch);
+  const prevRev = !!(tgt.cue.fx && tgt.cue.fx.reverse);
+  const d = await studioPost(body);
+  if (d && d.ok) {
+    paintFxInspectorDom();
+    const nowRev = !!(d.fx && d.fx.reverse);
+    if (isSpotPlaying() && prevRev !== nowRev) scheduleSpotVoices();
+  }
+  return d;
+}
+
+function paintEqCurveSvg(fx){
+  const pathEl = $('#fxEqPath'), fillEl = $('#fxEqFill');
+  if (!pathEl || !fillEl) return;
+  const W = 280, H = 132, midY = 66;
+  const f2x = f => Math.max(8, Math.min(W - 8, (Math.log10(Math.max(20, Math.min(20000, f)) / 20) / 3) * W));
+  const db2y = db => Math.max(8, Math.min(H - 8, midY - (db / 18) * (H * 0.44)));
+
+  const lc = fx.eq_on ? Math.max(20, +fx.eq_low_cut_hz || 20) : 20;
+  const mf = Math.max(150, Math.min(8000, +fx.eq_mid_hz || 1600));
+  const mdb = fx.eq_on ? (+fx.eq_mid_db || 0) : 0;
+  const hc = fx.eq_on ? Math.min(20000, +fx.eq_high_cut_hz || 20000) : 20000;
+
+  let d = '';
+  for (let i = 0; i <= 70; i++) {
+    const x = (i / 70) * W;
+    const freq = 20 * Math.pow(10, (x / W) * 3);
+    let gain = 1.0;
+    if (lc > 22) gain *= 1 / Math.sqrt(1 + Math.pow(lc / freq, 4));
+    if (hc < 19500) gain *= 1 / Math.sqrt(1 + Math.pow(freq / hc, 4));
+    if (Math.abs(mdb) >= 0.1) {
+      const linM = Math.pow(10, mdb / 20);
+      const bell = Math.exp(-0.5 * Math.pow(Math.log2(freq / mf) / 0.65, 2));
+      gain *= 1 + (linM - 1) * bell;
+    }
+    const db = 20 * Math.log10(Math.max(0.08, gain));
+    const y = db2y(db);
+    d += (i === 0 ? 'M' : 'L') + x.toFixed(1) + ',' + y.toFixed(1);
+  }
+  pathEl.setAttribute('d', d);
+  fillEl.setAttribute('d', `${d} L${W},${midY} L0,${midY} Z`);
+
+  const n1 = $('#fxEqN1'), n2 = $('#fxEqN2'), n3 = $('#fxEqN3');
+  if (n1) { n1.setAttribute('cx', f2x(lc).toFixed(1)); n1.setAttribute('cy', (lc > 24 ? midY + 12 : midY).toFixed(1)); }
+  if (n2) { n2.setAttribute('cx', f2x(mf).toFixed(1)); n2.setAttribute('cy', db2y(mdb).toFixed(1)); }
+  if (n3) { n3.setAttribute('cx', f2x(hc).toFixed(1)); n3.setAttribute('cy', (hc < 19200 ? midY + 12 : midY).toFixed(1)); }
+}
+
+function paintXyPadDom(fx){
+  const puck = $('#fxXyPuck'), rings = $('#fxXyRings');
+  if (!puck || !rings) return;
+  let nx = 0.28, ny = 0.5;
+  if (S.fxXyMode === 'echo') {
+    nx = Math.max(0, Math.min(1, ((+fx.echo_ms || 260) - 25) / 1175));
+    ny = 1 - Math.max(0, Math.min(1, (+fx.echo_feedback || 0.32) / 0.85));
+    if ($('#fxXyTl')) $('#fxXyTl').textContent = 'High Repeats';
+    if ($('#fxXyTr')) $('#fxXyTr').textContent = '1200 ms';
+    if ($('#fxXyBl')) $('#fxXyBl').textContent = '25 ms Slap';
+    if ($('#fxXyBr')) $('#fxXyBr').textContent = '1 Tap';
+  } else {
+    nx = Math.max(0, Math.min(1, +fx.rev_mix || 0.28));
+    ny = 1 - Math.max(0, Math.min(1, ((+fx.rev_decay || 1.65) - 0.15) / 5.85));
+    if ($('#fxXyTl')) $('#fxXyTl').textContent = 'Vast 6.0s';
+    if ($('#fxXyTr')) $('#fxXyTr').textContent = 'Wet 100%';
+    if ($('#fxXyBl')) $('#fxXyBl').textContent = 'Close Dry';
+    if ($('#fxXyBr')) $('#fxXyBr').textContent = 'Tight 0.2s';
+  }
+  puck.style.left = (8 + nx * 84).toFixed(1) + '%';
+  puck.style.top = (10 + ny * 80).toFixed(1) + '%';
+  const cx = 22.4 + nx * 235.2, cy = 14.2 + ny * 113.6;
+  const spread = 18 + (1 - ny) * 58;
+  rings.innerHTML = [0.45, 0.85, 1.3].map((m, idx) =>
+    `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(spread * m).toFixed(1)}" stroke-opacity="${(0.34 - idx * 0.09).toFixed(2)}" stroke-width="1.2"/>`
+  ).join('');
+}
+
+function paintFxInspectorDom(){
+  initFxPillGrids();
+  const sess = S.spot && S.spot.session;
+  let totalActiveFx = 0;
+  if (sess) {
+    for (const c of (sess.cues || [])) { if (fxBadgesJs(c.fx, c).length) totalActiveFx++; }
+    for (const ln of Object.keys(sess.track_fx || {})) { if (fxBadgesJs(sess.track_fx[ln]).length) totalActiveFx++; }
+  }
+  const cntBadge = $('#stHdrFxCnt');
+  if (cntBadge) {
+    cntBadge.hidden = totalActiveFx === 0;
+    cntBadge.textContent = String(totalActiveFx);
+  }
+  if ($('#stFxBtn')) $('#stFxBtn').classList.toggle('y', !!S.fxOpen);
+  const panel = $('#fxInspector');
+  if (!panel || panel.hidden) return;
+
+  const tgt = getActiveFxTarget();
+  const fx = tgt.fx;
+  const badges = fxBadgesJs(fx);
+
+  if ($('#fxTargetTitle')) {
+    $('#fxTargetTitle').textContent = tgt.kind === 'track'
+      ? `Track Bus · ${tgt.lane.toUpperCase()}`
+      : (tgt.cue ? tgt.cue.label : 'Select a Clip');
+  }
+  if ($('#fxTargetSub')) {
+    $('#fxTargetSub').textContent = badges.length
+      ? badges.join(' · ')
+      : (tgt.kind === 'track' ? 'Clean Track Bus (No FX)' : 'Clean Dry Clip');
+  }
+  if ($('#fxTrackPick')) {
+    $('#fxTrackPick').hidden = tgt.kind !== 'track';
+    $('#fxTrackPick').value = tgt.lane;
+  }
+  document.querySelectorAll('#fxScopeGrp [data-fxscope]').forEach(b => b.classList.toggle('on', b.dataset.fxscope === tgt.kind));
+  document.querySelectorAll('#fxTabGrp [data-fxtab]').forEach(b => {
+    const on = b.dataset.fxtab === S.fxTab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $('#fxPaneSpace').hidden = S.fxTab !== 'space';
+  $('#fxPaneEq').hidden = S.fxTab !== 'eq';
+  $('#fxPaneDesign').hidden = S.fxTab !== 'design';
+
+  $('#fxMasterToggle').classList.toggle('on', fx.enabled !== false);
+  $('#fxRevOn').classList.toggle('on', !!fx.rev_on);
+  $('#fxEchoOn').classList.toggle('on', !!fx.echo_on);
+  $('#fxEqOn').classList.toggle('on', !!fx.eq_on);
+  $('#fxPunchOn').classList.toggle('on', !!fx.punch_on);
+  $('#fxDynOn').classList.toggle('on', !!fx.dyn_on);
+  $('#fxTailExt').checked = fx.tail_extend !== false;
+  $('#fxEchoPp').checked = fx.echo_pingpong !== false;
+  $('#fxReverseBtn').classList.toggle('y', !!fx.reverse);
+  $('#fxHoldDryBtn').classList.toggle('y', !!SpotAudio.holdDry);
+  $('#fxPasteBtn').disabled = !S.fxClipboard;
+
+  // Story Presets + User Saved Presets
+  const customList = (S.studio && S.studio.custom_fx_presets) || [];
+  const allPresets = BUILTIN_FX_PRESETS.concat(customList);
+  const pGrid = $('#fxPresetGrid');
+  if (pGrid) {
+    pGrid.innerHTML = allPresets.map(p =>
+      `<button type="button" class="fx-pchip${fx.preset === p.id ? ' on' : ''}" data-fxpreset="${esc(p.id)}">${esc(p.name)}</button>`
+    ).join('');
+  }
+
+  document.querySelectorAll('#fxSpacePills [data-rsp]').forEach(b => b.classList.toggle('on', fx.rev_on && b.dataset.rsp === fx.rev_space));
+  document.querySelectorAll('#fxWorldPills [data-wld]').forEach(b => b.classList.toggle('on', b.dataset.wld === (fx.worldizer || 'none')));
+  document.querySelectorAll('#fxXyModeGrp [data-xym]').forEach(b => b.classList.toggle('on', b.dataset.xym === S.fxXyMode));
+
+  // Update all Apple Control-Center `.fx-scrub` capsules
+  panel.querySelectorAll('.fx-scrub').forEach(sc => {
+    const k = sc.dataset.fxk;
+    const lo = +sc.dataset.min, hi = +sc.dataset.max, isLog = sc.dataset.log === '1';
+    const v = fx[k] != null ? +fx[k] : +sc.dataset.def;
+    const norm = isLog
+      ? (Math.log(Math.max(lo, v) / lo) / Math.log(hi / lo))
+      : ((v - lo) / Math.max(1e-6, hi - lo));
+    const fill = sc.querySelector('.fx-sfill'), valEl = sc.querySelector('.fx-sval');
+    if (fill) fill.style.width = Math.max(0, Math.min(100, norm * 100)).toFixed(1) + '%';
+    if (valEl) valEl.textContent = formatFxVal(v, sc.dataset.fmt);
+  });
+
+  paintXyPadDom(fx);
+  paintEqCurveSvg(fx);
+}
+
+function openFxInspector(scope, lane){
+  if (scope) S.fxScope = scope;
+  if (lane) S.fxTrack = lane;
+  const panel = $('#fxInspector');
+  if (!panel) return;
+  const wasHidden = panel.hidden;
+  if (wasHidden && window.innerWidth < 1200 && !document.body.classList.contains('side-collapsed')) {
+    S.sideCollapsed = true;
+    document.body.classList.add('side-collapsed');
+  }
+  S.fxOpen = true;
+  panel.hidden = false;
+  paintFxInspectorDom();
+  if (wasHidden) sfxSpring(panel, {opacity: [0, 1], transform: ['translateX(20px)', 'translateX(0px)']}, {stiffness: 440, damping: 34});
+}
+
+function toggleFxInspector(){
+  const panel = $('#fxInspector');
+  if (!panel) return;
+  if (panel.hidden) openFxInspector();
+  else { S.fxOpen = false; panel.hidden = true; if ($('#stFxBtn')) $('#stFxBtn').classList.remove('y'); }
+}
+
+$('#stFxBtn').onclick = () => toggleFxInspector();
+$('#fxCloseBtn').onclick = () => toggleFxInspector();
+
+$('#fxScopeGrp').addEventListener('click', e => {
+  const b = e.target.closest('[data-fxscope]');
+  if (!b) return;
+  S.fxScope = b.dataset.fxscope;
+  paintFxInspectorDom();
+});
+$('#fxTrackPick').onchange = e => { S.fxTrack = e.target.value; paintFxInspectorDom(); };
+$('#fxTabGrp').addEventListener('click', e => {
+  const b = e.target.closest('[data-fxtab]');
+  if (!b) return;
+  S.fxTab = b.dataset.fxtab;
+  paintFxInspectorDom();
+});
+$('#fxXyModeGrp').addEventListener('click', e => {
+  const b = e.target.closest('[data-xym]');
+  if (!b) return;
+  S.fxXyMode = b.dataset.xym;
+  paintFxInspectorDom();
+});
+
+$('#fxMasterToggle').onclick = () => commitFxPatch({fx: {enabled: !getActiveFxTarget().fx.enabled}});
+$('#fxRevOn').onclick = () => commitFxPatch({fx: {rev_on: !getActiveFxTarget().fx.rev_on, preset: 'custom'}});
+$('#fxEchoOn').onclick = () => commitFxPatch({fx: {echo_on: !getActiveFxTarget().fx.echo_on, preset: 'custom'}});
+$('#fxEqOn').onclick = () => commitFxPatch({fx: {eq_on: !getActiveFxTarget().fx.eq_on, preset: 'custom'}});
+$('#fxPunchOn').onclick = () => commitFxPatch({fx: {punch_on: !getActiveFxTarget().fx.punch_on, preset: 'custom'}});
+$('#fxDynOn').onclick = () => commitFxPatch({fx: {dyn_on: !getActiveFxTarget().fx.dyn_on, preset: 'custom'}});
+$('#fxTailExt').onchange = e => commitFxPatch({fx: {tail_extend: e.target.checked}});
+$('#fxEchoPp').onchange = e => commitFxPatch({fx: {echo_pingpong: e.target.checked, echo_on: true, preset: 'custom'}});
+$('#fxReverseBtn').onclick = () => commitFxPatch({fx: {reverse: !getActiveFxTarget().fx.reverse, preset: 'custom'}});
+$('#fxResetBtn').onclick = () => commitFxPatch({reset: true});
+
+$('#fxHoldDryBtn').onclick = () => {
+  SpotAudio.holdDry = !SpotAudio.holdDry;
+  syncTrackFxToAudioGraph();
+  for (const [cid, live] of SpotAudio.liveClipFx.entries()) {
+    const cue = ((S.spot && S.spot.session && S.spot.session.cues) || []).find(x => x.id === cid);
+    if (cue && live.fxNode) live.fxNode.update(cue.fx, cue);
+  }
+  paintFxInspectorDom();
+  toast(SpotAudio.holdDry ? 'Auditioning Raw Dry Audio (FX Bypassed)' : 'Full Sculpted FX Active');
+};
+
+$('#fxCopyBtn').onclick = () => {
+  S.fxClipboard = Object.assign({}, getActiveFxTarget().fx);
+  paintFxInspectorDom();
+  toast('Copied FX chain (⌥⌘V to paste)');
+};
+$('#fxPasteBtn').onclick = async () => {
+  if (!S.fxClipboard) { toast('Copy an FX chain first'); return; }
+  const sess = S.spot && S.spot.session;
+  const markedCnt = sess ? (sess.cues || []).filter(c => c.marked).length : 0;
+  const d = await commitFxPatch({fx: S.fxClipboard}, {batchMarked: markedCnt > 1});
+  if (d && d.ok) toast(markedCnt > 1 ? `Pasted FX onto ${d.cues_updated} marked clips` : 'Pasted FX chain');
+};
+$('#fxSavePresetBtn').onclick = async () => {
+  const nm = await ask('Save Custom FX Preset', 'Name this sound-design FX preset for 1-click reuse across any project:', '', 'Save Preset');
+  if (!nm || !nm.trim()) return;
+  const curFx = getActiveFxTarget().fx;
+  const d = await studioPost({action: 'save_fx_preset', name: nm.trim(), fx: curFx});
+  if (d && d.ok && d.preset) {
+    await commitFxPatch({fx: {preset: d.preset.id}}, {pushHistory: false});
+    toast(`Saved preset "${d.preset.name}"`);
+  }
+};
+
+$('#fxPresetGrid').addEventListener('click', async e => {
+  const b = e.target.closest('[data-fxpreset]');
+  if (!b) return;
+  const pid = b.dataset.fxpreset;
+  const d = await commitFxPatch({preset: pid});
+  if (d && d.ok) {
+    const tgt = getActiveFxTarget();
+    if (tgt.cue && !isSpotPlaying()) auditionCue(tgt.cue);
+    toast(`Applied "${b.textContent}" FX`);
+  }
+});
+$('#fxSpacePills').addEventListener('click', e => {
+  const b = e.target.closest('[data-rsp]');
+  if (!b) return;
+  const sp = SPACE_SPECS[b.dataset.rsp] || {rt: 1.6, wet: 0.28};
+  commitFxPatch({fx: {rev_on: true, rev_space: b.dataset.rsp, rev_decay: sp.rt, preset: 'custom'}});
+});
+$('#fxWorldPills').addEventListener('click', e => {
+  const b = e.target.closest('[data-wld]');
+  if (!b) return;
+  commitFxPatch({fx: {worldizer: b.dataset.wld, preset: 'custom'}});
+});
+$('#fxEchoQuick').addEventListener('click', e => {
+  const b = e.target.closest('[data-ems]');
+  if (!b) return;
+  commitFxPatch({fx: {echo_on: true, echo_ms: +b.dataset.ems, preset: 'custom'}});
+});
+
+// Interactive Apple Control-Center Filled Scrub Capsules (`.fx-scrub`)
+{
+  let scrubDrag = null;
+  const autoEnableForKey = k => {
+    if (k.startsWith('rev_')) return {rev_on: true};
+    if (k.startsWith('echo_')) return {echo_on: true};
+    if (k.startsWith('eq_')) return {eq_on: true};
+    if (k === 'transient_db' || k === 'sub_bass' || k === 'tape_drive') return {punch_on: true};
+    if (k === 'comp_amt' || k === 'gate_db') return {dyn_on: true};
+    return {};
+  };
+  const setFromPointer = (sc, clientX) => {
+    const rc = sc.getBoundingClientRect();
+    const pct = Math.max(0, Math.min(1, (clientX - rc.left) / Math.max(1, rc.width)));
+    const lo = +sc.dataset.min, hi = +sc.dataset.max, isLog = sc.dataset.log === '1';
+    const val = isLog ? (lo * Math.pow(hi / lo, pct)) : (lo + pct * (hi - lo));
+    const k = sc.dataset.fxk;
+    const fx = Object.assign({}, getActiveFxTarget().fx, autoEnableForKey(k), {[k]: val, preset: 'custom'});
+    applyLiveFxPreview(fx);
+    paintFxInspectorDom();
+    return fx;
+  };
+  $('#fxInspector').addEventListener('pointerdown', e => {
+    const sc = e.target.closest('.fx-scrub');
+    if (!sc) return;
+    e.preventDefault();
+    sc.setPointerCapture(e.pointerId);
+    scrubDrag = {sc, lastFx: setFromPointer(sc, e.clientX)};
+  });
+  $('#fxInspector').addEventListener('pointermove', e => {
+    if (!scrubDrag) return;
+    scrubDrag.lastFx = setFromPointer(scrubDrag.sc, e.clientX);
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => $('#fxInspector').addEventListener(ev, () => {
+    if (!scrubDrag) return;
+    const done = scrubDrag; scrubDrag = null;
+    if (done.lastFx) commitFxPatch({fx: done.lastFx});
+  }));
+  $('#fxInspector').addEventListener('dblclick', e => {
+    const sc = e.target.closest('.fx-scrub');
+    if (!sc) return;
+    const k = sc.dataset.fxk, def = +sc.dataset.def;
+    commitFxPatch({fx: {[k]: def, preset: 'custom'}});
+  });
+}
+
+// Interactive 2D Glass X/Y Space & Echo Touch Pad (`#fxXyPad`)
+{
+  let xyDrag = null;
+  const updXy = clientX => {
+    const pad = $('#fxXyPad'); if (!pad) return null;
+    const rc = pad.getBoundingClientRect();
+    return rc;
+  };
+  const applyXy = (clientX, clientY, animateSpring) => {
+    const rc = updXy(); if (!rc) return null;
+    const nx = Math.max(0, Math.min(1, (clientX - rc.left) / Math.max(1, rc.width)));
+    const ny = Math.max(0, Math.min(1, (clientY - rc.top) / Math.max(1, rc.height)));
+    let patch;
+    if (S.fxXyMode === 'echo') {
+      patch = {echo_on: true, echo_ms: Math.round(25 + nx * 1175), echo_feedback: +(Math.max(0, (1 - ny) * 0.85)).toFixed(3), echo_mix: Math.max(0.16, +(getActiveFxTarget().fx.echo_mix || 0.24)), preset: 'custom'};
+    } else {
+      patch = {rev_on: true, rev_mix: +nx.toFixed(3), rev_decay: +(0.15 + (1 - ny) * 5.85).toFixed(2), preset: 'custom'};
+    }
+    const nextFx = Object.assign({}, getActiveFxTarget().fx, patch);
+    applyLiveFxPreview(nextFx);
+    paintFxInspectorDom();
+    if (animateSpring) sfxSpring($('#fxXyPuck'), {transform: ['scale(1.25)', 'scale(1)']}, {stiffness: 520, damping: 24});
+    return nextFx;
+  };
+  $('#fxXyPad').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    $('#fxXyPad').setPointerCapture(e.pointerId);
+    xyDrag = {fx: applyXy(e.clientX, e.clientY, true)};
+  });
+  $('#fxXyPad').addEventListener('pointermove', e => { if (xyDrag) xyDrag.fx = applyXy(e.clientX, e.clientY, false); });
+  ['pointerup', 'pointercancel'].forEach(ev => $('#fxXyPad').addEventListener(ev, () => {
+    if (!xyDrag) return;
+    const last = xyDrag.fx; xyDrag = null;
+    if (last) commitFxPatch({fx: last});
+  }));
+}
+
+// Interactive 3-Band Draggable Bezier EQ Curve (`#fxEqSvg`)
+{
+  let eqDrag = null;
+  $('#fxEqSvg').addEventListener('pointerdown', e => {
+    const node = e.target.closest('.fx-eq-node');
+    if (!node) return;
+    e.preventDefault();
+    node.setPointerCapture(e.pointerId);
+    eqDrag = {band: node.dataset.band, node, fx: null};
+  });
+  $('#fxEqSvg').addEventListener('pointermove', e => {
+    if (!eqDrag) return;
+    const rc = $('#fxEqSvg').getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width)));
+    const ny = Math.max(0, Math.min(1, (e.clientY - rc.top) / Math.max(1, rc.height)));
+    const freq = Math.round(20 * Math.pow(10, nx * 3));
+    const db = +(((0.5 - ny) / 0.44) * 18).toFixed(1);
+    const patch = {eq_on: true, preset: 'custom'};
+    if (eqDrag.band === 'low') patch.eq_low_cut_hz = Math.max(20, Math.min(1200, freq));
+    else if (eqDrag.band === 'high') patch.eq_high_cut_hz = Math.max(400, Math.min(20000, freq));
+    else {
+      patch.eq_mid_hz = Math.max(150, Math.min(8000, freq));
+      patch.eq_mid_db = Math.max(-15, Math.min(15, db));
+    }
+    eqDrag.fx = Object.assign({}, getActiveFxTarget().fx, patch);
+    applyLiveFxPreview(eqDrag.fx);
+    paintFxInspectorDom();
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => $('#fxEqSvg').addEventListener(ev, () => {
+    if (!eqDrag) return;
+    const last = eqDrag.fx; eqDrag = null;
+    if (last) commitFxPatch({fx: last});
+  }));
+}
+
 document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'i' || e.key === 'I') && S.view === 'video') {
+    e.preventDefault(); toggleFxInspector(); return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'c' || e.key === 'C' || e.code === 'KeyC') && S.view === 'video') {
+    e.preventDefault(); $('#fxCopyBtn').click(); return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'v' || e.key === 'V' || e.code === 'KeyV') && S.view === 'video') {
+    e.preventDefault(); $('#fxPasteBtn').click(); return;
+  }
   if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z') && S.view === 'video') {
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag !== 'INPUT' && tag !== 'TEXTAREA') {

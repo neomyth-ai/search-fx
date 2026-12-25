@@ -1200,6 +1200,13 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 with open(p, "rb") as f:
                     return self._send(200, f.read(), "font/woff2")
             return self._send(404, {"error": "not found"})
+        if u.path.startswith("/vendor/"):
+            name = os.path.basename(urllib.parse.unquote(u.path))
+            p = os.path.join(HERE, "ui", "vendor", name)
+            if name.endswith(".js") and os.path.isfile(p):
+                with open(p, "rb") as f:
+                    return self._send(200, f.read(), "application/javascript; charset=utf-8")
+            return self._send(404, {"error": "not found"})
         if u.path == "/api/ota" and APP_MODE:
             return self._send(200, OTA.snapshot())
         if u.path == "/api/permissions" and APP_MODE:
@@ -2355,14 +2362,42 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 _sync_spot_mirror(res["session"])
                 return self._send(200, {"ok": True, "cue": res["cue"], "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
 
+            if act == "save_fx_preset":
+                import fx_dsp as FX
+                pname = str(body.get("name") or "").strip()[:36]
+                if not pname:
+                    return self._send(400, {"ok": False, "error": "Enter a preset name."})
+                fx_norm = FX.normalize_fx_chain(body.get("fx"))
+                pid = "usr_" + re.sub(r"[^a-z0-9]+", "_", pname.lower()).strip("_")[:24] + "_" + str(int(time.time()) % 10000)
+                entry = {"id": pid, "name": pname, "cat": "Saved", "custom": True, "fx": fx_norm}
+                if APP_MODE:
+                    s_cur = A.load_settings()
+                    cur_list = [p for p in (s_cur.get("custom_fx_presets") or []) if isinstance(p, dict) and p.get("name", "").lower() != pname.lower()]
+                    cur_list.append(entry)
+                    s_cur["custom_fx_presets"] = cur_list[-32:]
+                    A.save_settings(s_cur)
+                    cfg = s_cur
+                return self._send(200, {"ok": True, "preset": entry, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "delete_fx_preset":
+                pid = str(body.get("id") or "").strip()
+                if APP_MODE and pid:
+                    s_cur = A.load_settings()
+                    s_cur["custom_fx_presets"] = [p for p in (s_cur.get("custom_fx_presets") or []) if isinstance(p, dict) and p.get("id") != pid]
+                    A.save_settings(s_cur)
+                    cfg = s_cur
+                return self._send(200, {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
             if act in ("drop_library_item", "add_vo_clip", "auto_score_music", "trim_clip", "split_clip",
                        "duplicate_clip", "add_marker", "update_marker", "delete_marker", "toggle_lane_lock",
-                       "set_auto_duck", "set_mix_console"):
+                       "set_auto_duck", "set_mix_console", "set_clip_fx", "set_track_fx"):
                 sess = _load_spot_session()
-                res = STUDIO.apply_timeline_action(sess, dict(body, sub_action=act), index, peaks_fn=peaks_for)
+                req_body = dict(body, sub_action=act, _custom_presets=list((cfg or {}).get("custom_fx_presets") or []))
+                res = STUDIO.apply_timeline_action(sess, req_body, index, peaks_fn=peaks_for)
                 _sync_spot_mirror(res["session"])
                 out = {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()}
-                for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music", "mix_console"):
+                for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music", "mix_console",
+                          "fx", "track_fx", "cues_updated", "lane"):
                     if k in res:
                         out[k] = res[k]
                 return self._send(200, out)
