@@ -29,11 +29,13 @@ index), SFX_MODELS (the listening model), SFX_REPORTS. It searches several
 locations at once by giving Index a list of sources; see appdata.py.
 """
 
+import array
 import bisect
 import csv
 import gc
 import hashlib
 import html
+import importlib.util
 import io
 import json
 import math
@@ -523,13 +525,33 @@ def save_matrix(path, mat):
         np.save(path, mat.astype(np.float16))
 
 
-def load_matrix(path):
+def load_matrix(path, dtype=None):
     if np is None or not os.path.exists(path):
         return None
     try:
-        return np.load(path).astype(np.float32)
+        arr = np.load(path)
+        want = np.float32 if dtype is None else dtype
+        return arr if arr.dtype == want else arr.astype(want)
     except Exception:
         return None
+
+
+def _dot_fp16(mat, rhs):
+    """Tiled float32 dot product over a compact float16 embedding matrix: keeps resident RAM at 50%
+    without allocating a full float32 copy of `mat` during search or classification."""
+    if mat.dtype == np.float32:
+        return mat @ rhs
+    n = len(mat)
+    tile = 4096
+    rhs32 = rhs.astype(np.float32, copy=False)
+    if rhs32.ndim == 1:
+        out = np.empty(n, dtype=np.float32)
+    else:
+        out = np.empty((n, rhs32.shape[1]), dtype=np.float32)
+    for s in range(0, n, tile):
+        e = min(n, s + tile)
+        out[s:e] = mat[s:e].astype(np.float32) @ rhs32
+    return out
 
 
 # ---------------------------------------------------------------------- text
@@ -1506,17 +1528,12 @@ class Clap:
     AUDIO = "onnx/audio_model.onnx"
 
     def __init__(self, mdir=None, threads=0, mel_mode=None):
-        from tokenizers import Tokenizer
         self.ort = None
         self.mdir = mdir or model_dir()
         self.threads = threads
         self._text = self._audio = None
-        self.tok = Tokenizer.from_file(os.path.join(self.mdir, "tokenizer.json"))
-        self.tok.no_padding()
-        self.tok.enable_truncation(max_length=77)
-        self.pad_id = self.tok.token_to_id("<pad>")
-        if self.pad_id is None:
-            self.pad_id = 1
+        self._tok = None
+        self.pad_id = 1
         self.cfg = dict(FE_DEFAULTS)
         self.cfg.update(read_json(os.path.join(self.mdir, "preprocessor_config.json"), {}) or {})
         cal = read_json(os.path.join(self.mdir, "calibration.json"), {}) or {}
@@ -1527,6 +1544,19 @@ class Clap:
         self._last_text_at = 0.0
         self._sess_lock = threading.RLock()
 
+    @property
+    def tok(self):
+        with self._sess_lock:
+            if self._tok is None:
+                from tokenizers import Tokenizer
+                t = Tokenizer.from_file(os.path.join(self.mdir, "tokenizer.json"))
+                t.no_padding()
+                t.enable_truncation(max_length=77)
+                pid = t.token_to_id("<pad>")
+                self.pad_id = 1 if pid is None else pid
+                self._tok = t
+            return self._tok
+
     @staticmethod
     def available(mdir=None):
         mdir = mdir or model_dir()
@@ -1536,11 +1566,10 @@ class Clap:
             if not os.path.exists(os.path.join(mdir, p)):
                 return False
         try:
-            import onnxruntime  # noqa: F401
-            import tokenizers  # noqa: F401
+            return (importlib.util.find_spec("onnxruntime") is not None
+                    and importlib.util.find_spec("tokenizers") is not None)
         except Exception:
             return False
-        return True
 
     @staticmethod
     def audio_available(mdir=None):
@@ -1568,14 +1597,16 @@ class Clap:
 
     def release_text(self):
         with self._sess_lock:
-            if self._text is not None:
+            if self._text is not None or self._tok is not None:
                 self._text = None
+                self._tok = None
                 gc.collect()
 
-    def release_idle(self, max_idle=180.0):
+    def release_idle(self, max_idle=90.0):
         with self._sess_lock:
-            if self._text is not None and self._last_text_at and (time.time() - self._last_text_at) >= max_idle:
+            if (self._text is not None or self._tok is not None) and self._last_text_at and (time.time() - self._last_text_at) >= max_idle:
                 self._text = None
+                self._tok = None
                 gc.collect()
                 return True
         return False
@@ -1734,12 +1765,31 @@ def doc_terms(r):
     return toks
 
 
+_INTERN_STR_FIELDS = ("ext", "container", "collection", "bundle", "pack", "supplier", "library", "libdesc", "url", "kind", "loc")
+
+
+def _intern_record(r):
+    """Deduplicate repeated dict keys and vendor/pack/tag strings across tens of thousands of sound records."""
+    out = {}
+    for k, v in r.items():
+        ik = sys.intern(k) if isinstance(k, str) else k
+        if ik in _INTERN_STR_FIELDS and isinstance(v, str):
+            out[ik] = sys.intern(v)
+        elif ik in ("heard", "tags", "mus") and isinstance(v, list):
+            out[ik] = [sys.intern(x) if isinstance(x, str) else x for x in v]
+        elif ik == "_a" and isinstance(v, dict):
+            out[ik] = {sys.intern(ak) if isinstance(ak, str) else ak: (sys.intern(av) if isinstance(av, str) else av) for ak, av in v.items()}
+        else:
+            out[ik] = v
+    return out
+
+
 class BM25(object):
     def __init__(self, docs, k1=1.3, b=0.55):
         self.k1, self.b = k1, b
         self.N = len(docs)
-        self.post = {}
-        self.dl = [len(d) for d in docs]
+        raw_post = {}
+        self.dl = array.array("I", (len(d) for d in docs))
         self.avgdl = (sum(self.dl) / float(self.N)) if self.N else 1.0
         for i, d in enumerate(docs):
             tf = {}
@@ -1747,7 +1797,13 @@ class BM25(object):
                 tf[t] = tf.get(t, 0) + 1
             hi = i << 8
             for t, c in tf.items():
-                self.post.setdefault(t, []).append(hi | (c if c < 255 else 255))
+                it = sys.intern(t)
+                lst = raw_post.get(it)
+                if lst is None:
+                    lst = array.array("I")
+                    raw_post[it] = lst
+                lst.append(hi | (c if c < 255 else 255))
+        self.post = raw_post
         self.idf = {t: max(0.05, math.log(1 + (self.N - len(p) + 0.5) / (len(p) + 0.5)))
                     for t, p in self.post.items()}
         self.vocab = sorted(self.post)
@@ -1845,7 +1901,7 @@ class Index(object):
             srecs = {}
             for layer in layer_dirs(idx):
                 for r in read_jsonl(os.path.join(layer, "files.jsonl")):
-                    srecs[r["rel"]] = r
+                    srecs[r["rel"]] = _intern_record(r)
                 for rel in read_json(os.path.join(layer, "removed.json"), []) or []:
                     srecs.pop(rel, None)
                 for n in read_jsonl(os.path.join(layer, "notes.jsonl")):
@@ -1857,7 +1913,7 @@ class Index(object):
                         notes.setdefault(n.get("fp") or n.get("rel"), []).append(n)
                 if np is not None:
                     k = read_json(os.path.join(layer, "audio_keys.json"))
-                    m = load_matrix(os.path.join(layer, "audio.npy"))
+                    m = load_matrix(os.path.join(layer, "audio.npy"), dtype=np.float16)
                     if k and m is not None and len(k) == len(m):
                         bad = not_heard(k, m)
                         if bad:
@@ -1866,15 +1922,16 @@ class Index(object):
                         akeys.append(k)
                         amats.append(m)
                     k = read_json(os.path.join(layer, "text_keys.json"))
-                    m = load_matrix(os.path.join(layer, "text.npy"))
+                    m = load_matrix(os.path.join(layer, "text.npy"), dtype=np.float16)
                     if k and m is not None and len(k) == len(m):
                         tkeys.append(k)
                         tmats.append(m)
             for rel, r in srecs.items():
                 if key:
-                    r["lrel"], r["loc"], r["rel"] = rel, key, key + "/" + rel
+                    r[sys.intern("lrel")], r[sys.intern("loc")], r[sys.intern("rel")] = rel, sys.intern(key), key + "/" + rel
                 recs[r["rel"]] = r
         self.recs = sorted(recs.values(), key=lambda r: r["rel"].lower())
+        recs.clear()
         # "show in music / sound effects / both", set by hand; the latest word on a sound wins
         self.kind_set = {}
         for n in sorted(kinds, key=lambda n: n.get("at") or 0):
@@ -1897,32 +1954,49 @@ class Index(object):
         self.A = self.T = None
         self.has_audio = None
         if np is not None and self.recs:
-            arow = {}
-            for ks, m in zip(akeys, amats):
-                for j, k in enumerate(ks):
-                    arow[k] = m[j]
-            trow = {}
-            for ks, m in zip(tkeys, tmats):
-                for j, k in enumerate(ks):
-                    trow[k] = m[j]
-            if arow:
-                dim = len(next(iter(arow.values())))
-                A = np.zeros((len(self.recs), dim), np.float32)
-                has = np.zeros(len(self.recs), bool)
+            n_recs = len(self.recs)
+            if amats:
+                fp_rows = {}
                 for i, r in enumerate(self.recs):
-                    v = arow.get(r.get("fp"))
-                    if v is not None:
-                        A[i] = v
-                        has[i] = True
-                self.A, self.has_audio = A, has
-            if trow:
-                dim = len(next(iter(trow.values())))
-                T = np.zeros((len(self.recs), dim), np.float32)
+                    fp = r.get("fp")
+                    if fp:
+                        fp_rows.setdefault(fp, []).append(i)
+                dim = amats[0].shape[1]
+                A = np.zeros((n_recs, dim), np.float16)
+                has = np.zeros(n_recs, bool)
+                for ks, m in zip(akeys, amats):
+                    for j, k in enumerate(ks):
+                        idxs = fp_rows.get(k)
+                        if idxs:
+                            row_v = m[j]
+                            for idx_r in idxs:
+                                A[idx_r] = row_v
+                                has[idx_r] = True
+                if has.any():
+                    self.A, self.has_audio = A, has
+                del fp_rows
+            if tmats:
+                lk_rows = {}
                 for i, r in enumerate(self.recs):
-                    v = trow.get(r.get("lk"))
-                    if v is not None:
-                        T[i] = v
-                self.T = T
+                    lk = r.get("lk")
+                    if lk:
+                        lk_rows.setdefault(lk, []).append(i)
+                dim = tmats[0].shape[1]
+                T = np.zeros((n_recs, dim), np.float16)
+                any_t = False
+                for ks, m in zip(tkeys, tmats):
+                    for j, k in enumerate(ks):
+                        idxs = lk_rows.get(k)
+                        if idxs:
+                            any_t = True
+                            row_v = m[j]
+                            for idx_r in idxs:
+                                T[idx_r] = row_v
+                if any_t:
+                    self.T = T
+                del lk_rows
+            akeys.clear(); amats.clear(); tkeys.clear(); tmats.clear()
+        gc.collect()
 
     # --- helpers
     def path(self, r):
@@ -1944,8 +2018,8 @@ class Index(object):
         if n and np is not None and self.clap is not None and self.A is not None:
             try:
                 P = _prompt_vectors(self.clap)
-                margin = (self.A @ P["music"].T).max(1) - (self.A @ P["sfx"].T).max(1)
-                tagsim = self.A @ P["tags"].T
+                margin = _dot_fp16(self.A, P["music"].T).max(1) - _dot_fp16(self.A, P["sfx"].T).max(1)
+                tagsim = _dot_fp16(self.A, P["tags"].T)
             except Exception:
                 margin = tagsim = None
         for i, r in enumerate(self.recs):
@@ -2030,13 +2104,13 @@ class Index(object):
             try:
                 qv = self.clap.embed_text([qtext])[0]
                 if self.A is not None:
-                    sims_a = self.A @ qv
+                    sims_a = _dot_fp16(self.A, qv)
                     sims_a[~self.has_audio] = -1.0
                     if elig is not None:
                         sims_a[~elig] = -2.0
                     rankings.append((1.15, list(np.argsort(-sims_a)[:400])))
                 if self.T is not None:
-                    sims_t = self.T @ qv
+                    sims_t = _dot_fp16(self.T, qv)
                     if elig is not None:
                         sims_t[~elig] = -2.0
                     rankings.append((0.55, list(np.argsort(-sims_t)[:400])))
@@ -2072,7 +2146,7 @@ class Index(object):
     def similar(self, i, k=30, filters=None):
         if self.A is None or not self.has_audio[i]:
             return []
-        s = self.A @ self.A[i]
+        s = _dot_fp16(self.A, self.A[i].astype(np.float32))
         s[~self.has_audio] = -1
         s[i] = -2
         out = []

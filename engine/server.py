@@ -295,30 +295,32 @@ def watcher():
         while not STATE.get("stopping"):
             now = time.time()
             try:
+                batt_now = on_battery()
                 index = ix()
                 if index is not None and index.clap is not None:
-                    index.clap.release_idle(180.0)
+                    index.clap.release_idle(45.0 if batt_now else 90.0)
 
                 if auto_net and OTA and not OTA.running() and (now - last_ota_check >= A.OTA_CHECK_INTERVAL):
-                    if now - booted_at >= 6.0:
+                    if now - booted_at >= 6.0 and not batt_now:
                         last_ota_check = now
                         threading.Thread(target=lambda: OTA.check(force=False), daemon=True).start()
 
                 if auto_net and MODEL_UPD and (not MODEL or not MODEL.running()) and (now - last_model_check >= 3600.0):
-                    if now - booted_at >= 12.0 and A.model_ready():
+                    if now - booted_at >= 12.0 and not batt_now and A.model_ready():
                         last_model_check = now
                         threading.Thread(target=lambda: MODEL_UPD.check(force=False), daemon=True).start()
 
                 idle_secs = now - STATE.get("last_active", booted_at)
                 busy = bool(STATE["sync"]["running"] or STATE["queue"]
                             or (MODEL and MODEL.running()) or (OTA and OTA.running()))
-                deep_idle = (CHECK_EVERY >= 10 and not busy and idle_secs >= 180.0)
+                deep_idle_thresh = 45.0 if batt_now else 120.0
+                deep_idle = (CHECK_EVERY >= 10 and not busy and idle_secs >= deep_idle_thresh)
 
                 if not deep_idle and (now - last_full >= CHECK_EVERY):
                     last_full = now
                     last_src = now
                     tick_app()
-                elif (not deep_idle) or (now - last_src >= 30.0):
+                elif (not deep_idle) or (now - last_src >= (60.0 if batt_now else 30.0)):
                     last_src = now
                     sources_tick()
             except Exception as e:
@@ -326,8 +328,12 @@ def watcher():
             if CHECK_EVERY < 10:
                 time.sleep(min(5.0, CHECK_EVERY))
             else:
-                idle_now = (time.time() - STATE.get("last_active", booted_at)) >= 180.0
-                time.sleep(15.0 if (idle_now and not STATE["sync"]["running"] and not STATE["queue"]) else min(5.0, CHECK_EVERY))
+                batt_sleep = on_battery()
+                idle_now = (time.time() - STATE.get("last_active", booted_at)) >= (45.0 if batt_sleep else 120.0)
+                if idle_now and not STATE["sync"]["running"] and not STATE["queue"]:
+                    time.sleep(45.0 if batt_sleep else 25.0)
+                else:
+                    time.sleep(min(8.0 if batt_sleep else 5.0, CHECK_EVERY))
         return
     while True:
         try:

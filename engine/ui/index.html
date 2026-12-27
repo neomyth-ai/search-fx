@@ -209,16 +209,16 @@
   body.bg-idle *,body.bg-idle *::before,body.bg-idle *::after{animation-play-state:paused!important}
   ::selection{background:var(--yellow);color:var(--yellow-ink)}
 
-  /* Frosted Glass Non-Halo Mineral Surface Backdrop */
+  /* Frosted Glass Non-Halo Mineral Surface Backdrop (Zero GPU Layer Unless Active!) */
   .wp-layer{
-    position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .3s var(--ease);
+    position:fixed;inset:0;z-index:0;pointer-events:none;display:none;opacity:0;
     background:linear-gradient(135deg,#0f1822 0%,#172636 52%,#192928 100%);
   }
   .wp-layer[data-wp="cinema-amber"]{background:linear-gradient(135deg,#14100c 0%,#241b12 55%,#1b1410 100%)}
   .wp-layer[data-wp="midnight-prism"]{background:linear-gradient(135deg,#101522 0%,#1b2438 55%,#221e2e 100%)}
   .wp-layer[data-wp="alpine-mist"]{background:linear-gradient(135deg,#d8e4ef 0%,#e6eff5 55%,#dcebe7 100%)}
-  .wp-layer[data-wp="none"]{opacity:0!important}
-  html[data-theme="glassmorphism"] .wp-layer{opacity:1}
+  .wp-layer[data-wp="none"]{display:none!important;opacity:0!important}
+  html[data-theme="glassmorphism"] .wp-layer{display:block;opacity:1}
   .wp-scrim{position:absolute;inset:0;background:rgba(10,14,20,var(--wp-dim,.22))}
   html[data-theme="glassmorphism"][data-mode="light"] .wp-scrim{background:rgba(255,255,255,var(--wp-dim,.22))}
 
@@ -702,7 +702,7 @@
     flex:0 0 332px;width:332px;min-height:0;
     display:flex;flex-direction:column;gap:0;
     background:var(--bg-sidebar);border-left:1px solid var(--b-subtle);
-    overflow:hidden;will-change:transform,opacity;
+    overflow:hidden;
   }
   @media (max-width:1360px){
     .fx-insp{flex:0 0 302px;width:302px}
@@ -1555,7 +1555,7 @@
                   <span class="vi sm"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
                 </button>
               </div>
-              <video id="spotVid" playsinline preload="auto" crossorigin="anonymous"></video>
+              <video id="spotVid" playsinline preload="metadata" crossorigin="anonymous"></video>
               <div class="audio-slate" id="spotAudioSlate" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 12h2.5l2.5-6 4 12 3.5-9 2.5 3H21"/></svg>
                 <b id="spotSlateTitle">Audio Sequence</b>
@@ -2210,7 +2210,7 @@ async function status(markActive){
       const modelBusy = /copying|downloading|starting|updating/.test(mi.state || '') || viBusy;
       const otaBusy = /checking|downloading|installing|restarting/.test(ota.state || '');
       const syncBusy = !!(s.sync.running || (s.sync.queue && s.sync.queue.length) || s.spot_running);
-      next = (syncBusy || modelBusy || otaBusy) ? 1100 : (!S.locs.length ? 8000 : 30000);
+      next = (syncBusy || modelBusy || otaBusy) ? 1200 : (!S.locs.length ? 12000 : 60000);
       if (S.ver && s.version !== S.ver) refreshAfterUpdate();
       S.ver = s.version;
       if (!document.hidden || syncBusy || modelBusy || otaBusy) pollT = setTimeout(() => status(false), next);
@@ -2309,7 +2309,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.1');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.2');
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   renderOta(s);
   const none = !S.locs.length;
@@ -3524,12 +3524,38 @@ function buildSpaceIrBuffer(ctx, spaceId){
       d[i] = lp * 0.36;
     }
   }
+  if (SpotAudio.irBufs.size >= 8) {
+    const oldest = SpotAudio.irBufs.keys().next().value;
+    if (oldest !== undefined) SpotAudio.irBufs.delete(oldest);
+  }
   SpotAudio.irBufs.set(spaceId, buf);
   return buf;
 }
 
+function scheduleAudioIdleSuspend(){
+  clearTimeout(SpotAudio._suspendT);
+  SpotAudio._suspendT = setTimeout(() => {
+    if (!isSpotPlaying() && !SpotAudio.wantPlay && !S.voRec.active && SpotAudio.activeLoads === 0) {
+      if (SpotAudio.ctx && SpotAudio.ctx.state === 'running') {
+        SpotAudio.ctx.suspend().catch(() => {});
+      }
+    }
+  }, 420);
+  clearTimeout(SpotAudio._evictT);
+  SpotAudio._evictT = setTimeout(() => {
+    if (!isSpotPlaying() && !SpotAudio.wantPlay && !S.voRec.active && SpotAudio.activeLoads === 0) {
+      SpotAudio.bufs.clear();
+      SpotAudio.revBufs.clear();
+      SpotAudio.irBufs.clear();
+      SpotAudio.queue = [];
+    }
+  }, 45000);
+}
+
 function ensureSpotAudioGraph(){
-  if (!SpotAudio.ctx) SpotAudio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+  clearTimeout(SpotAudio._suspendT);
+  clearTimeout(SpotAudio._evictT);
+  if (!SpotAudio.ctx) SpotAudio.ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint: 'playback'});
   const ctx = SpotAudio.ctx;
   if (!SpotAudio.graphReady) {
     const mkBus = () => {
@@ -3575,7 +3601,7 @@ function ensureSpotAudioGraph(){
     bSfx.fader.connect(bMst.in);
     bAmb.fader.connect(bMst.in);
 
-    // Master Phone-Check Simulator (300Hz - 9.5kHz mid-forward mono curve) + Limiter + K-weighted Radar
+    // Master Phone-Check Simulator + Limiter
     const mstLim = ctx.createDynamicsCompressor();
     mstLim.threshold.value = -1.3; mstLim.knee.value = 0; mstLim.ratio.value = 20; mstLim.attack.value = 0.001; mstLim.release.value = 0.05;
     const phoneIn = ctx.createGain(), bypassOut = ctx.createGain(), phoneOut = ctx.createGain();
@@ -3594,30 +3620,19 @@ function ensureSpotAudioGraph(){
     bypassOut.connect(ctx.destination);
     phoneOut.connect(ctx.destination);
 
-    // Shared Convolution Space Sends
-    const spaceSends = {};
-    for (const spId of Object.keys(SPACE_SPECS)) {
-      const conv = ctx.createConvolver();
-      conv.buffer = buildSpaceIrBuffer(ctx, spId);
-      const sg = ctx.createGain();
-      sg.gain.value = SPACE_SPECS[spId].wet;
-      conv.connect(sg);
-      sg.connect(bSfx.in);
-      spaceSends[spId] = conv;
-    }
-
     SpotAudio.buses = {
       dialogue: bDial, vo: bVo, sfx: bSfx, ambience: bAmb, music: bMus, master: bMst,
       voxDry, voxWet, voxDetect, voxBuf: new Float32Array(voxDetect.fftSize),
-      musPocket, bypassOut, phoneOut, spaceSends,
+      musPocket, bypassOut, phoneOut, spaceSends: {},
     };
-    // Build live 8-module Track Bus FX chains ahead of each lane's bus input
+    // Lazy Track Bus FX chains: 1 single passthrough GainNode (0 Convolver threads!) unless FX is enabled on that track
     SpotAudio.trackFxChains = {};
     for (const ln of ['vo', 'ambience', 'hits', 'foley', 'transitions', 'music']) {
       const destBus = ln === 'vo' ? bVo.in : (ln === 'ambience' ? bAmb.in : (ln === 'music' ? bMus.in : bSfx.in));
       SpotAudio.trackFxChains[ln] = createRealtimeFxGraph(ctx, DEFAULT_FX_JS, destBus);
     }
     SpotAudio.graphReady = true;
+    syncTrackFxToAudioGraph();
   }
 
   // Hook <video id="spotVid"> into Dialogue bus once for real-time Dialogue Polish, A/B & LUFS metering
@@ -3693,7 +3708,10 @@ function paintMixConsoleDom(){
 }
 
 function tickLiveMixMeters(){
-  if (!SpotAudio.graphReady || !isSpotPlaying()) return;
+  if (!SpotAudio.graphReady || !isSpotPlaying() || document.hidden) return;
+  const nowMs = performance.now();
+  if (SpotAudio._lastMeterAt && (nowMs - SpotAudio._lastMeterAt) < 55) return;
+  SpotAudio._lastMeterAt = nowMs;
   const B = SpotAudio.buses;
   const mc = currentMixConsole();
 
@@ -3714,7 +3732,8 @@ function tickLiveMixMeters(){
   B.sfx.duck.gain.setTargetAtTime(sfxDuckLin, nowCtx, 0.025);
   B.musPocket.gain.setTargetAtTime(-3.8 * SpotAudio.speechEnv, nowCtx, 0.025);
 
-  // Update 6 bus meter bars + Master Short-Term LUFS / dBTP readout when console is visible
+  // Skip 6-bus FFT & DOM writes altogether unless the Mix Console drawer is open!
+  if (!S.consoleOpen) return;
   for (const bk of ['dialogue', 'vo', 'sfx', 'ambience', 'music', 'master']) {
     const bus = B[bk];
     bus.ana.getFloatTimeDomainData(bus.buf);
@@ -3856,15 +3875,19 @@ function pauseSpotPlayback(){
 
 function stopSpotVoices(suspendCtx){
   ++SpotAudio.playGen;
+  SpotAudio.scheduledCids = null;
   for (const n of SpotAudio.nodes) {
-    try { n.src.stop(0); } catch (e) {}
-    try { n.src.disconnect(); n.chainEnd.disconnect(); if (n.send) n.send.disconnect(); } catch (e) {}
+    try { n.src.onended = null; n.src.stop(0); } catch (e) {}
+    try { n.src.disconnect(); if (n.gain) n.gain.disconnect(); if (n.chainEnd) n.chainEnd.disconnect(); if (n.send) n.send.disconnect(); } catch (e) {}
   }
   SpotAudio.nodes = [];
   if (SpotAudio.liveClipFx) SpotAudio.liveClipFx.clear();
   cancelAnimationFrame(SpotAudio.raf);
-  if (suspendCtx && SpotAudio.ctx && SpotAudio.ctx.state === 'running' && !S.voRec.active) {
-    SpotAudio.ctx.suspend().catch(() => {});
+  if (suspendCtx) {
+    if (SpotAudio.ctx && SpotAudio.ctx.state === 'running' && !S.voRec.active) {
+      SpotAudio.ctx.suspend().catch(() => {});
+    }
+    scheduleAudioIdleSuspend();
   }
 }
 
@@ -3918,6 +3941,10 @@ async function ensureSpotBuffer(spec){
       const arr = await resp.arrayBuffer();
       const b = await SpotAudio.ctx.decodeAudioData(arr.slice(0));
       const entry = {buf: b, baseOffset: resp.url && resp.url.includes('/spot_clip_audio') ? spec.sIn : 0};
+      if (SpotAudio.bufs.size >= 12) {
+        const oldestK = SpotAudio.bufs.keys().next().value;
+        if (oldestK !== undefined) SpotAudio.bufs.delete(oldestK);
+      }
       SpotAudio.bufs.set(spec.key, entry);
       const pkKey = spec.recIdx != null ? `i:${spec.recIdx}` : `cid:${spec.cid}`;
       if (!SpotAudio.clipPeaks.has(pkKey)) {
@@ -3929,7 +3956,8 @@ async function ensureSpotBuffer(spec){
     } finally {
       SpotAudio.activeLoads = Math.max(0, SpotAudio.activeLoads - 1);
       SpotAudio.loading.delete(spec.key);
-      drainSpotPreloadQueue();
+      if (isSpotPlaying() || SpotAudio.wantPlay) drainSpotPreloadQueue();
+      else scheduleAudioIdleSuspend();
     }
   })();
   SpotAudio.loading.set(spec.key, job);
@@ -3948,13 +3976,15 @@ function drainSpotPreloadQueue(){
 }
 
 function preloadSpotSessionBuffers(sess){
-  if (!sess || !sess.cues) return;
+  // Battery & RAM discipline: NEVER wake AudioContext or decode PCM buffers until playback is actually requested!
+  if (!sess || !sess.cues || (!isSpotPlaying() && !SpotAudio.wantPlay)) return;
   const nowT = curSpotTime();
   const candidates = [];
   for (const c of sess.cues) {
     if (c.muted || !c.candidates || !c.candidates.length) continue;
     if (S.spotSoloLane && c.lane !== S.spotSoloLane) continue;
     if (S.spotMutedLanes && S.spotMutedLanes[c.lane]) continue;
+    if ((+c.timeline_out || 0) <= nowT || (+c.timeline_in || 0) > nowT + 20.0) continue;
     const spec = cueClipSliceSpec(c);
     if (!spec || SpotAudio.bufs.has(spec.key) || SpotAudio.loading.has(spec.key)) continue;
     const dist = Math.abs((+c.timeline_in || 0) - nowT);
@@ -3967,7 +3997,7 @@ function preloadSpotSessionBuffers(sess){
     if (seen.has(item.spec.key)) continue;
     seen.add(item.spec.key);
     SpotAudio.queue.push(item.spec);
-    if (SpotAudio.queue.length >= 18) break;
+    if (SpotAudio.queue.length >= 8) break;
   }
   drainSpotPreloadQueue();
 }
@@ -4008,7 +4038,10 @@ function buildDynamicIrBuffer(ctx, spaceId, decayS, preMs, dampAmt){
       d[i] = lp * 0.38;
     }
   }
-  if (SpotAudio.irBufs.size > 36) SpotAudio.irBufs.clear();
+  if (SpotAudio.irBufs.size >= 8) {
+    const oldestIr = SpotAudio.irBufs.keys().next().value;
+    if (oldestIr !== undefined) SpotAudio.irBufs.delete(oldestIr);
+  }
   SpotAudio.irBufs.set(key, buf);
   return buf;
 }
@@ -4020,138 +4053,167 @@ function getReversedAudioBuffer(ctx, buf){
     const src = buf.getChannelData(ch), dst = rev.getChannelData(ch);
     for (let i = 0, j = buf.length - 1; i < buf.length; i++, j--) dst[i] = src[j];
   }
+  if (SpotAudio.revBufs.size >= 6) SpotAudio.revBufs.clear();
   SpotAudio.revBufs.set(buf, rev);
   return rev;
 }
 
-function createRealtimeFxGraph(ctx, fxRaw, destination){
+function createRealtimeFxGraph(ctx, fxRaw, destination, initLegacyCue){
+  // Zero-idle-CPU lazy architecture: clean clips & tracks use 1 passthrough GainNode (0 Convolver threads, 0 FFTs).
+  // Core filters materialize only when FX is active; ConvolverNode materializes ONLY while Reverb is enabled!
   const input = ctx.createGain();
-  const dryBypass = ctx.createGain();
-  const wetStart = ctx.createGain();
-
-  // Worldizer stage
-  const wHp = ctx.createBiquadFilter(); wHp.type = 'highpass'; wHp.frequency.value = 20;
-  const wRes = ctx.createBiquadFilter(); wRes.type = 'peaking'; wRes.frequency.value = 1000; wRes.Q.value = 1.5; wRes.gain.value = 0;
-  const wLp = ctx.createBiquadFilter(); wLp.type = 'lowpass'; wLp.frequency.value = 20000;
-  const wShaper = ctx.createWaveShaper(); wShaper.curve = makeSoftClipCurve(0);
-
-  // 3-Band Parametric EQ stage
-  const eqHp = ctx.createBiquadFilter(); eqHp.type = 'highpass'; eqHp.frequency.value = 20;
-  const eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1600; eqMid.Q.value = 1.1; eqMid.gain.value = 0;
-  const eqLp = ctx.createBiquadFilter(); eqLp.type = 'lowpass'; eqLp.frequency.value = 20000;
-
-  // Punch, Sub-Bass, Tape Drive & Compressor stage
-  const subBoost = ctx.createBiquadFilter(); subBoost.type = 'lowshelf'; subBoost.frequency.value = 82; subBoost.gain.value = 0;
-  const trBoost = ctx.createBiquadFilter(); trBoost.type = 'highshelf'; trBoost.frequency.value = 2400; trBoost.gain.value = 0;
-  const tape = ctx.createWaveShaper(); tape.curve = makeSoftClipCurve(0);
-  const comp = ctx.createDynamicsCompressor();
-  comp.threshold.value = 0; comp.knee.value = 12; comp.ratio.value = 1; comp.attack.value = 0.006; comp.release.value = 0.09;
-
-  const coreDry = ctx.createGain();
-
-  // Tape Echo / Delay loop
-  const echoDelay = ctx.createDelay(2.0); echoDelay.delayTime.value = 0.26;
-  const echoTone = ctx.createBiquadFilter(); echoTone.type = 'lowpass'; echoTone.frequency.value = 3400;
-  const echoFb = ctx.createGain(); echoFb.gain.value = 0;
-  const echoWet = ctx.createGain(); echoWet.gain.value = 0;
-
-  // Convolution Reverb stage
-  const revConv = ctx.createConvolver();
-  revConv.buffer = buildDynamicIrBuffer(ctx, 'stone_hall', 1.65, 18, 0.35);
-  const revWet = ctx.createGain(); revWet.gain.value = 0;
-  const revDry = ctx.createGain(); revDry.gain.value = 1;
-
-  // Stereo Pan & Output
-  const sumBus = ctx.createGain();
-  const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
   const out = ctx.createGain();
-
-  input.connect(dryBypass);
-  dryBypass.connect(out);
-
-  input.connect(wetStart);
-  wetStart.connect(wHp); wHp.connect(wRes); wRes.connect(wLp); wLp.connect(wShaper);
-  wShaper.connect(eqHp); eqHp.connect(eqMid); eqMid.connect(eqLp);
-  eqLp.connect(subBoost); subBoost.connect(trBoost); trBoost.connect(tape); tape.connect(comp);
-
-  comp.connect(coreDry);
-  coreDry.connect(revDry);
-  revDry.connect(sumBus);
-
-  comp.connect(echoDelay);
-  echoDelay.connect(echoTone);
-  echoTone.connect(echoFb);
-  echoFb.connect(echoDelay);
-  echoTone.connect(echoWet);
-  echoWet.connect(sumBus);
-
-  comp.connect(revConv);
-  echoTone.connect(revConv);
-  revConv.connect(revWet);
-  revWet.connect(sumBus);
-
-  if (panner) { sumBus.connect(panner); panner.connect(out); }
-  else { sumBus.connect(out); }
+  input.connect(out);
   if (destination) out.connect(destination);
 
+  let core = null;
+  let revConv = null;
+  let passthrough = true;
+
+  const ensureCore = () => {
+    if (core) return core;
+    const wetStart = ctx.createGain();
+    const wHp = ctx.createBiquadFilter(); wHp.type = 'highpass'; wHp.frequency.value = 20;
+    const wRes = ctx.createBiquadFilter(); wRes.type = 'peaking'; wRes.frequency.value = 1000; wRes.Q.value = 1.5; wRes.gain.value = 0;
+    const wLp = ctx.createBiquadFilter(); wLp.type = 'lowpass'; wLp.frequency.value = 20000;
+    const wShaper = ctx.createWaveShaper(); wShaper.curve = makeSoftClipCurve(0);
+
+    const eqHp = ctx.createBiquadFilter(); eqHp.type = 'highpass'; eqHp.frequency.value = 20;
+    const eqMid = ctx.createBiquadFilter(); eqMid.type = 'peaking'; eqMid.frequency.value = 1600; eqMid.Q.value = 1.1; eqMid.gain.value = 0;
+    const eqLp = ctx.createBiquadFilter(); eqLp.type = 'lowpass'; eqLp.frequency.value = 20000;
+
+    const subBoost = ctx.createBiquadFilter(); subBoost.type = 'lowshelf'; subBoost.frequency.value = 82; subBoost.gain.value = 0;
+    const trBoost = ctx.createBiquadFilter(); trBoost.type = 'highshelf'; trBoost.frequency.value = 2400; trBoost.gain.value = 0;
+    const tape = ctx.createWaveShaper(); tape.curve = makeSoftClipCurve(0);
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = 0; comp.knee.value = 12; comp.ratio.value = 1; comp.attack.value = 0.006; comp.release.value = 0.09;
+
+    const coreDry = ctx.createGain();
+    const echoDelay = ctx.createDelay(1.3); echoDelay.delayTime.value = 0.26;
+    const echoTone = ctx.createBiquadFilter(); echoTone.type = 'lowpass'; echoTone.frequency.value = 3400;
+    const echoFb = ctx.createGain(); echoFb.gain.value = 0;
+    const echoWet = ctx.createGain(); echoWet.gain.value = 0;
+
+    const revWet = ctx.createGain(); revWet.gain.value = 0;
+    const revDry = ctx.createGain(); revDry.gain.value = 1;
+    const sumBus = ctx.createGain();
+    const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+
+    wetStart.connect(wHp); wHp.connect(wRes); wRes.connect(wLp); wLp.connect(wShaper);
+    wShaper.connect(eqHp); eqHp.connect(eqMid); eqMid.connect(eqLp);
+    eqLp.connect(subBoost); subBoost.connect(trBoost); trBoost.connect(tape); tape.connect(comp);
+
+    comp.connect(coreDry);
+    coreDry.connect(revDry);
+    revDry.connect(sumBus);
+
+    comp.connect(echoDelay);
+    echoDelay.connect(echoTone);
+    echoTone.connect(echoFb);
+    echoFb.connect(echoDelay);
+    echoTone.connect(echoWet);
+    echoWet.connect(sumBus);
+
+    if (panner) { sumBus.connect(panner); panner.connect(out); }
+    else { sumBus.connect(out); }
+
+    core = {
+      wetStart, wHp, wRes, wLp, wShaper, eqHp, eqMid, eqLp,
+      subBoost, trBoost, tape, comp, echoDelay, echoTone, echoFb, echoWet,
+      revWet, revDry, sumBus, panner, lastIrKey: '',
+    };
+    return core;
+  };
+
+  const destroyReverb = () => {
+    if (!revConv || !core) return;
+    try { core.comp.disconnect(revConv); } catch (e) {}
+    try { core.echoTone.disconnect(revConv); } catch (e) {}
+    try { revConv.disconnect(); } catch (e) {}
+    try { core.revWet.disconnect(); } catch (e) {}
+    revConv = null;
+    core.lastIrKey = '';
+  };
+
   const chain = {
-    input, out, dryBypass, wetStart, wHp, wRes, wLp, wShaper, eqHp, eqMid, eqLp,
-    subBoost, trBoost, tape, comp, echoDelay, echoTone, echoFb, echoWet, revConv, revWet, revDry, panner,
-    lastIrKey: 'stone_hall:1.7:16:0.4',
+    input,
+    out,
     update(fxObj, legacyCue){
       const c = normalizeFxJs(fxObj, legacyCue);
-      const t = ctx.currentTime;
       const active = !SpotAudio.holdDry && c.enabled && fxBadgesJs(c).length > 0;
-      dryBypass.gain.setTargetAtTime(active ? 0 : 1, t, 0.015);
-      wetStart.gain.setTargetAtTime(active ? 1 : 0, t, 0.015);
-      if (!active) return;
-
+      if (!active) {
+        if (!passthrough) {
+          destroyReverb();
+          if (core) { try { input.disconnect(core.wetStart); } catch (e) {} }
+          try { input.connect(out); } catch (e) {}
+          passthrough = true;
+        }
+        return;
+      }
+      const k = ensureCore();
+      if (passthrough) {
+        try { input.disconnect(out); } catch (e) {}
+        input.connect(k.wetStart);
+        passthrough = false;
+      }
+      const t = ctx.currentTime;
       const ws = (c.worldizer && c.worldizer !== 'none') ? WORLD_SPECS_JS[c.worldizer] : null;
       const wAmt = ws ? Math.max(0, Math.min(1, +c.world_amt || 0.85)) : 0;
-      wHp.frequency.setTargetAtTime(ws ? (20 + (ws.hp - 20) * wAmt) : 20, t, 0.02);
-      wLp.frequency.setTargetAtTime(ws ? (20000 - (20000 - ws.lp) * wAmt) : 20000, t, 0.02);
-      wRes.frequency.setTargetAtTime(ws ? ws.resHz : 1000, t, 0.02);
-      wRes.gain.setTargetAtTime(ws ? ws.resDb * wAmt : 0, t, 0.02);
-      wShaper.curve = makeSoftClipCurve(ws ? ws.drive * wAmt : 0);
+      k.wHp.frequency.setTargetAtTime(ws ? (20 + (ws.hp - 20) * wAmt) : 20, t, 0.02);
+      k.wLp.frequency.setTargetAtTime(ws ? (20000 - (20000 - ws.lp) * wAmt) : 20000, t, 0.02);
+      k.wRes.frequency.setTargetAtTime(ws ? ws.resHz : 1000, t, 0.02);
+      k.wRes.gain.setTargetAtTime(ws ? ws.resDb * wAmt : 0, t, 0.02);
+      k.wShaper.curve = makeSoftClipCurve(ws ? ws.drive * wAmt : 0);
 
-      eqHp.frequency.setTargetAtTime(c.eq_on ? Math.max(20, +c.eq_low_cut_hz || 20) : 20, t, 0.02);
-      eqMid.frequency.setTargetAtTime(Math.max(150, +c.eq_mid_hz || 1600), t, 0.02);
-      eqMid.gain.setTargetAtTime(c.eq_on ? (+c.eq_mid_db || 0) : 0, t, 0.02);
-      eqLp.frequency.setTargetAtTime(c.eq_on ? Math.min(20000, +c.eq_high_cut_hz || 20000) : 20000, t, 0.02);
+      k.eqHp.frequency.setTargetAtTime(c.eq_on ? Math.max(20, +c.eq_low_cut_hz || 20) : 20, t, 0.02);
+      k.eqMid.frequency.setTargetAtTime(Math.max(150, +c.eq_mid_hz || 1600), t, 0.02);
+      k.eqMid.gain.setTargetAtTime(c.eq_on ? (+c.eq_mid_db || 0) : 0, t, 0.02);
+      k.eqLp.frequency.setTargetAtTime(c.eq_on ? Math.min(20000, +c.eq_high_cut_hz || 20000) : 20000, t, 0.02);
 
-      subBoost.gain.setTargetAtTime(c.punch_on ? (+c.sub_bass || 0) * 10.5 : 0, t, 0.02);
-      trBoost.gain.setTargetAtTime(c.punch_on ? (+c.transient_db || 0) * 0.55 : 0, t, 0.02);
-      tape.curve = makeSoftClipCurve(c.punch_on ? (+c.tape_drive || 0) : 0);
+      k.subBoost.gain.setTargetAtTime(c.punch_on ? (+c.sub_bass || 0) * 10.5 : 0, t, 0.02);
+      k.trBoost.gain.setTargetAtTime(c.punch_on ? (+c.transient_db || 0) * 0.55 : 0, t, 0.02);
+      k.tape.curve = makeSoftClipCurve(c.punch_on ? (+c.tape_drive || 0) : 0);
 
       const cmpAmt = c.dyn_on ? Math.max(0, Math.min(1, +c.comp_amt || 0)) : 0;
-      comp.threshold.setTargetAtTime(cmpAmt > 0.02 ? (-10 - 20 * cmpAmt) : 0, t, 0.02);
-      comp.ratio.setTargetAtTime(cmpAmt > 0.02 ? (1 + 7 * cmpAmt) : 1, t, 0.02);
+      k.comp.threshold.setTargetAtTime(cmpAmt > 0.02 ? (-10 - 20 * cmpAmt) : 0, t, 0.02);
+      k.comp.ratio.setTargetAtTime(cmpAmt > 0.02 ? (1 + 7 * cmpAmt) : 1, t, 0.02);
 
       const eOn = c.echo_on && (+c.echo_mix || 0) > 0.01;
-      echoDelay.delayTime.setTargetAtTime(Math.max(0.025, Math.min(1.2, (+c.echo_ms || 260) / 1000)), t, 0.025);
-      echoTone.frequency.setTargetAtTime(Math.max(600, +c.echo_tone_hz || 3400), t, 0.02);
-      echoFb.gain.setTargetAtTime(eOn ? Math.min(0.85, +c.echo_feedback || 0.3) : 0, t, 0.02);
-      echoWet.gain.setTargetAtTime(eOn ? (+c.echo_mix || 0) : 0, t, 0.02);
+      k.echoDelay.delayTime.setTargetAtTime(Math.max(0.025, Math.min(1.2, (+c.echo_ms || 260) / 1000)), t, 0.025);
+      k.echoTone.frequency.setTargetAtTime(Math.max(600, +c.echo_tone_hz || 3400), t, 0.02);
+      k.echoFb.gain.setTargetAtTime(eOn ? Math.min(0.85, +c.echo_feedback || 0.3) : 0, t, 0.02);
+      k.echoWet.gain.setTargetAtTime(eOn ? (+c.echo_mix || 0) : 0, t, 0.02);
 
       const rOn = c.rev_on && (+c.rev_mix || 0) > 0.01;
       if (rOn) {
+        if (!revConv) {
+          revConv = ctx.createConvolver();
+          k.comp.connect(revConv);
+          k.echoTone.connect(revConv);
+          revConv.connect(k.revWet);
+          k.revWet.connect(k.sumBus);
+        }
         const irKey = `${c.rev_space}:${Math.round((+c.rev_decay || 1.6) * 10)}:${Math.round((+c.rev_predelay_ms || 0) / 4)}:${Math.round((+c.rev_damp || 0.35) * 10)}`;
-        if (irKey !== chain.lastIrKey) {
-          chain.lastIrKey = irKey;
+        if (irKey !== k.lastIrKey) {
+          k.lastIrKey = irKey;
           try { revConv.buffer = buildDynamicIrBuffer(ctx, c.rev_space, c.rev_decay, c.rev_predelay_ms, c.rev_damp); } catch (e) {}
         }
+      } else if (revConv) {
+        destroyReverb();
       }
       const rMix = rOn ? Math.max(0, Math.min(1, +c.rev_mix || 0)) : 0;
-      revDry.gain.setTargetAtTime(Math.cos(rMix * Math.PI * 0.38), t, 0.02);
-      revWet.gain.setTargetAtTime(Math.sin(rMix * Math.PI * 0.5), t, 0.02);
+      k.revDry.gain.setTargetAtTime(Math.cos(rMix * Math.PI * 0.38), t, 0.02);
+      k.revWet.gain.setTargetAtTime(Math.sin(rMix * Math.PI * 0.5), t, 0.02);
 
-      if (panner) panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, +c.pan || 0)), t, 0.02);
+      if (k.panner) k.panner.pan.setTargetAtTime(Math.max(-1, Math.min(1, +c.pan || 0)), t, 0.02);
     },
     disconnect(){
+      destroyReverb();
+      try { input.disconnect(); } catch (e) {}
       try { out.disconnect(); } catch (e) {}
     },
   };
-  chain.update(fxRaw);
+  chain.update(fxRaw, initLegacyCue);
   return chain;
 }
 
@@ -4175,29 +4237,38 @@ function busTargetForLane(ln){
   return B.sfx.in;
 }
 
-async function scheduleSpotVoices(){
-  stopSpotVoices(false);
-  const gen = ++SpotAudio.playGen;
+async function scheduleSpotVoices(topUpOnly){
+  if (!topUpOnly) stopSpotVoices(false);
+  const gen = topUpOnly ? SpotAudio.playGen : ++SpotAudio.playGen;
   const sess = S.spot && S.spot.session;
   if ((!isSpotPlaying() && !SpotAudio.wantPlay) || !sess || !sess.cues) return;
   const ctx = ensureSpotAudioGraph();
   if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (e) {} }
   if (gen !== SpotAudio.playGen || (!isSpotPlaying() && !SpotAudio.wantPlay)) return;
+  if (!SpotAudio.scheduledCids) SpotAudio.scheduledCids = new Set();
 
   const vNow = curSpotTime();
+  const windowEnd = vNow + 16.0;
+  SpotAudio.scheduledUntil = windowEnd;
+
   const upcoming = sess.cues.filter(c => {
     if (c.muted || !c.candidates || !c.candidates.length) return false;
+    if (SpotAudio.scheduledCids.has(c.id)) return false;
     if (S.spotSoloLane && c.lane !== S.spotSoloLane) return false;
     if (S.spotMutedLanes && S.spotMutedLanes[c.lane]) return false;
-    return (+c.timeline_out || 0) > vNow + 0.02;
+    return (+c.timeline_out || 0) > vNow + 0.02 && (+c.timeline_in || 0) <= windowEnd;
   }).sort((a, b) => (+a.timeline_in || 0) - (+b.timeline_in || 0));
 
   for (const c of upcoming) {
     const spec = cueClipSliceSpec(c);
     if (!spec) continue;
+    SpotAudio.scheduledCids.add(c.id);
     const tIn = +c.timeline_in || 0, tOut = +c.timeline_out || 0, sIn = +c.source_in || 0;
     const scheduleOne = entry => {
-      if (gen !== SpotAudio.playGen || !entry || !entry.buf || (!isSpotPlaying() && !SpotAudio.wantPlay)) return;
+      if (gen !== SpotAudio.playGen || !entry || !entry.buf || (!isSpotPlaying() && !SpotAudio.wantPlay)) {
+        if (SpotAudio.scheduledCids) SpotAudio.scheduledCids.delete(c.id);
+        return;
+      }
       const buf = entry.buf, baseOff = entry.baseOffset || 0;
       const curV = curSpotTime();
       if (tOut <= curV + 0.02) return;
@@ -4234,7 +4305,6 @@ async function scheduleSpotVoices(){
         g.gain.setValueAtTime(Math.max(0.0001, lin), startAt);
       }
 
-      // Rubber-band volume keyframes (`vol_points`)
       const vpts = c.vol_points || [];
       if (vpts.length && playDur > 0.25) {
         const totSpan = Math.max(0.1, tOut - tIn);
@@ -4253,20 +4323,26 @@ async function scheduleSpotVoices(){
       }
 
       src.connect(g);
-      const clipFxNode = createRealtimeFxGraph(ctx, c.fx, busTargetForLane(c.lane));
-      clipFxNode.update(c.fx, c);
+      const clipFxNode = createRealtimeFxGraph(ctx, c.fx, busTargetForLane(c.lane), c);
       g.connect(clipFxNode.input);
+      const nodeRec = {src, gain: g, chainEnd: clipFxNode, send: null, cid: c.id};
       SpotAudio.liveClipFx.set(c.id, {fxNode: clipFxNode, src});
+      src.onended = () => {
+        try { src.disconnect(); g.disconnect(); clipFxNode.disconnect(); } catch (e) {}
+        SpotAudio.liveClipFx.delete(c.id);
+        const idx = SpotAudio.nodes.indexOf(nodeRec);
+        if (idx >= 0) SpotAudio.nodes.splice(idx, 1);
+      };
 
       const effOffset = useRev ? Math.max(0, playBuf.duration - localOffset - playDur) : localOffset;
       src.start(startAt, effOffset, Math.min(playBuf.duration - effOffset, playDur * pitchRatio));
-      SpotAudio.nodes.push({src, chainEnd: clipFxNode, send: null, cid: c.id});
+      SpotAudio.nodes.push(nodeRec);
     };
     const existing = SpotAudio.bufs.get(spec.key);
     if (existing) scheduleOne(existing);
-    else if (tIn - vNow <= 25.0) ensureSpotBuffer(spec).then(scheduleOne);
+    else ensureSpotBuffer(spec).then(scheduleOne);
   }
-  tickSpotPlayhead();
+  if (!topUpOnly) tickSpotPlayhead();
 }
 
 function tickSpotPlayhead(){
@@ -4280,8 +4356,11 @@ function tickSpotPlayhead(){
     if (S.vClock.t >= (sess.video.duration || 30)) {
       S.vClock.t = sess.video.duration || 30;
       S.vClock.playing = false;
-      stopSpotVoices();
+      stopSpotVoices(true);
     }
+  }
+  if (isSpotPlaying() && SpotAudio.scheduledUntil && curSpotTime() >= SpotAudio.scheduledUntil - 5.5) {
+    scheduleSpotVoices(true);
   }
   paintSpotTime();
   tickLiveMixMeters();
@@ -4635,17 +4714,12 @@ function renderSpotView(fromPoll){
       vEl.dataset.proxyTried = '';
       vEl.src = '/spot_video?t=' + encodeURIComponent(sess.created_at || Date.now());
       vEl.load();
-      SpotAudio.preloadTimer = setTimeout(() => {
-        SpotAudio.videoReadyFallback = true;
-        preloadSpotSessionBuffers(sess);
-      }, 1500);
     } else {
       vEl.removeAttribute('src');
       vEl.hidden = true;
       SpotAudio.videoReadyFallback = true;
-      preloadSpotSessionBuffers(sess);
     }
-  } else {
+  } else if (isSpotPlaying() || SpotAudio.wantPlay) {
     preloadSpotSessionBuffers(sess);
   }
 
@@ -5401,16 +5475,20 @@ $('#spotVid').addEventListener('pause', () => { SpotAudio.wantPlay = false; stop
 $('#spotVid').addEventListener('ended', () => { SpotAudio.wantPlay = false; stopSpotVoices(true); paintSpotTime(); });
 $('#spotVid').addEventListener('seeked', () => {
   paintSpotTime();
-  const sess = S.spot && S.spot.session;
-  if (sess) preloadSpotSessionBuffers(sess);
-  if (!$('#spotVid').paused) scheduleSpotVoices();
+  if (!$('#spotVid').paused) {
+    const sess = S.spot && S.spot.session;
+    if (sess) preloadSpotSessionBuffers(sess);
+    scheduleSpotVoices();
+  }
 });
 $('#spotVid').addEventListener('loadeddata', () => {
   clearTimeout(SpotAudio.preloadTimer);
   SpotAudio.videoReadyFallback = true;
   paintSpotTime();
-  const sess = S.spot && S.spot.session;
-  if (sess) preloadSpotSessionBuffers(sess);
+  if (isSpotPlaying() || SpotAudio.wantPlay) {
+    const sess = S.spot && S.spot.session;
+    if (sess) preloadSpotSessionBuffers(sess);
+  }
 });
 $('#spotVid').addEventListener('error', () => { if (S.view === 'video') tryFallbackVideoProxy(); });
 $('#spotVid').addEventListener('loadedmetadata', () => {
@@ -6643,6 +6721,18 @@ $('#fxEchoQuick').addEventListener('click', e => {
   }));
 }
 
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('bg-idle', document.hidden);
+  if (document.hidden) {
+    clearTimeout(pollT);
+    if (!isSpotPlaying() && !SpotAudio.wantPlay && !S.voRec.active) {
+      if (SpotAudio.ctx && SpotAudio.ctx.state === 'running') SpotAudio.ctx.suspend().catch(() => {});
+      scheduleAudioIdleSuspend();
+    }
+  } else {
+    status(true);
+  }
+});
 if ($('#refreshAppBtn')) $('#refreshAppBtn').onclick = e => refreshWorkspace(!!(e && e.shiftKey));
 document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'r' || e.key === 'R')) {

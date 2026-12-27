@@ -46,7 +46,7 @@ import fx_dsp as FX
 import spotter as SP
 
 STUDIO_EDITION = "free_beta"
-STUDIO_VERSION = "2.3.1"
+STUDIO_VERSION = "2.3.2"
 MARKER_COLORS = ("gold", "red", "emerald", "cyan", "violet")
 
 LOUDNESS_TARGETS = {
@@ -278,7 +278,24 @@ def _probe_audio_file(path):
 class StudioManager(object):
     """Thread-safe Project / Folder / Subfolder / Episode & Undo-Redo Timeline manager for SearchFX Studio."""
 
-    MAX_UNDO = 30
+    MAX_UNDO = 20
+
+    @staticmethod
+    def _clone_for_history(sess):
+        """Copy timeline state for Undo/Redo while sharing immutable candidate list references so 20 undo steps
+        use <0.5 MB RAM instead of 60-90 MB of duplicated 24-candidate arrays."""
+        if not isinstance(sess, dict):
+            return copy.deepcopy(sess)
+        snap = {k: copy.deepcopy(v) for k, v in sess.items() if k != "cues"}
+        cues_out = []
+        for c in (sess.get("cues") or []):
+            if not isinstance(c, dict):
+                continue
+            cc = {k: copy.deepcopy(v) for k, v in c.items() if k != "candidates"}
+            cc["candidates"] = list(c.get("candidates") or [])
+            cues_out.append(cc)
+        snap["cues"] = cues_out
+        return snap
 
     def __init__(self, support_dir, default_projects_root=None):
         self.support_dir = support_dir
@@ -479,7 +496,7 @@ class StudioManager(object):
 
             if push_history and isinstance(prev_sess, dict):
                 stack = self._undo.setdefault(ep_id, [])
-                stack.append(copy.deepcopy(prev_sess))
+                stack.append(self._clone_for_history(prev_sess))
                 if len(stack) > self.MAX_UNDO:
                     stack.pop(0)
                 self._redo[ep_id] = []
