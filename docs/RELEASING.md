@@ -51,6 +51,17 @@ Builds are **ad-hoc signed** (free) and **not notarized**.
 - **Terminal fallback** (any Mac), with the DMG mounted:
   `ditto "/Volumes/Search FX/Search FX.app" "/Applications/Search FX.app" && xattr -cr "/Applications/Search FX.app" && open "/Applications/Search FX.app"`
 
+## Windows 10 / 11 (x86_64 cross-build from macOS or Linux)
+Search FX for Windows 10/11 cross-builds cleanly from a Mac or Linux machine with zero paid tools or Windows VM needed:
+
+```bash
+bash tools/build_win.sh
+```
+
+The script does the following:
+- `fetch_win_parts.sh` downloads `python-build-standalone` 3.12 (`x86_64-pc-windows-msvc`), the exact `win_amd64` wheels in `requirements-win.txt` (including `pywebview`, `pythonnet`/`clr_loader`, `onnxruntime`, `soundfile`, `certifi`, and `imageio_ffmpeg` with bundled static `ffmpeg.exe`), generates multi-size `app/SearchFX.ico` (`tools/make_ico.py`), compiles Win32 icon/HiDPI-manifest/version resources (`app/launcher/searchfx.rc`) with `zig rc`, and compiles the native Win32 GUI launcher `Search FX.exe` (`app/launcher/launcher_win.c`, `-Wl,--subsystem,windows` for zero console flashes).
+- `build_win.py` assembles `Search FX/`, precompiles CPython 3.12 `.pyc` bytecode, verifies PE32+ `x86_64` `WINDOWS_GUI` headers + `.rsrc` section + all required packages, and writes both `build/out/Search-FX-<version>-Windows-x64.zip` and the OTA archive `build/out/Search_FX_<version>_Windows_x64.zip`.
+
 ## Checklist before sharing a build
 - All test suites pass, and the selftest JSON says `"ok": true`.
 - The build installs on a Mac that has never seen it. It adds a folder, searches it and plays a sound.

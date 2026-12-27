@@ -15,7 +15,12 @@ soundfile .............. BSD-3-Clause. Bundles libsndfile (LGPL-2.1-or-later) wi
                          (_soundfile_data/libsndfile_*.dylib) that can be replaced with another build.
 cffi ................... MIT.   pycparser ... BSD-3-Clause.
 pywebview .............. BSD-3-Clause.   proxy_tools ... MIT.   bottle ... MIT.
-PyObjC (core, Cocoa, Quartz, Security, UniformTypeIdentifiers, WebKit) ... MIT.
+PyObjC (macOS: core, Cocoa, Quartz, Security, UniformTypeIdentifiers, WebKit) ... MIT.
+pythonnet / clr_loader . MIT (Windows Edge WebView2 .NET/CLR bridge).
+certifi ................ MPL-2.0 (Mozilla CA root certificate bundle).
+imageio_ffmpeg ......... BSD-2-Clause wrapper (Windows build includes a separate standalone FFmpeg executable
+                         in imageio_ffmpeg/binaries/ invoked out-of-process; FFmpeg is licensed under LGPL/GPL,
+                         https://ffmpeg.org/legal.html, and can be replaced independently in place).
 typing_extensions ...... Python Software Foundation License.
 Motion (motion 15.0.3) . MIT License (engine/ui/vendor/MOTION-LICENSE.txt).
 Fonts (Schibsted Grotesk, Figtree, Instrument Serif, DM Sans, JetBrains Mono) ... SIL Open Font License 1.1 (engine/ui/fonts/LICENSE.txt).

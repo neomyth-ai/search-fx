@@ -1,22 +1,25 @@
 <div align="center">
   <img src="docs/assets/app-icon.png" width="118" alt="Search FX App Icon" />
   <h1>Search FX &amp; SearchFX Studio</h1>
-  <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
+  <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on macOS &amp; Windows 10/11. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.2/Search-FX-2.3.2-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.3.2-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.3.2 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.3/Search-FX-2.3.3-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.3.3-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.3.3 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.2/Search-FX-2.3.2-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.3.2-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.2 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.3/Search-FX-2.3.3-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.3.3-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.3 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.3.2">
-      <img src="https://img.shields.io/badge/Release-v2.3.2%20Zero--Idle--CPU%2C%20Low--RAM%20%26%20Agentic%20MCP-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.3.2" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.3/Search-FX-2.3.3-Windows-x64.zip">
+      <img src="https://img.shields.io/badge/Download%20v2.3.3-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.3 Windows 10/11 x64 ZIP" />
+    </a>
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.3.3">
+      <img src="https://img.shields.io/badge/Release-v2.3.3%20macOS%20%2B%20Windows%20EcoQoS%20Edition-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.3.3" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
     </a>
-    <img src="https://img.shields.io/badge/macOS-13.0%2B%20(Apple%20Silicon%20%2B%20Intel)-111111?style=for-the-badge" alt="macOS 13+" />
+    <img src="https://img.shields.io/badge/Platform-macOS%2013%2B%20%7C%20Windows%2010%2F11%20x64-111111?style=for-the-badge" alt="macOS 13+ and Windows 10/11 x64" />
     <img src="https://img.shields.io/badge/Studio-8--Module%20FX%20Inspector%20%2B%207--Track%20Mastering-22C07A?style=for-the-badge" alt="SearchFX Studio 8-Module FX Inspector + 7-Track Mastering" />
     <img src="https://img.shields.io/badge/Themes-5%20Architectural%20Systems%20%C3%97%20Light%2FDark%20%C3%97%205%20Fonts-8B6CF7?style=for-the-badge" alt="5 Themes x Light/Dark x 5 Fonts" />
     <img src="https://img.shields.io/badge/License-MIT%20Core%20%2B%20Studio%20Free%20Beta-F2483B?style=for-the-badge" alt="MIT Core + Studio Free Beta" />
@@ -35,7 +38,7 @@
 
 ## What Is Search FX?
 
-**Search FX** is a fast, native macOS sound-effects and music search app built for filmmakers, editors, and sound designers. Point it at any sound folders on your Mac or external drives and describe a sound the way you would say it on set:
+**Search FX** is a fast, native **macOS &amp; Windows 10/11** sound-effects and music search app built for filmmakers, editors, and sound designers. Point it at any sound folders on your computer or external SSDs and describe a sound the way you would say it on set:
 
 > *"old wooden door creak in a stone hall"* · *"heavy footsteps on crusty snow"* · *"tense strings building to a hit"*
 
@@ -45,7 +48,11 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **Apple Studio Pro Interface & 8-Module Sound-Design & FX Suite (`NEW in v2.3.0`):**
+- **Native Windows 10/11 x64 Edition with EcoQoS Efficiency &amp; Zero-Console Architecture (`NEW in v2.3.3`):**
+  - **Lightweight Edge WebView2 Desktop Engine (`0%` Idle CPU, `~80 MB` Active RAM):** Uses Windows 10/11's built-in hardware-accelerated Microsoft Edge WebView2 (zero Electron bloat) with Per-Monitor V2 4K HiDPI sharpness, native Win32 `CF_HDROP` `150 µs` clipboard WAV file copy (`Ctrl+V` pastes audio files directly into Premiere Pro, DaVinci Resolve, or File Explorer), and a taskbar-aware always-on-top Mini-Dock (`Ctrl+\`).
+  - **Windows 11 EcoQoS Efficiency Mode &amp; Zero Console Flashes:** Background audio indexing and video spotting run automatically in **Windows EcoQoS (`ProcessPowerThrottling` E-core scheduling + `BELOW_NORMAL_PRIORITY_CLASS`)** with `CREATE_NO_WINDOW` on every child worker so zero black `cmd.exe` windows ever flash, and native `GetSystemPowerStatus` pauses heavy AI listening on laptop battery power.
+  - **100% Self-Contained Portable Package + Bundled FFmpeg &amp; 1-Click NLE Plugins:** Ships with embedded CPython 3.12 (`x86_64-pc-windows-msvc`), precompiled `.pyc` bytecode, bundled `ffmpeg.exe` (for video spotting and two-pass `-16.0 LUFS` mastering out of the box), 1-click user-level Premiere Pro CEP (`%APPDATA%\Adobe\CEP\extensions` + automatic `HKCU` `PlayerDebugMode`) &amp; DaVinci Resolve plugins, and atomic in-app Windows OTA updates.
+- **Apple Studio Pro Interface & 8-Module Sound-Design & FX Suite (`v2.3.0`):**
   - **Apple Studio Pro Split-Pane Architecture & Framer Motion Spring Physics:** Re-engineered with neutral Pro Display XDR obsidian-zinc surfaces (`#09090B` / `#111114` / `#17171C`), machined alabaster `#F2F2F7` primary actions, Logic Pro amber timecode, flush Final Cut Pro `1px` edge-to-edge split panes, and offline-bundled **Framer Motion (`motion@15.0.3`)** tactile spring physics on drawers, popovers, and touch controls.
   - **Collapsible Right-Side FX Inspector Drawer (`⌘I` — Clip & Track Bus FX):** Opens neatly along the right edge without covering your video monitor or 7-track timeline, letting you sculpt individual cues or entire track buses (`fx` header toggle) with **`Dry A/B`** instant bypass, **`Copy` / `Paste` FX (`⌥⌘C` / `⌥⌘V`)**, and **12 Built-In Story Presets + Custom Saved Presets** (*Next-Room Door, Phone Speaker, Walkie-Talkie, Temple Vault, Dream Echo, Alley Slap, Cinema Sub Hit, Reverse Riser, Helmet POV, Underwater, Analog Tape*).
   - **Tactile Direct-Manipulation Surfaces (Zero Generic Range Sticks):** Drag a glowing puck across the **2D Glass X/Y Space & Echo Acoustic Touch Field**, sculpt frequency response directly on the **Draggable 3-Band Visual Bezier EQ Curve**, and dial parameters via **21 Apple Control-Center Filled Scrub Capsules**.
@@ -110,9 +117,12 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-2.3.2-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.3.2-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
-   - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
-   - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
+1. **Install on macOS or Windows 10/11:**
+   - **macOS:** Open `Search-FX-2.3.3-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.3.3-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+     - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX**.
+     - *Using a third-party DMG helper (such as Vorssaint)?* Select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
+   - **Windows 10 / 11 (64-bit):** Unzip `Search-FX-2.3.3-Windows-x64.zip` anywhere you keep your apps (for example `Desktop`, `Documents`, or `C:\Users\<You>\Apps\Search FX`) and double-click **`Search FX.exe`** (optionally run **`Create Desktop & Start Menu Shortcut.cmd`** once to pin Search FX to your Start Menu and Desktop — zero Administrator rights needed).
+     - *First open on Windows:* Because Search FX is free and open-source without a paid commercial code-signing certificate, Windows Defender SmartScreen may show *"Windows protected your PC"* once — click **More info → Run anyway**. All future updates install in **1 click directly inside Search FX**.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
 3. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
 4. **Auto-spot sound effects onto any video cut (`Video` tab or `g`):** Pick a rough cut or scene `.mp4`/`.mov`, preview the 4-track synced SFX mix live inside Search FX, tap **`↻ Next`** (`n`) to keep cycling fresh alternatives from your library, mark moments (`⚑`) and click **`✎ Change…`** (`c`) to describe a different sound, and drag **`⤢ Drag Premiere .xml`** or **`⤢ Drag Resolve .fcpxml`** straight into your editing timeline.
@@ -189,16 +199,19 @@ Search FX is engineered from the ground up for **AI filmmaking swarms, Claude Co
 Search FX uses one shared Python engine (`engine/`), a zero-build single-file UI (`engine/ui/index.html`), and a lightweight native C launcher (`app/launcher/launcher.c`) that embeds standalone CPython 3.12 + PyObjC WebKit.
 
 ```bash
-# 1. Run all 9 automated test suites (every suite must end with ALL PASS)
+# 1. Run all 11 automated test suites (every suite must end with ALL PASS)
 pip3 install numpy onnxruntime tokenizers soundfile
 for t in tests/test_*.py; do python3 "$t" || break; done
 
-# 2. Run from source
+# 2. Run from source (macOS or Windows)
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.0.0 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.0.0 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.3.3 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.3.3 (Intel).dmg
+
+# 4. Cross-build Search FX for Windows 10/11 (x86_64) from macOS or Linux ($0 free ziglang cross-compiler)
+bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.3.3-Windows-x64.zip
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.

@@ -23,8 +23,21 @@ CEP_BUNDLE_ID = "com.neomyth.searchfx.studio"
 CSXS_VERSIONS = tuple(range(9, 19))  # CSXS 9 through 18 (Premiere Pro 2019 -> 2027+)
 
 
-def runtime_discovery_path(support_dir=None):
-    base = support_dir or os.path.join(os.path.expanduser("~/Library/Application Support"), "Search FX")
+def _default_support_dir(plat=None, env=None):
+    p = sys.platform if plat is None else plat
+    e = os.environ if env is None else env
+    if e.get("SFX_DATA"):
+        return e["SFX_DATA"]
+    if p == "darwin":
+        return os.path.join(os.path.expanduser("~/Library/Application Support"), "Search FX")
+    if p == "win32":
+        lad = e.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        return os.path.join(lad, "Search FX")
+    return os.path.join(os.path.expanduser("~/.local/share"), "Search FX")
+
+
+def runtime_discovery_path(support_dir=None, plat=None, env=None):
+    base = support_dir or _default_support_dir(plat=plat, env=env)
     return os.path.join(base, "runtime_server.json")
 
 
@@ -47,9 +60,20 @@ def write_runtime_discovery(support_dir, port, token):
     return p
 
 
-def extension_paths(base_root=None):
+def extension_paths(base_root=None, plat=None, env=None):
+    p = sys.platform if plat is None else plat
+    e = os.environ if env is None else env
     home = os.path.realpath(os.path.abspath(os.path.expanduser(base_root or "~")))
-    if sys.platform == "darwin" or base_root:
+    if p == "win32":
+        appdata = os.path.join(home, "AppData", "Roaming") if base_root else (
+            e.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+        )
+        prem_dir = os.path.join(appdata, "Adobe", "CEP", "extensions", CEP_BUNDLE_ID)
+        res_script = os.path.join(
+            appdata, "Blackmagic Design", "DaVinci Resolve", "Support",
+            "Fusion", "Scripts", "Utility", "SearchFX_Studio.py",
+        )
+    elif p == "darwin" or base_root:
         prem_dir = os.path.join(home, "Library", "Application Support", "Adobe", "CEP", "extensions", CEP_BUNDLE_ID)
         res_script = os.path.join(
             home, "Library", "Application Support", "Blackmagic Design",
@@ -386,7 +410,16 @@ PANEL_JS = """/* SearchFX Studio — Premiere Pro CEP Client
       var fs = req("fs");
       var os = req("os");
       var path = req("path");
-      var p = path.join(os.homedir(), "Library", "Application Support", "Search FX", "runtime_server.json");
+      var isWin = (typeof process !== "undefined" && process.platform === "win32") || os.platform() === "win32";
+      var p;
+      if (isWin) {
+        var lad = (typeof process !== "undefined" && process.env && process.env.LOCALAPPDATA)
+          ? process.env.LOCALAPPDATA
+          : path.join(os.homedir(), "AppData", "Local");
+        p = path.join(lad, "Search FX", "runtime_server.json");
+      } else {
+        p = path.join(os.homedir(), "Library", "Application Support", "Search FX", "runtime_server.json");
+      }
       if (!fs.existsSync(p)) return false;
       var d = JSON.parse(fs.readFileSync(p, "utf8"));
       if (d && d.url && d.token) {
@@ -412,7 +445,7 @@ PANEL_JS = """/* SearchFX Studio — Premiere Pro CEP Client
     var txt = document.getElementById("connTxt");
     if (!readRuntimeConfig()) {
       dot.className = "dot";
-      txt.textContent = "Open Search FX.app to connect";
+      txt.textContent = "Open Search FX to connect";
       return;
     }
     api("/api/status").then(function (st) {
@@ -423,7 +456,7 @@ PANEL_JS = """/* SearchFX Studio — Premiere Pro CEP Client
       });
     }).catch(function () {
       dot.className = "dot";
-      txt.textContent = "Search FX offline — launch Search FX.app";
+      txt.textContent = "Search FX offline — launch Search FX";
     });
   }
 
@@ -435,7 +468,7 @@ PANEL_JS = """/* SearchFX Studio — Premiere Pro CEP Client
     var q = document.getElementById("qBox").value.trim();
     if (!q) return;
     if (!SERVER.url && !readRuntimeConfig()) {
-      toast("Launch Search FX.app on your Mac first.");
+      toast("Launch Search FX first.");
       return;
     }
     var list = document.getElementById("resList");
@@ -524,7 +557,7 @@ PANEL_JS = """/* SearchFX Studio — Premiere Pro CEP Client
 })();
 """
 
-RESOLVE_SCRIPT_PY = '''#!/usr/bin/env python3
+RESOLVE_SCRIPT_PY = r'''#!/usr/bin/env python3
 """SearchFX Studio — DaVinci Resolve 1-Click Timeline Importer
 Menu location in DaVinci Resolve: Workspace -> Scripts -> Utility -> SearchFX_Studio
 Copyright (c) 2026 NeoMyth.ai. Governed by STUDIO-LICENSE.txt.
@@ -536,9 +569,13 @@ import urllib.request
 
 
 def _connect_studio():
-    cfg_path = os.path.expanduser("~/Library/Application Support/Search FX/runtime_server.json")
+    if sys.platform == "win32":
+        lad = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        cfg_path = os.path.join(lad, "Search FX", "runtime_server.json")
+    else:
+        cfg_path = os.path.expanduser("~/Library/Application Support/Search FX/runtime_server.json")
     if not os.path.isfile(cfg_path):
-        raise RuntimeError("Search FX.app is not running. Launch Search FX first.")
+        raise RuntimeError("Search FX is not running. Launch Search FX first.")
     with open(cfg_path, "r", encoding="utf-8") as f:
         cfg = json.load(f)
     url = str(cfg["url"]).rstrip("/") + "/api/spot"
@@ -562,7 +599,11 @@ def _get_resolve():
                 return r
         except Exception:
             pass
-    mod_dir = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
+    if sys.platform == "win32":
+        pdata = os.environ.get("PROGRAMDATA") or r"C:\ProgramData"
+        mod_dir = os.path.join(pdata, "Blackmagic Design", "DaVinci Resolve", "Support", "Developer", "Scripting", "Modules")
+    else:
+        mod_dir = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
     if os.path.isdir(mod_dir) and mod_dir not in sys.path:
         sys.path.append(mod_dir)
     import DaVinciResolveScript as dvr  # type: ignore
@@ -603,14 +644,27 @@ def install_extensions(base_root=None, enable_csxs_debug=True):
     L.write_text(os.path.join(prem_dir, "client.js"), PANEL_JS)
 
     csxs_enabled = False
-    if enable_csxs_debug and base_root is None and sys.platform == "darwin" and os.path.exists("/usr/bin/defaults"):
-        for ver in CSXS_VERSIONS:
+    if enable_csxs_debug and base_root is None:
+        if sys.platform == "darwin" and os.path.exists("/usr/bin/defaults"):
+            for ver in CSXS_VERSIONS:
+                try:
+                    subprocess.run(
+                        ["/usr/bin/defaults", "write", "com.adobe.CSXS.%d" % ver, "PlayerDebugMode", "1"],
+                        capture_output=True, timeout=5,
+                    )
+                    csxs_enabled = True
+                except Exception:
+                    pass
+        elif sys.platform == "win32":
             try:
-                subprocess.run(
-                    ["/usr/bin/defaults", "write", "com.adobe.CSXS.%d" % ver, "PlayerDebugMode", "1"],
-                    capture_output=True, timeout=5,
-                )
-                csxs_enabled = True
+                import winreg  # type: ignore[import-not-found]
+                for ver in CSXS_VERSIONS:
+                    try:
+                        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, r"Software\Adobe\CSXS.%d" % ver) as k:
+                            winreg.SetValueEx(k, "PlayerDebugMode", 0, winreg.REG_SZ, "1")
+                        csxs_enabled = True
+                    except OSError:
+                        pass
             except Exception:
                 pass
 

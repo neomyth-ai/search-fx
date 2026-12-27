@@ -2068,6 +2068,37 @@ function applyThemeDom(th){
 try { const cachedTh = JSON.parse(localStorage.getItem('searchfx.theme') || 'null'); if (cachedTh) applyThemeDom(cachedTh); else applyThemeDom(S.theme); } catch (e) { applyThemeDom(S.theme); }
 
 const audio = new Audio(); audio.preload = 'auto';
+const IS_WIN = /Win/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || '');
+const FILE_MGR = IS_WIN ? 'Explorer' : 'Finder';
+const COMP_WORD = IS_WIN ? 'PC' : 'Mac';
+const PASTE_KEY = IS_WIN ? 'Ctrl+V' : '⌘V';
+const COPY_KEY = IS_WIN ? 'Ctrl+C' : '⌘C';
+function platText(str) {
+  if (!IS_WIN || !str) return str;
+  return String(str)
+    .replace(/⌥⌘([A-Z\\])/g, 'Alt+Ctrl+$1')
+    .replace(/⇧⌘([A-Z\\])/g, 'Shift+Ctrl+$1')
+    .replace(/⌘([A-Z\\])/g, 'Ctrl+$1')
+    .replace(/\bFinder\b/g, 'Explorer')
+    .replace(/\bmacOS\b/g, 'Windows')
+    .replace(/\bMac\b/g, 'PC');
+}
+function adaptPlatformChrome() {
+  if (!IS_WIN) return;
+  document.querySelectorAll('[title]').forEach(el => {
+    const t = el.getAttribute('title');
+    const nt = platText(t);
+    if (nt !== t) el.setAttribute('title', nt);
+  });
+  document.querySelectorAll('kbd').forEach(el => {
+    const t = el.textContent;
+    const nt = platText(t);
+    if (nt !== t) el.textContent = nt;
+  });
+  const eco = document.getElementById('appEcoLbl');
+  if (eco) eco.textContent = '0% idle CPU · Windows EcoQoS E-core indexing';
+}
+adaptPlatformChrome();
 const ICON = {
   play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
@@ -2309,8 +2340,9 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.2');
-  $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.3');
+  const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
+  $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
   renderOta(s);
   const none = !S.locs.length;
   $('#welcome').hidden = !none || S.view === 'video';
@@ -2479,7 +2511,7 @@ async function locMenu(id){
   const l = S.locs.find(x => x.id === id); if (!l) return;
   const how = {drive: 'Index kept beside the sounds (.searchfx), shared across Macs.', legacy: 'Uses the Search FX drive edition index in _SFX Search.', local: 'Index kept on this Mac (read-only drive).'}[l.index_how] || '';
   const items = [
-    l.online ? ['finder', 'Show in Finder'] : ['locate', 'Locate…'],
+    l.online ? ['finder', `Show in ${FILE_MGR}`] : ['locate', 'Locate…'],
     ['rename', 'Rename…'],
     l.enabled ? ['pause', 'Pause'] : ['resume', 'Resume'],
     l.online && l.enabled ? ['update', 'Update now'] : null,
@@ -2654,7 +2686,7 @@ function render(){
       <div class="name">${esc(r.name)}${flag}</div>
       <div class="tech">${starBtn}<span class="t d">${dur(r.dur)}</span><span class="t">${chan(r.ch)}</span>${r.sr ? `<span class="t">${r.sr/1000}k</span>` : ''}${kindChip}</div>
       <div class="sub"><span class="meta">${esc(lib)}${r.bundle && ![r.library, r.supplier, r.pack].includes(r.bundle) ? ' · ' + esc(r.bundle) : ''}</span>${heard || tags ? `<span class="hears">${heard}${tags}</span>` : ''}</div>
-      <div class="acts">${dropBtn}${dragBtn}<button class="btn xs" data-a="copyfile" title="Copy audio file for ⌘V (f)">Copy file</button><button class="btn xs" data-a="reveal" title="Show in Finder (enter)">Finder</button><button class="btn xs" data-a="copy" title="Copy path">Path</button><button class="btn xs" data-a="similar" title="More like this (s)">Similar</button><button class="btn xs" data-a="tag" title="Add shared tag">+ Tag</button>${showIn}</div>
+      <div class="acts">${dropBtn}${dragBtn}<button class="btn xs" data-a="copyfile" title="Copy audio file for ${PASTE_KEY} (f)">Copy file</button><button class="btn xs" data-a="reveal" title="Show in ${FILE_MGR} (enter)">${FILE_MGR}</button><button class="btn xs" data-a="copy" title="Copy path">Path</button><button class="btn xs" data-a="similar" title="More like this (s)">Similar</button><button class="btn xs" data-a="tag" title="Add shared tag">+ Tag</button>${showIn}</div>
     </div>`;
   }).join('');
   renderPlayer();
@@ -2987,16 +3019,16 @@ audio.addEventListener('volumechange', renderPlayer);
 async function act(a, k, extra){
   const r = S.res[k]; if (!r) return;
   if (a === 'play') return play(k);
-  if (a === 'reveal') { await fetch('/api/reveal', {method: 'POST', body: JSON.stringify({i: r.i})}); toast('Shown in Finder'); }
-  if (a === 'copy') { try { await navigator.clipboard.writeText(r.path); toast('Path copied'); } catch (e) { infoBox('Path', 'Select it and press ⌘C:', r.path); } }
+  if (a === 'reveal') { await fetch('/api/reveal', {method: 'POST', body: JSON.stringify({i: r.i})}); toast(`Shown in ${FILE_MGR}`); }
+  if (a === 'copy') { try { await navigator.clipboard.writeText(r.path); toast('Path copied'); } catch (e) { infoBox('Path', `Select it and press ${COPY_KEY}:`, r.path); } }
   if (a === 'copyfile') {
     const spec = activeClipSpec(r.i);
     let targetPath = r.path;
     if (spec.custom) { const subP = await warmSubclip(r.i); if (subP) targetPath = subP; }
     const api = window.pywebview && window.pywebview.api;
-    if (api && api.copy_file && (await api.copy_file(targetPath))) { toast(`${spec.custom ? 'Trimmed sub-clip' : 'File'} copied — press ⌘V in Premiere, Resolve or Finder`); return; }
+    if (api && api.copy_file && (await api.copy_file(targetPath))) { toast(`${spec.custom ? 'Trimmed sub-clip' : 'File'} copied — press ${PASTE_KEY} in Premiere, Resolve or ${FILE_MGR}`); return; }
     const d = await (await fetch('/api/copy_file', {method: 'POST', body: JSON.stringify({i: r.i})})).json();
-    if (d.ok) toast('File copied — press ⌘V in Premiere, Resolve or Finder');
+    if (d.ok) toast(`File copied — press ${PASTE_KEY} in Premiere, Resolve or ${FILE_MGR}`);
     else { try { await navigator.clipboard.writeText(targetPath); toast('Path copied'); } catch (e) {} }
     return;
   }
@@ -3332,7 +3364,15 @@ function paintTour(){
   } else if (step === 1) {
     const volsBadge = p.volumes_ok === false ? '<span class="pbadge warn">Grant access</span>' : '<span class="pbadge">Ready</span>';
     const homeOk = p.desktop_ok !== false && p.documents_ok !== false && p.movies_ok !== false;
-    body.innerHTML = `
+    const isWinP = IS_WIN || p.platform === 'win32';
+    body.innerHTML = isWinP ? `
+      <p class="tour-lead">Verify your Windows 10/11 drive access and efficiency settings so external sound SSDs, rough-cut videos, and NLE plugins run smoothly:</p>
+      <div class="pgrid">
+        <div class="pcard"><div class="ptop"><b>External Sound Drives (D:, E:…)</b>${volsBadge}</div><p>Read-only access to internal and external SFX SSDs (${p.external_drives || 0} extra drive${p.external_drives === 1 ? '' : 's'} detected). Originals are never modified.</p><div class="pacts"><button class="btn sm y" id="tGrantDrive">Test Drive Folder…</button><button class="btn sm" id="tOpenPriv">Windows File Privacy…</button></div></div>
+        <div class="pcard"><div class="ptop"><b>Videos, Desktop &amp; Documents</b><span class="pbadge${homeOk ? '' : ' warn'}">${homeOk ? 'Ready' : 'Check'}</span></div><p>Reads video cuts and writes self-contained Studio exports and WAV masters.</p><div class="pacts"><button class="btn sm" id="tOpenPriv2">Microphone Privacy…</button></div></div>
+        <div class="pcard"><div class="ptop"><b>Win32 Clipboard &amp; NLE Link</b><span class="pbadge">Ready</span></div><p>Copies real WAV files via native CF_HDROP so Ctrl+V pastes directly into Premiere Pro, Resolve, or Explorer.</p></div>
+        <div class="pcard"><div class="ptop"><b>Windows EcoQoS Efficiency Mode</b><span class="pbadge">0% Idle CPU</span></div><p>Background indexing runs on E-cores with zero console flashes and pauses automatically on laptop battery power.</p></div>
+      </div>` : `
       <p class="tour-lead">Open the macOS permissions Search FX uses once so external sound drives, rough-cut videos, and NLE shortcuts work seamlessly:</p>
       <div class="pgrid">
         <div class="pcard"><div class="ptop"><b>External Sound Drives (/Volumes)</b>${volsBadge}</div><p>Read-only access to your external SFX and music SSDs. Originals are never modified.</p><div class="pacts"><button class="btn sm y" id="tGrantDrive">Grant Drive Access…</button><button class="btn sm" id="tOpenPriv">Privacy Settings…</button></div></div>
@@ -3342,11 +3382,11 @@ function paintTour(){
       </div>`;
     const gd = $('#tGrantDrive'); if (gd) gd.onclick = async () => { await fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'grant_drive'})}); refreshPerms(); };
     const op = $('#tOpenPriv'); if (op) op.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'files'})});
-    const op2 = $('#tOpenPriv2'); if (op2) op2.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'files'})});
+    const op2 = $('#tOpenPriv2'); if (op2) op2.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: isWinP ? 'microphone' : 'files'})});
     const oa = $('#tOpenAx'); if (oa) oa.onclick = () => fetch('/api/permissions', {method: 'POST', body: JSON.stringify({action: 'open_privacy', pane: 'accessibility'})});
   } else if (step === 2) {
     body.innerHTML = `
-      <p class="tour-lead">Add every folder where you keep sound effects or music — on this Mac or an external studio drive.</p>
+      <p class="tour-lead">Add every folder where you keep sound effects or music — on this ${COMP_WORD} or an external studio drive.</p>
       <div style="margin-bottom:14px"><button class="btn y" id="tAddFolder">+ Add Sound &amp; Music Folders…</button></div>
       ${locs.length ? `<div class="loclist">${locs.map(l => `<div class="loc"><span class="dot"></span><div class="ln"><div class="lt"><b>${esc(l.name)}</b><span class="lc">${l.loaded ? plural(l.files, 'sound') : 'Reading…'}</span></div><div class="ls">${esc(locLine(l))}</div></div></div>`).join('')}</div>`
       : '<div class="pcard"><b>No sound folders added yet</b><p>Click the button above to connect your sound library.</p></div>'}`;
@@ -3356,7 +3396,7 @@ function paintTour(){
     const vBusy = /copying|downloading|starting/.test(vi.state || '');
     const vReady = !!(s.vision_model || p.vision_ready);
     body.innerHTML = `
-      <p class="tour-lead">Install both offline AI models once so Search FX listens to audio and watches video cuts 100% locally on your Mac:</p>
+      <p class="tour-lead">Install both offline AI models once so Search FX listens to audio and watches video cuts 100% locally on your ${COMP_WORD}:</p>
       <div class="pgrid">
         <div class="pcard"><div class="ptop"><b>CLAP Audio Listening (~785 MB)</b><span class="pbadge${s.model ? '' : ' warn'}">${s.model ? 'Installed' : 'Recommended'}</span></div><p>Lets you search SFX and Music by how recordings actually sound.</p><div class="pacts">${s.model ? '<button class="btn sm" id="tPickModel">Switch folder…</button>' : (busy ? '' : '<button class="btn sm y" id="tInstallModel">Download</button><button class="btn sm" id="tPickModel">Use folder…</button>')}</div></div>
         <div class="pcard"><div class="ptop"><b>CLIP-ViT Video Vision (~155 MB)</b><span class="pbadge${vReady ? '' : ' warn'}">${vReady ? 'Installed' : 'For Studio'}</span></div><p>Watches scenes and action cuts offline for automatic sound spotting.</p><div class="pacts">${vReady ? '<button class="btn sm" id="tPickVis">Switch folder…</button>' : (vBusy ? '' : '<button class="btn sm y" id="tInstallVis">Download</button><button class="btn sm" id="tPickVis">Use folder…</button>')}</div></div>
@@ -6555,7 +6595,7 @@ $('#fxHoldDryBtn').onclick = () => {
 $('#fxCopyBtn').onclick = () => {
   S.fxClipboard = Object.assign({}, getActiveFxTarget().fx);
   paintFxInspectorDom();
-  toast('Copied FX chain (⌥⌘V to paste)');
+  toast(platText('Copied FX chain (⌥⌘V to paste)'));
 };
 $('#fxPasteBtn').onclick = async () => {
   if (!S.fxClipboard) { toast('Copy an FX chain first'); return; }
@@ -6749,11 +6789,12 @@ document.addEventListener('keydown', e => {
   if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'v' || e.key === 'V' || e.code === 'KeyV') && S.view === 'video') {
     e.preventDefault(); $('#fxPasteBtn').click(); return;
   }
-  if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z') && S.view === 'video') {
+  if ((e.metaKey || e.ctrlKey) && ((e.key === 'z' || e.key === 'Z') || (!e.shiftKey && (e.key === 'y' || e.key === 'Y'))) && S.view === 'video') {
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
       e.preventDefault();
-      studioPost({action: e.shiftKey ? 'redo' : 'undo'}).then(d => { if (d && d.ok) toast(e.shiftKey ? 'Redo' : 'Undo'); });
+      const isRedo = e.shiftKey || e.key === 'y' || e.key === 'Y';
+      studioPost({action: isRedo ? 'redo' : 'undo'}).then(d => { if (d && d.ok) toast(isRedo ? 'Redo' : 'Undo'); });
       return;
     }
   }

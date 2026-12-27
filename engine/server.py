@@ -56,12 +56,18 @@ if APP_MODE:
     SUPPORT = A.data_dir()
     SETTINGS = A.settings_path()
 else:
-    _base_cache = os.path.join(os.path.expanduser("~/Library/Caches") if sys.platform == "darwin"
-                               else os.path.expanduser("~/.cache"), "NeoMyth SFX Search")
+    if sys.platform == "darwin":
+        _base_cache = os.path.join(os.path.expanduser("~/Library/Caches"), "NeoMyth SFX Search")
+        SUPPORT = os.path.join(os.path.expanduser("~/Library/Application Support"), "NeoMyth SFX Search")
+    elif sys.platform == "win32":
+        _lad = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
+        _base_cache = os.path.join(_lad, "NeoMyth SFX Search", "Cache")
+        SUPPORT = os.path.join(_lad, "NeoMyth SFX Search")
+    else:
+        _base_cache = os.path.join(os.path.expanduser("~/.cache"), "NeoMyth SFX Search")
+        SUPPORT = os.path.join(os.path.expanduser("~/.config"), "NeoMyth SFX Search")
     CACHE = _base_cache
     PEAKS_CACHE = os.path.join(_base_cache, "peaks")
-    SUPPORT = os.path.join(os.path.expanduser("~/Library/Application Support") if sys.platform == "darwin"
-                           else os.path.expanduser("~/.config"), "NeoMyth SFX Search")
     SETTINGS = os.path.join(SUPPORT, "settings.json")
 PULLS_PATH = os.path.join(SUPPORT, "pulls.json")
 SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
@@ -87,6 +93,7 @@ def code_version():
 CODE_VERSION = code_version()
 SRV = None
 QUIT_HOOK = None
+DIALOG_BRIDGE = None
 LOCK = threading.Lock()
 STATE = {
     "ix": None,
@@ -121,21 +128,40 @@ def touch_active():
 
 
 def on_battery():
-    """True when running on Mac battery power (cached for 30s so zero subprocess churn)."""
+    """True when running on laptop battery power on macOS or Windows (cached for 30s so zero overhead)."""
     ov = os.environ.get("SFX_ON_BATTERY")
     if ov in ("0", "1"):
         return ov == "1"
-    if sys.platform != "darwin" or not os.path.exists("/usr/bin/pmset"):
-        return False
     now = time.time()
     if now - _BATT_CACHE["at"] < 30.0:
         return _BATT_CACHE["val"]
     val = False
-    try:
-        out = subprocess.run(["/usr/bin/pmset", "-g", "batt"], capture_output=True, text=True, timeout=3).stdout or ""
-        val = "Battery Power" in out
-    except Exception:
-        val = False
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            class _SYSTEM_POWER_STATUS(ctypes.Structure):
+                _fields_ = [
+                    ("ACLineStatus", ctypes.c_byte),
+                    ("BatteryFlag", ctypes.c_byte),
+                    ("BatteryLifePercent", ctypes.c_byte),
+                    ("SystemStatusFlag", ctypes.c_byte),
+                    ("BatteryLifeTime", ctypes.c_uint32),
+                    ("BatteryFullLifeTime", ctypes.c_uint32),
+                ]
+
+            sps = _SYSTEM_POWER_STATUS()
+            if ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(sps)):
+                # ACLineStatus == 0 means running on battery; BatteryFlag & 128 means no system battery (desktop PC)
+                val = bool(sps.ACLineStatus == 0 and not (sps.BatteryFlag & 128))
+        except Exception:
+            val = False
+    elif sys.platform == "darwin" and os.path.exists("/usr/bin/pmset"):
+        try:
+            out = subprocess.run(["/usr/bin/pmset", "-g", "batt"], capture_output=True, text=True, timeout=3).stdout or ""
+            val = "Battery Power" in out
+        except Exception:
+            val = False
     _BATT_CACHE["at"] = now
     _BATT_CACHE["val"] = val
     return val
@@ -382,13 +408,14 @@ def _sync_cmd(*extra):
 
 
 def _run_build(cmd, env):
-    """Run one update on Apple Silicon Efficiency cores (background QoS), keeping the Mac awake only on AC or manual sync."""
+    """Run one update on Efficiency cores (macOS background QoS / Windows 11 EcoQoS), keeping awake only on AC or manual sync."""
     st = STATE["sync"]
     run_cmd = list(cmd)
     if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
         run_cmd = ["/usr/sbin/taskpolicy", "-b"] + run_cmd
     try:
-        p = subprocess.Popen(run_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+        p = subprocess.Popen(run_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                             env=env, **L.subproc_kw(background=True))
         STATE["proc"] = p
         if sys.platform == "darwin" and os.path.exists("/usr/bin/caffeinate") and (not on_battery() or st.get("manual")):
             try:
@@ -651,19 +678,25 @@ def parse_filters(q):
 
 
 def preview_path(index, r):
-    """16-bit 48 kHz stereo copy for files a browser can't play (made with macOS afconvert or ffmpeg)."""
+    """16-bit 48 kHz stereo copy for files a browser can't play (made with macOS afconvert or bundled ffmpeg)."""
     os.makedirs(CACHE, exist_ok=True)
     out = os.path.join(CACHE, "%s.wav" % (r.get("fp") or re.sub(r"\W+", "_", r["rel"])[-80:]))
     if os.path.exists(out) and os.path.getsize(out) > 44:
         return out
     src = index.path(r)
     tmp = out + ".part.wav"
-    cmds = [["afconvert", "-f", "WAVE", "-d", "LEI16@48000", "-c", "2", "--mix", src, tmp],
+    cmds = []
+    if sys.platform == "darwin":
+        cmds.extend([
+            ["afconvert", "-f", "WAVE", "-d", "LEI16@48000", "-c", "2", "--mix", src, tmp],
             ["afconvert", "-f", "WAVE", "-d", "LEI16@48000", src, tmp],
-            ["ffmpeg", "-y", "-loglevel", "error", "-i", src, "-ac", "2", "-ar", "48000", "-sample_fmt", "s16", tmp]]
+        ])
+    ff = L.find_ffmpeg()
+    if ff:
+        cmds.append([ff, "-y", "-loglevel", "error", "-i", src, "-ac", "2", "-ar", "48000", "-sample_fmt", "s16", tmp])
     for c in cmds:
         try:
-            if subprocess.run(c, capture_output=True, timeout=120).returncode == 0 and os.path.exists(tmp):
+            if subprocess.run(c, capture_output=True, timeout=120, **L.subproc_kw()).returncode == 0 and os.path.exists(tmp):
                 os.replace(tmp, out)
                 return out
         except Exception:
@@ -671,8 +704,43 @@ def preview_path(index, r):
     return None
 
 
+def _can_choose_dialog():
+    return sys.platform in ("darwin", "win32") or DIALOG_BRIDGE is not None
+
+
+def _win_ps_dialog(ps_body):
+    try:
+        r = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-STA", "-Command", ps_body],
+            capture_output=True, text=True, timeout=900, **L.subproc_kw(),
+        )
+        if r.returncode != 0:
+            return None, (r.stderr or "").strip() or "the picker didn't open"
+        out = (r.stdout or "").strip()
+        return (out or None), None
+    except Exception as e:
+        return None, str(e)
+
+
 def choose_folder(start, prompt="Choose the folder that holds your sound effects"):
-    """The Mac's own folder picker. Returns (path, error); both None when the person cancels."""
+    """OS-native folder picker (pywebview window sheet, macOS AppleScript, or Windows STA FolderBrowserDialog)."""
+    if DIALOG_BRIDGE is not None and getattr(DIALOG_BRIDGE, "window", None) is not None:
+        try:
+            res = DIALOG_BRIDGE.choose_folders(multiple=False)
+            return (res[0] if res else None), None
+        except Exception:
+            pass
+    if sys.platform == "win32":
+        init_line = ""
+        if start and os.path.isdir(start):
+            init_line = "$d.SelectedPath = '%s'; " % os.path.normpath(start).replace("'", "''")
+        ps = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.FolderBrowserDialog; "
+            "$d.Description = '%s'; %s"
+            "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.SelectedPath }"
+        ) % (prompt.replace("'", "''"), init_line)
+        return _win_ps_dialog(ps)
     loc = ""
     if start and os.path.isdir(start):
         loc = ' default location (POSIX file "%s")' % start.replace("\\", "\\\\").replace('"', '\\"')
@@ -688,7 +756,22 @@ def choose_folder(start, prompt="Choose the folder that holds your sound effects
 
 
 def choose_video_file(prompt="Choose the video cut you want sound effects spotted for"):
-    """The Mac's file picker for selecting a video file when running in a browser window."""
+    """OS-native file picker for selecting a video file."""
+    if DIALOG_BRIDGE is not None and getattr(DIALOG_BRIDGE, "window", None) is not None:
+        try:
+            res = DIALOG_BRIDGE.choose_video()
+            return (res or None), None
+        except Exception:
+            pass
+    if sys.platform == "win32":
+        ps = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+            "$d.Title = '%s'; "
+            "$d.Filter = 'Video Files (*.mp4;*.mov;*.m4v;*.webm;*.mkv;*.avi)|*.mp4;*.mov;*.m4v;*.webm;*.mkv;*.avi|All Files (*.*)|*.*'; "
+            "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }"
+        ) % prompt.replace("'", "''")
+        return _win_ps_dialog(ps)
     script = 'POSIX path of (choose file with prompt "%s" of type {"public.movie", "mp4", "mov", "m4v", "webm"})' % prompt.replace('"', "'")
     try:
         r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
@@ -700,7 +783,22 @@ def choose_video_file(prompt="Choose the video cut you want sound effects spotte
 
 
 def choose_audio_file(prompt="Choose a Voice-Over or ADR audio file (.wav, .mp3, .m4a)"):
-    """The Mac's file picker for selecting a VO / ADR audio file when running in a browser window."""
+    """OS-native file picker for selecting a VO / ADR audio file."""
+    if DIALOG_BRIDGE is not None and getattr(DIALOG_BRIDGE, "window", None) is not None:
+        try:
+            res = DIALOG_BRIDGE.choose_audio()
+            return (res or None), None
+        except Exception:
+            pass
+    if sys.platform == "win32":
+        ps = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+            "$d.Title = '%s'; "
+            "$d.Filter = 'Audio Files (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.flac;*.ogg)|*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.flac;*.ogg|All Files (*.*)|*.*'; "
+            "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }"
+        ) % prompt.replace("'", "''")
+        return _win_ps_dialog(ps)
     script = 'POSIX path of (choose file with prompt "%s" of type {"public.audio", "wav", "mp3", "m4a", "aiff", "flac"})' % prompt.replace('"', "'")
     try:
         r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
@@ -747,7 +845,7 @@ def _spot_video_proxy_path(video_path):
             "-movflags", "+faststart", tmp,
         ]
         try:
-            if subprocess.run(cmd, capture_output=True, timeout=180).returncode == 0 and os.path.isfile(tmp):
+            if subprocess.run(cmd, capture_output=True, timeout=180, **L.subproc_kw()).returncode == 0 and os.path.isfile(tmp):
                 os.replace(tmp, out)
                 return out
         except Exception:
@@ -799,6 +897,7 @@ def _spot_clip_wav_bytes(path, start_sec=0.0, dur_sec=15.0):
                 [ffmpeg, "-v", "error", "-ss", "%.3f" % start_sec, "-t", "%.3f" % dur_sec,
                  "-i", path, "-ac", "2", "-ar", "48000", "-f", "wav", "-acodec", "pcm_s16le", "pipe:1"],
                 capture_output=True, timeout=30,
+                **L.subproc_kw(),
             )
             if r.returncode == 0 and len(r.stdout) > 44:
                 return r.stdout
@@ -989,7 +1088,8 @@ def start_spot_job(video_path, mode="auto", density="balanced"):
             env["SFX_VISION_MODELS"] = os.environ.get("SFX_VISION_MODELS") or A.vision_dir()
         err_lines = []
         try:
-            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1, env=env)
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                                 env=env, **L.subproc_kw(background=True))
             with _SPOT_LOCK:
                 STATE["spot"]["proc"] = p
             for line in p.stdout:
@@ -1113,7 +1213,7 @@ def status_payload(index):
         return s
     lib = L.resolve_library()
     s["library"] = {"how": lib["how"], "saved": lib["saved"], "missing": lib["missing"],
-                    "can_choose": sys.platform == "darwin"}
+                    "can_choose": _can_choose_dialog()}
     s["code_version"] = CODE_VERSION
     s["update_ready"] = STATE.get("code_on_disk") not in (None, CODE_VERSION)
     s["version"] = STATE["version"]
@@ -1457,19 +1557,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 done = A.set_onboarding_done(bool(body.get("done", True)))
                 return self._send(200, {"ok": True, "onboarding_done": done, "permissions": A.permissions_status()})
             if act == "open_privacy":
+                which = body.get("pane") or "files"
                 if sys.platform == "darwin":
-                    which = body.get("pane") or "files"
                     pane_url = (
                         "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
                         if which == "accessibility"
                         else "x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders"
                     )
                     subprocess.Popen(["open", pane_url])
+                elif sys.platform == "win32":
+                    pane_url = "ms-settings:privacy-microphone" if which == "microphone" else "ms-settings:privacy-broadfilesystemaccess"
+                    try:
+                        if hasattr(os, "startfile"):
+                            os.startfile(pane_url)  # type: ignore[attr-defined]
+                    except Exception:
+                        pass
                 return self._send(200, {"ok": True})
             if act == "grant_drive":
-                if sys.platform != "darwin":
+                if not _can_choose_dialog():
                     return self._send(200, {"ok": False, "can_choose": False})
-                p, err = choose_folder("/Volumes", "Select an external drive or sound folder so macOS grants Search FX read access")
+                start_vol = "/Volumes" if sys.platform == "darwin" else None
+                p, err = choose_folder(start_vol, "Select an external drive or sound folder so Search FX can index it")
                 if err:
                     return self._send(200, {"ok": False, "error": err, "permissions": A.permissions_status()})
                 return self._send(200, {"ok": True, "chosen": p, "cancelled": not p, "permissions": A.permissions_status()})
@@ -1477,7 +1585,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/vision_model" and APP_MODE:
             folder = body.get("folder")
             if body.get("choose"):
-                if sys.platform != "darwin":
+                if not _can_choose_dialog():
                     return self._send(200, {"ok": False, "can_choose": False})
                 folder, err = choose_folder(None, "Choose the folder holding the Search FX local vision model")
                 if err:
@@ -1500,13 +1608,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "editor": ed})
             if act == "reveal_project":
                 pdir, _ = A.active_project_sfx_dir()
-                if sys.platform == "darwin" and os.path.isdir(pdir):
-                    subprocess.Popen(["open", pdir])
+                L.open_folder(pdir)
                 return self._send(200, {"ok": True, "path": pdir, "editor": A.editor_settings_public()})
             if act == "set":
                 pdir = body.get("project_sfx_dir")
                 if body.get("choose"):
-                    if sys.platform != "darwin":
+                    if not _can_choose_dialog():
                         return self._send(200, {"ok": False, "can_choose": False})
                     pdir, err = choose_folder(None, "Choose your editing project's SFX folder (every dropped sound or sub-clip saves cleanly here)")
                     if err:
@@ -1546,12 +1653,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act == "install":
                 st = NX.install_extensions(base_root=base_root, enable_csxs_debug=(base_root is None))
                 return self._send(200, {"ok": True, "extensions": st})
-            if act == "reveal" and sys.platform == "darwin":
+            if act == "reveal":
                 which = body.get("target") or "premiere"
                 paths = NX.extension_paths(base_root)
                 target_p = paths["resolve_script"] if which == "resolve" else paths["premiere_dir"]
-                if os.path.exists(target_p):
-                    subprocess.Popen(["open", "-R", target_p])
+                L.reveal_in_file_manager(target_p)
                 return self._send(200, {"ok": True, "path": target_p, "extensions": NX.extensions_status(base_root)})
             return self._send(200, {"ok": True, "extensions": NX.extensions_status(base_root)})
         index = ix()
@@ -1649,8 +1755,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except Exception:
                 return self._send(404, {"error": "not found"})
             p = index.path(r)
-            if sys.platform == "darwin":
-                subprocess.Popen(["open", "-R", p])
+            L.reveal_in_file_manager(p)
             return self._send(200, {"ok": True, "path": p})
         if u.path == "/api/copy_file":
             try:
@@ -1660,18 +1765,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             p = index.path(r)
             if not os.path.isfile(p):
                 return self._send(404, {"error": "file not found"})
-            if sys.platform == "darwin":
-                try:
-                    rc = subprocess.run(
-                        ["osascript", "-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))",
-                         "-e", "end run", p],
-                        capture_output=True, text=True, timeout=10,
-                    )
-                    if rc.returncode != 0:
-                        return self._send(500, {"error": "Couldn't copy file to clipboard"})
-                except Exception as e:
-                    return self._send(500, {"error": str(e)})
-                return self._send(200, {"ok": True, "path": p})
+            if sys.platform in ("darwin", "win32"):
+                if L.copy_file_to_clipboard(p):
+                    return self._send(200, {"ok": True, "path": p})
+                return self._send(500, {"error": "Couldn't copy file to clipboard"})
             return self._send(200, {"ok": False, "can_copy_file": False, "path": p})
         if u.path == "/api/pulls":
             act = body.get("action") or "toggle"
@@ -1701,7 +1798,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     if is_pinned:
                         dest = pdir
                 if body.get("choose") and not dest:
-                    if sys.platform != "darwin":
+                    if not _can_choose_dialog():
                         return self._send(200, {"ok": False, "can_choose": False})
                     dest, err = choose_folder(None, "Choose a folder to copy your pulled sounds into")
                     if err:
@@ -1712,8 +1809,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     res = _copy_pulls_to(index, dest)
                 except (ValueError, OSError) as e:
                     return self._send(400, {"error": str(e)})
-                if body.get("reveal", True) and sys.platform == "darwin" and os.path.isdir(res["dest"]):
-                    subprocess.Popen(["open", res["dest"]])
+                if body.get("reveal", True):
+                    L.open_folder(res["dest"])
                 return self._send(200, dict(ok=True, **res))
             return self._send(400, {"error": "unknown pulls action"})
         if u.path == "/api/tag":
@@ -1806,7 +1903,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(200, {"ok": True, "started": started, "state": MODEL.state})
             folder = body.get("folder")
             if body.get("choose"):
-                if sys.platform != "darwin":
+                if not _can_choose_dialog():
                     return self._send(200, {"ok": False, "can_choose": False})
                 folder, err = choose_folder(None, "Choose the folder holding the Search FX listening model")
                 if err:
@@ -1846,7 +1943,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 else:
                     path = body.get("path")
                     if body.get("choose"):
-                        if sys.platform != "darwin":
+                        if not _can_choose_dialog():
                             return self._send(200, {"ok": False, "can_choose": False})
                         path, err = choose_folder(L.library_root())
                         if err:
@@ -1870,7 +1967,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act == "add":
                 paths = body.get("paths") or ([body["path"]] if body.get("path") else [])
                 if body.get("choose"):
-                    if sys.platform != "darwin":
+                    if not _can_choose_dialog():
                         return self._send(200, {"ok": False, "can_choose": False})
                     p, err = choose_folder(None, "Choose a folder your sounds are in")
                     if err:
@@ -1910,7 +2007,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act == "locate":
                 p = body.get("path")
                 if body.get("choose"):
-                    if sys.platform != "darwin":
+                    if not _can_choose_dialog():
                         return self._send(200, {"ok": False, "can_choose": False})
                     p, err = choose_folder(None, "Where is this location now?")
                     if err or not p:
@@ -1938,8 +2035,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 loc = A.get_location(A.load_settings(), body.get("id"))
             except ValueError as e:
                 return self._send(404, {"error": str(e)})
-            if sys.platform == "darwin" and os.path.isdir(loc["path"]):
-                subprocess.Popen(["open", loc["path"]])
+            L.open_folder(loc["path"])
             return self._send(200, {"ok": True, "path": loc["path"]})
         if what == "release" and APP_MODE:
             url = (OTA.snapshot().get("release_url") if OTA else None) or ("https://github.com/%s/releases" % A.GITHUB_REPO)
@@ -1966,7 +2062,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(400, {"ok": False, "error": "Add at least one sound library folder first so Search FX has sounds to place on your video."})
             vp = body.get("path")
             if body.get("choose") and not vp:
-                if sys.platform != "darwin":
+                if not _can_choose_dialog():
                     return self._send(200, {"ok": False, "can_choose": False})
                 vp, err = choose_video_file()
                 if err:
@@ -2235,7 +2331,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if act == "export":
             dest = body.get("dest")
             if body.get("choose") and not dest:
-                if sys.platform != "darwin":
+                if not _can_choose_dialog():
                     return self._send(200, {"ok": False, "can_choose": False})
                 start_dir = os.path.dirname((sess.get("video") or {}).get("path") or "") or None
                 dest, err = choose_folder(start_dir, "Choose your project or episode folder for the Premiere / Resolve timeline package")
@@ -2258,8 +2354,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(400, {"ok": False, "error": str(e)})
             with _SPOT_LOCK:
                 STATE["spot"]["last_export"] = res
-            if body.get("reveal") and sys.platform == "darwin" and os.path.isdir(res["folder"]):
-                subprocess.Popen(["open", res["folder"]])
+            if body.get("reveal"):
+                L.open_folder(res["folder"])
             return self._send(200, dict(ok=True, export=res, spot=spot_payload()))
 
         if act == "open_nle":
@@ -2302,7 +2398,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
         try:
             if act == "create_project":
                 root_override = body.get("root_dir")
-                if body.get("choose_root") and not root_override and sys.platform == "darwin":
+                if body.get("choose_root") and not root_override and _can_choose_dialog():
                     root_override, err = choose_folder(None, "Choose where to create this SearchFX Studio project folder")
                     if err:
                         return self._send(400, {"ok": False, "error": err})
@@ -2329,8 +2425,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act == "reveal_project":
                 snap = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
                 proj = next((p for p in snap["projects"] if p["id"] == (body.get("id") or snap["active_project_id"])), None)
-                if proj and sys.platform == "darwin" and os.path.isdir(proj["root_dir"]):
-                    subprocess.Popen(["open", proj["root_dir"]])
+                if proj:
+                    L.open_folder(proj["root_dir"])
                 return self._send(200, {"ok": True, "path": proj["root_dir"] if proj else ""})
 
             if act == "create_folder":
@@ -2348,7 +2444,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act == "create_episode":
                 vp = body.get("video_path") or ""
                 if body.get("choose_video") and not vp:
-                    if sys.platform != "darwin":
+                    if not _can_choose_dialog():
                         return self._send(200, {"ok": False, "can_choose": False})
                     vp, err = choose_video_file("Choose video cut for this SearchFX Studio episode")
                     if err:
@@ -2411,7 +2507,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(400, {"ok": False, "error": "Select or create an episode timeline first."})
                 ap = str(body.get("path") or "").strip()
                 if body.get("choose") and not ap:
-                    if sys.platform != "darwin":
+                    if not _can_choose_dialog():
                         return self._send(200, {"ok": False, "can_choose": False})
                     ap, err = choose_audio_file("Choose Voice-Over or ADR audio file (.wav, .mp3, .m4a)")
                     if err:
@@ -2511,7 +2607,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(400, {"ok": False, "error": "Select or spot an episode timeline first."})
                 snap = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
                 dest = body.get("dest")
-                if body.get("choose") and not dest and sys.platform == "darwin":
+                if body.get("choose") and not dest and _can_choose_dialog():
                     dest, err = choose_folder(snap.get("active_project_exports_dir") or None,
                                               "Choose destination folder for 48 kHz Broadcast Master WAV, Stems & Mastered Video")
                     if err:
@@ -2528,8 +2624,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     mux_video=bool(body.get("mux_video", True)),
                     loudness_target=body.get("loudness_target"),
                 )
-                if body.get("reveal", True) and sys.platform == "darwin" and os.path.isdir(mix["folder"]):
-                    subprocess.Popen(["open", mix["folder"]])
+                if body.get("reveal", True):
+                    L.open_folder(mix["folder"])
                 return self._send(200, {"ok": True, "mixdown": mix, "studio": snap})
 
         except (ValueError, RuntimeError, OSError) as e:

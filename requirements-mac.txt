@@ -16,4 +16,5 @@ pyobjc-framework-UniformTypeIdentifiers==13.1
 pyobjc-framework-WebKit==13.1
 bottle==0.13.4
 typing_extensions==4.16.0
+certifi==2026.11.20
 # proxy_tools==0.1.0 (pywebview needs it) has no wheel: fetch_mac_parts.sh gets its source package

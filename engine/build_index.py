@@ -1030,6 +1030,7 @@ def report_page(body):
 
 # ------------------------------------------------------------------------ main
 def main(argv=None):
+    L.enable_background_qos()
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["scan", "audio", "finalize", "all", "update", "sync"])
     ap.add_argument("--budget", type=float, default=0, help="stop after this many seconds (resumable)")
@@ -1037,7 +1038,8 @@ def main(argv=None):
     ap.add_argument("--no-listen", action="store_true", help="sync: names and details only, listen later")
     a = ap.parse_args(argv)
     # quitting the app stops an update with SIGTERM: unwind properly so the lock is released (it resumes later)
-    signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     if np is None and a.stage in ("audio", "finalize", "all", "update", "sync"):
         log("numpy is required for this stage")
         sys.exit(2)

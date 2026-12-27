@@ -69,6 +69,328 @@ MIME = {"wav": "audio/wav", "wave": "audio/wav", "bwf": "audio/wav", "aif": "aud
 DOC_EXT = {".csv", ".xls", ".xlsx", ".pdf", ".txt"}
 INDEX_VERSION = 1
 
+# ------------------------------------------------------------------ Cross-platform process, EcoQoS & media helpers
+WIN_NO_WINDOW = 0x08000000
+WIN_BELOW_NORMAL = 0x00004000
+WIN_DETACHED = 0x00000008
+_MEDIA_TOOLS = {"ffmpeg": None, "ffprobe": None, "checked_ffmpeg": False, "checked_ffprobe": False}
+
+
+def subproc_kw(background=False, detached=False, plat=None):
+    """Subprocess kwargs that prevent console window flashes and apply low-priority EcoQoS on Windows."""
+    if plat is None:
+        if sys.platform != "win32" or os.name != "nt":
+            return {}
+    elif plat != "win32":
+        return {}
+    flags = WIN_NO_WINDOW
+    if background:
+        flags |= WIN_BELOW_NORMAL
+    if detached:
+        flags |= WIN_DETACHED
+    return {"creationflags": flags}
+
+
+def enable_background_qos():
+    """Put the current worker process into low-priority Efficiency Mode (Windows 11 EcoQoS E-cores / BELOW_NORMAL)."""
+    if sys.platform != "win32":
+        return False
+    ok = False
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.GetCurrentProcess.restype = ctypes.c_void_p
+        hproc = k32.GetCurrentProcess()
+        if k32.SetPriorityClass(ctypes.c_void_p(hproc), WIN_BELOW_NORMAL):
+            ok = True
+
+        # Windows 10 1709+ / Windows 11 EcoQoS (ProcessPowerThrottling = 4, EXECUTION_SPEED = 0x1)
+        class _POWER_THROTTLING_STATE(ctypes.Structure):
+            _fields_ = [
+                ("Version", ctypes.c_uint32),
+                ("ControlMask", ctypes.c_uint32),
+                ("StateMask", ctypes.c_uint32),
+            ]
+
+        state = _POWER_THROTTLING_STATE(1, 0x1, 0x1)
+        if hasattr(k32, "SetProcessInformation"):
+            if k32.SetProcessInformation(ctypes.c_void_p(hproc), 4, ctypes.byref(state), ctypes.sizeof(state)):
+                ok = True
+    except Exception:
+        pass
+    return ok
+
+
+def reset_media_tool_cache():
+    _MEDIA_TOOLS.update(ffmpeg=None, ffprobe=None, checked_ffmpeg=False, checked_ffprobe=False)
+
+
+def find_ffmpeg():
+    """Locate ffmpeg across env override, PATH, Homebrew/WinGet, bundled bin/, or bundled imageio_ffmpeg."""
+    ov = (os.environ.get("SFX_FFMPEG") or "").strip()
+    if ov and os.path.isfile(ov):
+        return ov
+    if _MEDIA_TOOLS["checked_ffmpeg"]:
+        return _MEDIA_TOOLS["ffmpeg"]
+    exe_name = "ffmpeg.exe" if sys.platform == "win32" else "ffmpeg"
+    cands = []
+    w = shutil.which("ffmpeg")
+    if w:
+        cands.append(w)
+    here_root = app_dir()
+    cands.extend([
+        os.path.join(here_root, "bin", exe_name),
+        os.path.join(os.path.dirname(here_root), "bin", exe_name),
+    ])
+    if sys.platform == "darwin":
+        cands.extend(["/opt/homebrew/bin/ffmpeg", "/usr/local/bin/ffmpeg"])
+    elif sys.platform == "win32":
+        lad = os.environ.get("LOCALAPPDATA") or ""
+        pf = os.environ.get("ProgramFiles") or r"C:\Program Files"
+        if lad:
+            cands.append(os.path.join(lad, "Microsoft", "WinGet", "Links", "ffmpeg.exe"))
+        cands.extend([os.path.join(pf, "ffmpeg", "bin", "ffmpeg.exe"), r"C:\ffmpeg\bin\ffmpeg.exe"])
+    found = next((c for c in cands if c and os.path.isfile(c)), None)
+    if not found:
+        try:
+            import imageio_ffmpeg
+            cand_iio = imageio_ffmpeg.get_ffmpeg_exe()
+            if cand_iio and os.path.isfile(cand_iio):
+                found = cand_iio
+        except Exception:
+            found = None
+    _MEDIA_TOOLS["ffmpeg"] = found
+    _MEDIA_TOOLS["checked_ffmpeg"] = True
+    return found
+
+
+def find_ffprobe():
+    """Locate ffprobe across env override, PATH, Homebrew/WinGet, or next to find_ffmpeg()."""
+    ov = (os.environ.get("SFX_FFPROBE") or "").strip()
+    if ov and os.path.isfile(ov):
+        return ov
+    if _MEDIA_TOOLS["checked_ffprobe"]:
+        return _MEDIA_TOOLS["ffprobe"]
+    exe_name = "ffprobe.exe" if sys.platform == "win32" else "ffprobe"
+    cands = []
+    w = shutil.which("ffprobe")
+    if w:
+        cands.append(w)
+    ff = find_ffmpeg()
+    if ff:
+        cands.append(os.path.join(os.path.dirname(ff), exe_name))
+    if sys.platform == "darwin":
+        cands.extend(["/opt/homebrew/bin/ffprobe", "/usr/local/bin/ffprobe"])
+    elif sys.platform == "win32":
+        lad = os.environ.get("LOCALAPPDATA") or ""
+        pf = os.environ.get("ProgramFiles") or r"C:\Program Files"
+        if lad:
+            cands.append(os.path.join(lad, "Microsoft", "WinGet", "Links", "ffprobe.exe"))
+        cands.extend([os.path.join(pf, "ffmpeg", "bin", "ffprobe.exe"), r"C:\ffmpeg\bin\ffprobe.exe"])
+    found = next((c for c in cands if c and os.path.isfile(c)), None)
+    _MEDIA_TOOLS["ffprobe"] = found
+    _MEDIA_TOOLS["checked_ffprobe"] = True
+    return found
+
+
+def probe_media_via_ffmpeg(path):
+    """Parse duration, video dimensions/fps, and audio sample_rate/channels using `ffmpeg -i` alone
+    (works on clean Windows systems using bundled `imageio_ffmpeg` without needing a separate `ffprobe.exe`)."""
+    ff = find_ffmpeg()
+    if not ff or not os.path.isfile(path):
+        return None
+    try:
+        r = subprocess.run(
+            [ff, "-hide_banner", "-nostdin", "-i", path],
+            capture_output=True, text=True, errors="replace", timeout=25,
+            **subproc_kw(),
+        )
+        txt = (r.stderr or "") + "\n" + (r.stdout or "")
+    except Exception:
+        return None
+    dur = 0.0
+    md = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", txt)
+    if md:
+        dur = int(md.group(1)) * 3600.0 + int(md.group(2)) * 60.0 + float(md.group(3))
+    has_video = False
+    width, height, fps = 1920, 1080, 24.0
+    for line in txt.splitlines():
+        if "Stream #" in line and "Video:" in line:
+            has_video = True
+            msz = re.search(r"(?<![0-9x])(\d{2,5})x(\d{2,5})(?![0-9x])", line)
+            if msz:
+                width, height = int(msz.group(1)), int(msz.group(2))
+            mfps = re.search(r"(\d+(?:\.\d+)?)\s*fps", line) or re.search(r"(\d+(?:\.\d+)?)\s*tbr", line)
+            if mfps:
+                fv = float(mfps.group(1))
+                if 1.0 < fv <= 240.0:
+                    fps = fv
+            break
+    has_audio = False
+    sr, ch = None, None
+    for line in txt.splitlines():
+        if "Stream #" in line and "Audio:" in line:
+            has_audio = True
+            msr = re.search(r"(\d{3,6})\s*Hz", line)
+            if msr:
+                sr = int(msr.group(1))
+            if re.search(r"\bmono\b|\b1 channels\b|\b1\.0\b", line, re.I):
+                ch = 1
+            elif re.search(r"\bstereo\b|\b2 channels\b|\b2\.0\b", line, re.I):
+                ch = 2
+            else:
+                mch = re.search(r"(\d+)\s*channels", line)
+                if mch:
+                    ch = int(mch.group(1))
+                elif re.search(r"\b5\.1\b", line):
+                    ch = 6
+                elif re.search(r"\b7\.1\b", line):
+                    ch = 8
+                else:
+                    ch = 2
+            break
+    if dur <= 0 and not has_video and not has_audio:
+        return None
+    return {
+        "duration": round(dur, 4),
+        "has_video": has_video,
+        "width": width,
+        "height": height,
+        "fps": round(fps, 3),
+        "has_audio": has_audio,
+        "sr": sr,
+        "ch": ch,
+    }
+
+
+def ssl_urlopen(req, timeout=20):
+    """urlopen wrapper that transparently falls back to certifi's Mozilla CA bundle on machines without system certs."""
+    import ssl
+    import urllib.error
+    import urllib.request
+    try:
+        return urllib.request.urlopen(req, timeout=timeout)
+    except Exception as e:
+        is_cert_err = isinstance(e, ssl.SSLCertVerificationError) or (
+            isinstance(e, urllib.error.URLError) and isinstance(getattr(e, "reason", None), ssl.SSLCertVerificationError)
+        )
+        if is_cert_err:
+            try:
+                import certifi
+                ctx = ssl.create_default_context(cafile=certifi.where())
+                return urllib.request.urlopen(req, timeout=timeout, context=ctx)
+            except Exception:
+                pass
+        raise
+
+
+def open_folder(path):
+    """Open a folder in macOS Finder or Windows File Explorer without flashing a console window."""
+    p = str(path or "").strip()
+    if not p or not os.path.isdir(p):
+        return False
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", p])
+            return True
+        if sys.platform == "win32":
+            np_ = os.path.normpath(p)
+            if hasattr(os, "startfile"):
+                os.startfile(np_)  # type: ignore[attr-defined]
+            else:
+                subprocess.Popen(["explorer.exe", np_], **subproc_kw())
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def reveal_in_file_manager(path):
+    """Reveal and highlight a file (or open a folder) in Finder on macOS or File Explorer on Windows."""
+    p = str(path or "").strip()
+    if not p or not os.path.exists(p):
+        return False
+    if os.path.isdir(p) and not p.endswith(".app"):
+        return open_folder(p)
+    try:
+        if sys.platform == "darwin":
+            subprocess.Popen(["open", "-R", p])
+            return True
+        if sys.platform == "win32":
+            subprocess.Popen(["explorer.exe", "/select," + os.path.normpath(p)], **subproc_kw())
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def copy_file_to_clipboard(path):
+    """Put an actual file reference onto the OS clipboard (macOS NSPasteboard/AppleScript or Win32 CF_HDROP)
+    so Cmd+V / Ctrl+V pastes the audio WAV straight into Premiere Pro, DaVinci Resolve, Finder, or Explorer."""
+    p = str(path or "").strip()
+    if not p or not os.path.isfile(p):
+        return False
+    if sys.platform == "darwin":
+        try:
+            rc = subprocess.run(
+                ["osascript", "-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))",
+                 "-e", "end run", os.path.abspath(p)],
+                capture_output=True, text=True, timeout=8,
+            )
+            return rc.returncode == 0
+        except Exception:
+            return False
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            norm = os.path.normpath(os.path.abspath(p))
+            # DROPFILES struct: DWORD pFiles=20, POINT pt={0,0}, BOOL fNC=0, BOOL fWide=1 (20 bytes)
+            header = struct.pack("<IIiii", 20, 0, 0, 0, 1)
+            payload = header + norm.encode("utf-16le") + b"\x00\x00\x00\x00"
+            GMEM_MOVEABLE = 0x0002
+            CF_HDROP = 15
+            k32 = ctypes.windll.kernel32
+            u32 = ctypes.windll.user32
+            k32.GlobalAlloc.argtypes = [ctypes.c_uint, ctypes.c_size_t]
+            k32.GlobalAlloc.restype = ctypes.c_void_p
+            k32.GlobalLock.argtypes = [ctypes.c_void_p]
+            k32.GlobalLock.restype = ctypes.c_void_p
+            k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+            k32.GlobalFree.argtypes = [ctypes.c_void_p]
+            u32.OpenClipboard.argtypes = [ctypes.c_void_p]
+            u32.SetClipboardData.argtypes = [ctypes.c_uint, ctypes.c_void_p]
+            u32.SetClipboardData.restype = ctypes.c_void_p
+
+            hmem = k32.GlobalAlloc(GMEM_MOVEABLE, len(payload))
+            if not hmem:
+                return False
+            ptr = k32.GlobalLock(hmem)
+            if not ptr:
+                k32.GlobalFree(hmem)
+                return False
+            ctypes.memmove(ptr, payload, len(payload))
+            k32.GlobalUnlock(hmem)
+            opened = False
+            for _ in range(5):
+                if u32.OpenClipboard(None):
+                    opened = True
+                    break
+                time.sleep(0.02)
+            if not opened:
+                k32.GlobalFree(hmem)
+                return False
+            try:
+                u32.EmptyClipboard()
+                if not u32.SetClipboardData(CF_HDROP, hmem):
+                    k32.GlobalFree(hmem)
+                    return False
+                return True
+            finally:
+                u32.CloseClipboard()
+        except Exception:
+            return False
+    return False
+
 
 # --------------------------------------------------------------------- paths
 def app_dir():
@@ -932,17 +1254,22 @@ def probe_compressed(path):
             sr, ch, frames, dur = i.samplerate, i.channels, i.frames, i.duration
         except Exception:
             pass
-    if not sr and shutil.which("ffprobe"):
+    ffprobe = find_ffprobe()
+    if not sr and ffprobe:
         try:
-            out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries",
+            out = subprocess.run([ffprobe, "-v", "error", "-select_streams", "a:0", "-show_entries",
                                   "stream=sample_rate,channels:format=duration", "-of", "json", path],
-                                 capture_output=True, timeout=60)
+                                 capture_output=True, timeout=60, **subproc_kw())
             j = json.loads(out.stdout or b"{}")
             st = (j.get("streams") or [{}])[0]
             sr, ch = int(st.get("sample_rate") or 0) or None, st.get("channels")
             dur = float((j.get("format") or {}).get("duration") or 0) or None
         except Exception:
             pass
+    if not sr:
+        fp_info = probe_media_via_ffmpeg(path)
+        if fp_info and fp_info.get("sr") and fp_info.get("duration"):
+            sr, ch, dur = fp_info["sr"], fp_info.get("ch") or 1, fp_info["duration"]
     if not sr and sys.platform == "darwin" and shutil.which("afinfo"):
         try:
             out = subprocess.run(["afinfo", path], capture_output=True, timeout=60, text=True).stdout
@@ -1001,10 +1328,11 @@ def _decode_full(path, max_s=600.0):
             x = _mono(a)
         except Exception:
             x = None
-    if (x is None or not len(x)) and shutil.which("ffmpeg"):
+    ffmpeg = find_ffmpeg()
+    if (x is None or not len(x)) and ffmpeg:
         try:
-            out = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-t", str(max_s), "-i", path, "-f", "f32le",
-                                  "-ac", "1", "-ar", "48000", "-"], capture_output=True, timeout=300)
+            out = subprocess.run([ffmpeg, "-v", "error", "-nostdin", "-t", str(max_s), "-i", path, "-f", "f32le",
+                                  "-ac", "1", "-ar", "48000", "-"], capture_output=True, timeout=300, **subproc_kw())
             if out.returncode == 0 and out.stdout:
                 x, sr = np.frombuffer(out.stdout, "<f4").copy(), 48000
         except Exception:
@@ -1132,7 +1460,7 @@ def _read_xlsx(path):
 
 def _pdf_text(path):
     try:
-        out = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, timeout=60)
+        out = subprocess.run(["pdftotext", "-layout", path, "-"], capture_output=True, timeout=60, **subproc_kw())
         if out.returncode == 0:
             return out.stdout.decode("utf-8", "replace")
     except Exception:
@@ -2542,9 +2870,10 @@ def render_subclip(rec, src_path, out_dir, start_s=None, end_s=None, semitones=0
                 rc = subprocess.run(["/usr/bin/afconvert", "-f", "WAVE", "-d", "LEI24", src_path, tmp_decoded],
                                     capture_output=True, timeout=45)
                 converted = (rc.returncode == 0 and os.path.isfile(tmp_decoded))
-            if not converted and shutil.which("ffmpeg"):
-                rc = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", src_path, "-c:a", "pcm_s24le", tmp_decoded],
-                                    capture_output=True, timeout=45)
+            ffmpeg_bin = find_ffmpeg()
+            if not converted and ffmpeg_bin:
+                rc = subprocess.run([ffmpeg_bin, "-y", "-v", "error", "-i", src_path, "-c:a", "pcm_s24le", tmp_decoded],
+                                    capture_output=True, timeout=45, **subproc_kw())
                 converted = (rc.returncode == 0 and os.path.isfile(tmp_decoded))
             if not converted:
                 raise RuntimeError("Couldn't decode audio container for sub-clip rendering.")

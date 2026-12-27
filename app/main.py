@@ -1,18 +1,13 @@
 #!/usr/bin/env python3
-"""Search FX for Mac.
+"""Search FX for macOS & Windows 10/11.
 
-The app's entry point. Starts the Search FX engine on a private port and shows
-it in a native window (WebKit, through pywebview). Everything stays on this Mac.
+The app's entry point. Starts the Search FX engine on a private localhost port and
+shows it in a native hardware-accelerated window (macOS WebKit or Windows Edge WebView2
+via pywebview). Everything runs 100% locally on this computer.
 
-    python3 app/main.py              run from source (pip install -r tools/requirements-mac.txt)
+    python3 app/main.py              run from source
     python3 app/main.py --browser    the same, in the default browser instead of a window
     python3 app/main.py --selftest   check a build: libraries, engine, an update, a search (JSON out)
-
-The built app (tools/build_mac.sh) is this file, frozen by PyInstaller. Updates
-run in a second copy of the app started as
-    Search FX --sfx-run build_index sync ...
-(worker mode), so the Mac needs no Python of its own. The same works for the
-command line: Search FX --sfx-run sfx search "door creak".
 """
 
 import json
@@ -56,11 +51,13 @@ def version():
 
 
 def app_bundle_path():
-    """Find the enclosing Search FX.app bundle when running packaged."""
+    """Find the enclosing Search FX.app bundle on macOS or Search FX install directory on Windows when packaged."""
     for start in (os.path.abspath(__file__), os.path.abspath(sys.executable)):
         cur = os.path.realpath(start)
         while cur and cur != os.path.dirname(cur):
             if cur.endswith(".app") and os.path.isdir(os.path.join(cur, "Contents")):
+                return cur
+            if sys.platform == "win32" and os.path.isfile(os.path.join(cur, "Search FX.exe")) and os.path.isdir(os.path.join(cur, "Resources")):
                 return cur
             cur = os.path.dirname(cur)
     return None
@@ -81,7 +78,7 @@ def prepare_env():
 
 
 def setup_logging():
-    """The built app has no Terminal: everything the engine prints goes to ~/Library/Logs/Search FX."""
+    """The built app has no Terminal: everything the engine prints goes to Logs/Search FX.log."""
     import appdata as A
     path = os.path.join(A.logs_dir(), "Search FX.log")
     try:
@@ -89,11 +86,13 @@ def setup_logging():
             os.replace(path, path + ".1")
     except OSError:
         pass
-    if is_bundled() or not sys.stdout or not sys.stdout.isatty():
+    is_tty = bool(sys.stdout is not None and getattr(sys.stdout, "isatty", lambda: False)())
+    if is_bundled() or not is_tty:
         f = open(path, "a", buffering=1, encoding="utf-8", errors="replace")
         sys.stdout = sys.stderr = f
-    print("\n=== %s %s started %s (Python %s) ===" % (APP_NAME, version(), time.strftime("%Y-%m-%d %H:%M:%S"),
-                                                     sys.version.split()[0]), flush=True)
+    print("\n=== %s %s started %s (%s · Python %s) ===" % (
+        APP_NAME, version(), time.strftime("%Y-%m-%d %H:%M:%S"), sys.platform, sys.version.split()[0]
+    ), flush=True)
     return path
 
 
@@ -174,9 +173,14 @@ class Bridge(object):
         return str(res[0]) if res else ""
 
     def copy_file(self, path):
-        """Put the actual audio file on the Mac clipboard (Cmd+V pastes into Premiere, Resolve or Finder)."""
+        """Put the actual audio file on the OS clipboard (Cmd+V / Ctrl+V pastes into Premiere, Resolve, Finder or Explorer)."""
         p = str(path or "")
-        if not os.path.isfile(p) or sys.platform != "darwin":
+        if not os.path.isfile(p):
+            return False
+        if sys.platform == "win32":
+            import sfxlib as L
+            return bool(L.copy_file_to_clipboard(p))
+        if sys.platform != "darwin":
             return False
         try:
             import AppKit
@@ -254,7 +258,50 @@ class Bridge(object):
         want_float = bool(float_on_top)
         self._mini = want
         self._float_top = want_float
-        if sys.platform != "darwin" or self.window is None:
+        if self.window is None:
+            return {"ok": True, "mini": self._mini, "float_on_top": self._float_top}
+        if sys.platform == "win32":
+            try:
+                import ctypes
+
+                class _RECT(ctypes.Structure):
+                    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long),
+                                ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+                rc = _RECT(0, 0, 1920, 1040)
+                ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rc), 0)
+                vx, vy = int(rc.left), int(rc.top)
+                vw, vh = max(1024, int(rc.right - rc.left)), max(680, int(rc.bottom - rc.top))
+                if want:
+                    if int(getattr(self.window, "width", 1440)) >= 640:
+                        self._saved_frame = (
+                            int(getattr(self.window, "x", vx + 40)),
+                            int(getattr(self.window, "y", vy + 40)),
+                            int(getattr(self.window, "width", 1440)),
+                            int(getattr(self.window, "height", 900)),
+                        )
+                    self.window.min_size = (370, 480)
+                    w = 436
+                    h = min(840, max(540, vh - 24))
+                    x = vx + vw - w - 12
+                    y = vy + (vh - h) // 2
+                    self.window.on_top = bool(want_float)
+                    self.window.resize(w, h)
+                    self.window.move(x, y)
+                else:
+                    self.window.on_top = False
+                    self.window.min_size = (980, 640)
+                    if self._saved_frame:
+                        sx, sy, sw, sh = [int(v) for v in self._saved_frame]
+                    else:
+                        sw, sh = min(1440, vw - 40), min(900, vh - 40)
+                        sx, sy = vx + (vw - sw) // 2, vy + (vh - sh) // 2
+                    self.window.resize(sw, sh)
+                    self.window.move(sx, sy)
+                return {"ok": True, "mini": self._mini, "float_on_top": self._float_top}
+            except Exception as e:
+                return {"ok": False, "error": str(e), "mini": self._mini}
+        if sys.platform != "darwin":
             return {"ok": True, "mini": self._mini, "float_on_top": self._float_top}
         try:
             import AppKit
@@ -305,7 +352,12 @@ class Bridge(object):
     def set_float_on_top(self, on=True):
         """Pin or unpin the Search FX window above NLE windows while in Mini-Dock mode."""
         self._float_top = bool(on)
-        if sys.platform == "darwin" and self.window is not None:
+        if sys.platform == "win32" and self.window is not None:
+            try:
+                self.window.on_top = bool(self._mini and self._float_top)
+            except Exception:
+                pass
+        elif sys.platform == "darwin" and self.window is not None:
             try:
                 import AppKit
                 from PyObjCTools import AppHelper
@@ -454,6 +506,7 @@ def main():
         server.shutdown()
         return
     bridge = Bridge()
+    server.DIALOG_BRIDGE = bridge
     win = webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1080, 680), js_api=bridge,
                                 background_color="#09090B", text_select=True)
     bridge.window = win
@@ -467,6 +520,16 @@ def main():
     server.QUIT_HOOK = _quit_for_ota
     try:
         webview.start(private_mode=False, storage_path=os.path.join(A.data_dir(), "webview"))
+    except Exception:
+        print("Native webview runtime unavailable; falling back to default browser:\n%s" % traceback.format_exc(),
+              flush=True)
+        server.DIALOG_BRIDGE = None
+        webbrowser.open(url)
+        try:
+            while True:
+                time.sleep(3600)
+        except KeyboardInterrupt:
+            pass
     finally:
         print("Window closed: stopping.", flush=True)
         server.shutdown()

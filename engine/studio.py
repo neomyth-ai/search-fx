@@ -46,7 +46,7 @@ import fx_dsp as FX
 import spotter as SP
 
 STUDIO_EDITION = "free_beta"
-STUDIO_VERSION = "2.3.2"
+STUDIO_VERSION = "2.3.3"
 MARKER_COLORS = ("gold", "red", "emerald", "cyan", "violet")
 
 LOUDNESS_TARGETS = {
@@ -191,13 +191,14 @@ def extract_guide_peaks(video_path, bins=240, cache_dir=None):
         if isinstance(cached, dict) and isinstance(cached.get("peaks"), list):
             return cached
 
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = L.find_ffmpeg()
     if not ffmpeg:
         return {"has_audio": False, "peaks": [], "speech": []}
     try:
         rc = subprocess.run(
             [ffmpeg, "-v", "error", "-i", vp, "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", "pipe:1"],
             capture_output=True, timeout=45,
+            **L.subproc_kw(),
         )
         if rc.returncode != 0 or len(rc.stdout) < 160:
             res = {"has_audio": False, "peaks": [0.0] * bins, "speech": [0] * bins}
@@ -251,7 +252,7 @@ def _probe_audio_file(path):
                 }
         except Exception:
             pass
-    ffprobe = shutil.which("ffprobe")
+    ffprobe = L.find_ffprobe()
     if ffprobe:
         try:
             rc = subprocess.run(
@@ -259,6 +260,7 @@ def _probe_audio_file(path):
                  "-show_entries", "stream=sample_rate,channels,duration:format=duration",
                  "-of", "json", path],
                 capture_output=True, text=True, timeout=15,
+                **L.subproc_kw(),
             )
             d = json.loads(rc.stdout or "{}")
             st = (d.get("streams") or [{}])[0]
@@ -272,6 +274,14 @@ def _probe_audio_file(path):
             }
         except Exception:
             pass
+    fp_info = L.probe_media_via_ffmpeg(path)
+    if fp_info and fp_info.get("duration"):
+        return {
+            "dur": round(max(0.12, float(fp_info["duration"])), 4),
+            "sr": int(fp_info.get("sr") or 48000),
+            "ch": max(1, int(fp_info.get("ch") or 1)),
+            "bits": 24,
+        }
     return {"dur": 2.0, "sr": 48000, "ch": 1, "bits": 24}
 
 
@@ -1632,7 +1642,7 @@ def _apply_voice_pocket_to_music(mus_bus, speech_env, sr=48000, duck_db=-13.0):
 def _decode_video_guide_48k(video_path, n_total, sr=48000):
     """Decode video's embedded dialogue guide track to sample-aligned 48 kHz stereo float32."""
     out = np.zeros((n_total, 2), dtype=np.float32)
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = L.find_ffmpeg()
     if not ffmpeg or not video_path or not os.path.isfile(video_path):
         return out, False
     try:
@@ -1641,6 +1651,7 @@ def _decode_video_guide_48k(video_path, n_total, sr=48000):
             [ffmpeg, "-v", "error", "-t", "%.4f" % (dur_s + 0.1), "-i", video_path,
              "-vn", "-ac", "2", "-ar", str(sr), "-f", "f32le", "pipe:1"],
             capture_output=True, timeout=90,
+            **L.subproc_kw(),
         )
         if rc.returncode != 0 or len(rc.stdout) < 16:
             return out, False
@@ -1661,6 +1672,7 @@ def _measure_ebur128(ffmpeg, wav_path):
         [ffmpeg, "-hide_banner", "-nostats", "-i", wav_path,
          "-filter_complex", "ebur128=peak=true", "-f", "null", "-"],
         capture_output=True, text=True, timeout=60,
+        **L.subproc_kw(),
     )
     mi = re.findall(r"I:\s*(-?\d+(?:\.\d+)?)\s*LUFS", pv.stderr or "")
     mpk = re.findall(r"Peak:\s*(-?\d+(?:\.\d+)?)\s*dBFS", pv.stderr or "")
@@ -1675,7 +1687,7 @@ def _measure_ebur128(ffmpeg, wav_path):
 def _master_wav_loudnorm(raw_wav, out_wav, target_spec):
     """Pillar 6: Two-pass FFmpeg ITU-R BS.1770 `loudnorm` + true-peak brickwall `alimiter=level=false`
     + `ebur128=peak=true` verification & precision linear trim, with pure-NumPy K-weighted fallback."""
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = L.find_ffmpeg()
     I_tgt = float(target_spec["lufs"])
     TP_tgt = float(target_spec["tp"])
     LRA_tgt = float(target_spec["lra"])
@@ -1691,6 +1703,7 @@ def _master_wav_loudnorm(raw_wav, out_wav, target_spec):
                  "-af", "loudnorm=I=%.1f:TP=%.1f:LRA=%.1f:print_format=json" % (I_tgt, TP_tgt, LRA_tgt),
                  "-f", "null", "-"],
                 capture_output=True, text=True, timeout=90,
+                **L.subproc_kw(),
             )
             m = re.search(r"\{\s*\"input_i\"[\s\S]*?\}", p1.stderr or "")
             if m:
@@ -1710,6 +1723,7 @@ def _master_wav_loudnorm(raw_wav, out_wav, target_spec):
                         [ffmpeg, "-y", "-v", "error", "-i", raw_wav, "-af", af2,
                          "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", out_wav],
                         capture_output=True, timeout=90,
+                        **L.subproc_kw(),
                     )
                     if p2.returncode == 0 and os.path.isfile(out_wav):
                         measured["method"] = "ffmpeg_two_pass_loudnorm"
@@ -1730,6 +1744,7 @@ def _master_wav_loudnorm(raw_wav, out_wav, target_spec):
                                 [ffmpeg, "-y", "-v", "error", "-i", out_wav, "-af", af3,
                                  "-ar", "48000", "-ac", "2", "-c:a", "pcm_s24le", tmp_trim],
                                 capture_output=True, timeout=60,
+                                **L.subproc_kw(),
                             )
                             if p3.returncode == 0 and os.path.isfile(tmp_trim):
                                 os.replace(tmp_trim, out_wav)
@@ -2003,7 +2018,7 @@ def render_studio_mixdown(sess, index, out_dir, include_stems=True, mux_video=Tr
 
     # Pillar 6: 100% Lossless Video Stream Copy (`-c:v copy`) Muxed with Mastered Broadcast Audio
     muxed_mp4 = ""
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = L.find_ffmpeg()
     if mux_video and vp and os.path.isfile(vp) and ffmpeg:
         src_ext = os.path.splitext(vp)[1].lower()
         out_ext = ".mov" if src_ext == ".mov" else ".mp4"
@@ -2016,7 +2031,7 @@ def render_studio_mixdown(sess, index, out_dir, include_stems=True, mux_video=Tr
                 "-c:v", "copy", "-c:a", "aac", "-b:a", "320k",
                 "-movflags", "+faststart", "-shortest", cand_vid,
             ]
-            rc = subprocess.run(cmd, capture_output=True, timeout=120)
+            rc = subprocess.run(cmd, capture_output=True, timeout=120, **L.subproc_kw())
             if rc.returncode == 0 and os.path.isfile(cand_vid):
                 muxed_mp4 = cand_vid
         except Exception:

@@ -33,6 +33,9 @@ except Exception:
 import sfxlib as L
 import fx_dsp as FX
 
+find_ffmpeg = L.find_ffmpeg
+find_ffprobe = L.find_ffprobe
+
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi"}
 VISION_URL = "https://huggingface.co/Xenova/clip-vit-base-patch32/resolve/main"
 VISION_META_URL = "https://huggingface.co/api/models/Xenova/clip-vit-base-patch32"
@@ -343,12 +346,13 @@ def probe_video(path):
             pass
 
     # 2. Fallback: ffprobe / ffmpeg
-    ffprobe = shutil.which("ffprobe")
+    ffprobe = find_ffprobe()
     if ffprobe:
         r = subprocess.run(
             [ffprobe, "-v", "error", "-show_entries", "format=duration:stream=codec_type,width,height,r_frame_rate",
              "-of", "json", p],
             capture_output=True, text=True, timeout=30,
+            **L.subproc_kw(),
         )
         if r.returncode == 0:
             d = json.loads(r.stdout or "{}")
@@ -376,6 +380,18 @@ def probe_video(path):
                     "height": h,
                     "has_audio": has_a,
                 }
+    fp_info = L.probe_media_via_ffmpeg(p)
+    if fp_info and fp_info.get("duration", 0) > 0:
+        return {
+            "path": p,
+            "name": os.path.basename(p),
+            "stem": os.path.splitext(os.path.basename(p))[0],
+            "duration": round(float(fp_info["duration"]), 4),
+            "fps": round(float(fp_info.get("fps") or 24.0), 3),
+            "width": max(16, int(fp_info.get("width") or 1920)),
+            "height": max(16, int(fp_info.get("height") or 1080)),
+            "has_audio": bool(fp_info.get("has_audio")),
+        }
     raise RuntimeError("Couldn't read video details from %s." % os.path.basename(p))
 
 
@@ -412,35 +428,26 @@ def _decode_frames_at_times(path, times, max_dim=256):
         except Exception:
             pass
 
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_ffmpeg()
     if ffmpeg:
         out = []
         for t in times:
-            r = subprocess.run(
+            r2 = subprocess.run(
                 [ffmpeg, "-v", "error", "-ss", "%.3f" % max(0.0, t), "-i", path, "-frames:v", "1",
-                 "-vf", "scale=%d:%d:force_original_aspect_ratio=decrease" % (max_dim, max_dim),
-                 "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
+                 "-vf", "scale=224:224", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
                 capture_output=True, timeout=30,
+                **L.subproc_kw(),
             )
-            # fallback fixed size so reshape is exact
-            if not r.stdout:
-                out.append(np.zeros((224, 224, 3), dtype=np.uint8))
+            if len(r2.stdout) == 224 * 224 * 3:
+                out.append(np.frombuffer(r2.stdout, dtype=np.uint8).reshape(224, 224, 3).copy())
             else:
-                r2 = subprocess.run(
-                    [ffmpeg, "-v", "error", "-ss", "%.3f" % max(0.0, t), "-i", path, "-frames:v", "1",
-                     "-vf", "scale=224:224", "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
-                    capture_output=True, timeout=30,
-                )
-                if len(r2.stdout) == 224 * 224 * 3:
-                    out.append(np.frombuffer(r2.stdout, dtype=np.uint8).reshape(224, 224, 3).copy())
-                else:
-                    out.append(np.zeros((224, 224, 3), dtype=np.uint8))
+                out.append(np.zeros((224, 224, 3), dtype=np.uint8))
         return out
     raise RuntimeError("No video frame decoder available.")
 
 
 def _rgb_to_jpeg_b64(rgb, quality=0.72):
-    """Encode an (H, W, 3) uint8 RGB array to base64 JPEG using macOS Quartz ImageIO (zero Pillow needed)."""
+    """Encode an (H, W, 3) uint8 RGB array to base64 JPEG using macOS Quartz ImageIO or bundled ffmpeg (zero Pillow needed)."""
     if sys.platform == "darwin":
         try:
             import Foundation
@@ -461,6 +468,22 @@ def _rgb_to_jpeg_b64(rgb, quality=0.72):
                 return base64.b64encode(bytes(data)).decode("ascii")
         except Exception:
             pass
+    ffmpeg = find_ffmpeg()
+    if ffmpeg:
+        try:
+            h, w = rgb.shape[:2]
+            qv = max(2, min(15, int(round((1.0 - float(quality)) * 20.0)) + 2))
+            r = subprocess.run(
+                [ffmpeg, "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (w, h),
+                 "-i", "pipe:0", "-frames:v", "1", "-q:v", str(qv), "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1"],
+                input=np.ascontiguousarray(rgb, dtype=np.uint8).tobytes(),
+                capture_output=True, timeout=15,
+                **L.subproc_kw(),
+            )
+            if r.returncode == 0 and r.stdout[:2] == b"\xff\xd8":
+                return base64.b64encode(r.stdout).decode("ascii")
+        except Exception:
+            pass
     return ""
 
 
@@ -470,13 +493,14 @@ def scan_cuts_and_motion(path, info, progress=None):
     sample_fps = 12.0 if dur <= 120.0 else (8.0 if dur <= 360.0 else 5.0)
     sw, sh = 160, 90
     frames = None
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = find_ffmpeg()
     if ffmpeg:
         try:
             r = subprocess.run(
                 [ffmpeg, "-v", "error", "-i", path, "-vf", "fps=%.2f,scale=%d:%d" % (sample_fps, sw, sh),
                  "-pix_fmt", "rgb24", "-f", "rawvideo", "-"],
                 capture_output=True, timeout=120,
+                **L.subproc_kw(),
             )
             frame_bytes = sw * sh * 3
             n = len(r.stdout) // frame_bytes
@@ -602,9 +626,10 @@ def analyze_guide_audio(path, info):
                                 capture_output=True, timeout=45)
             if rc.returncode == 0 and os.path.isfile(tmp_wav):
                 pcm, sr = sf.read(tmp_wav, dtype="float32")
-        if pcm is None and shutil.which("ffmpeg"):
-            rc = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", tmp_wav],
-                                capture_output=True, timeout=45)
+        ffmpeg_bin = find_ffmpeg()
+        if pcm is None and ffmpeg_bin:
+            rc = subprocess.run([ffmpeg_bin, "-y", "-v", "error", "-i", path, "-ac", "1", "-ar", "16000", tmp_wav],
+                                capture_output=True, timeout=45, **L.subproc_kw())
             if rc.returncode == 0 and os.path.isfile(tmp_wav):
                 pcm, sr = sf.read(tmp_wav, dtype="float32")
     except Exception:
@@ -1847,14 +1872,26 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
 
 
 def open_in_nle(target, xml_path, fcpxml_path, pkg_dir):
-    """Launch or hand off the exported timeline directly to Premiere Pro, DaVinci Resolve, or Finder on macOS."""
-    if sys.platform != "darwin":
-        return {"ok": False, "error": "Direct NLE launch is only available on macOS."}
+    """Launch or hand off the exported timeline directly to Premiere Pro, DaVinci Resolve, Finder, or File Explorer."""
+    fm_name = "File Explorer" if sys.platform == "win32" else "Finder"
+    if sys.platform not in ("darwin", "win32"):
+        return {"ok": False, "error": "Direct NLE launch is available on macOS and Windows."}
     t = str(target or "").lower()
-    if t == "finder":
-        subprocess.Popen(["open", pkg_dir])
-        return {"ok": True, "opened": "Finder"}
+    if t in ("finder", "explorer"):
+        L.open_folder(pkg_dir)
+        return {"ok": True, "opened": fm_name}
     if t == "premiere":
+        if sys.platform == "win32":
+            import appdata as A
+            inst = A.detect_nles(force=True)["installed"].get("premiere")
+            if inst and os.path.isfile(inst["app"]):
+                try:
+                    subprocess.Popen([inst["app"], os.path.normpath(xml_path)], **L.subproc_kw())
+                    return {"ok": True, "opened": inst["full_name"], "file": xml_path}
+                except Exception:
+                    pass
+            L.reveal_in_file_manager(xml_path)
+            return {"ok": True, "opened": fm_name, "note": "Premiere Pro wasn't detected in Program Files; revealed the Premiere .xml in File Explorer to drag into Premiere."}
         prem_apps = []
         try:
             for e in sorted(os.listdir("/Applications"), reverse=True):
@@ -1872,14 +1909,19 @@ def open_in_nle(target, xml_path, fcpxml_path, pkg_dir):
             rc = subprocess.run(["open", "-a", app_name, xml_path], capture_output=True)
             if rc.returncode == 0:
                 return {"ok": True, "opened": os.path.splitext(os.path.basename(app_name))[0], "file": xml_path}
-        subprocess.Popen(["open", "-R", xml_path])
-        return {"ok": True, "opened": "Finder", "note": "Premiere Pro wasn't detected by standard name; revealed the Premiere .xml in Finder to drag into Premiere."}
+        L.reveal_in_file_manager(xml_path)
+        return {"ok": True, "opened": fm_name, "note": "Premiere Pro wasn't detected by standard name; revealed the Premiere .xml in Finder to drag into Premiere."}
     if t == "resolve":
         # Try DaVinci Resolve's built-in local Python Scripting API first if Resolve is running with scripting enabled
-        script_mod = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
+        if sys.platform == "win32":
+            pdata = os.environ.get("PROGRAMDATA") or r"C:\ProgramData"
+            script_mod = os.path.join(pdata, "Blackmagic Design", "DaVinci Resolve", "Support", "Developer", "Scripting", "Modules")
+        else:
+            script_mod = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
         if os.path.isdir(script_mod):
             try:
-                sys.path.insert(0, script_mod)
+                if script_mod not in sys.path:
+                    sys.path.insert(0, script_mod)
                 import DaVinciResolveScript as dvr  # type: ignore
                 res_app = dvr.scriptapp("Resolve")
                 if res_app:
@@ -1892,16 +1934,28 @@ def open_in_nle(target, xml_path, fcpxml_path, pkg_dir):
                             return {"ok": True, "opened": "DaVinci Resolve (Imported directly into open project)", "file": fcpxml_path}
             except Exception:
                 pass
+        if sys.platform == "win32":
+            import appdata as A
+            inst = A.detect_nles(force=True)["installed"].get("resolve")
+            if inst and os.path.isfile(inst["app"]):
+                try:
+                    subprocess.Popen([inst["app"], os.path.normpath(fcpxml_path)], **L.subproc_kw())
+                    return {"ok": True, "opened": "DaVinci Resolve", "file": fcpxml_path}
+                except Exception:
+                    pass
+            L.reveal_in_file_manager(fcpxml_path)
+            return {"ok": True, "opened": fm_name, "note": "DaVinci Resolve wasn't found in Program Files; revealed the .fcpxml in File Explorer."}
         rc = subprocess.run(["open", "-a", "DaVinci Resolve", fcpxml_path], capture_output=True)
         if rc.returncode == 0:
             return {"ok": True, "opened": "DaVinci Resolve", "file": fcpxml_path}
-        subprocess.Popen(["open", "-R", fcpxml_path])
-        return {"ok": True, "opened": "Finder", "note": "DaVinci Resolve wasn't found in Applications; revealed the .fcpxml in Finder."}
+        L.reveal_in_file_manager(fcpxml_path)
+        return {"ok": True, "opened": fm_name, "note": "DaVinci Resolve wasn't found in Applications; revealed the .fcpxml in Finder."}
     raise ValueError("Unknown target: %s" % target)
 
 
 # ------------------------------------------------------------------ Subprocess Worker Entry Point (`--sfx-run spotter`)
 def main(argv=None):
+    L.enable_background_qos()
     import argparse
     ap = argparse.ArgumentParser(description="Search FX Video Spotter worker")
     ap.add_argument("--video", required=True)

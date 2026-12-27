@@ -1,0 +1,17 @@
+# What goes inside Search FX for Windows 10/11 (x86_64), exact versions.
+# tools/fetch_win_parts.sh downloads these as win_amd64 wheels with --no-deps,
+# so every runtime dependency must be listed explicitly here.
+numpy==2.5.5
+onnxruntime==1.23.2
+tokenizers==0.23.3
+soundfile==0.14.0
+cffi==2.1.1
+pycparser==3.12
+pywebview==6.2.1
+pythonnet==3.2.1
+clr_loader==0.3.1
+bottle==0.13.4
+typing_extensions==4.16.0
+certifi==2026.11.20
+imageio_ffmpeg==0.8.2
+# proxy_tools==0.1.0 (pywebview needs it) has no wheel: fetch_win_parts.sh gets its source package

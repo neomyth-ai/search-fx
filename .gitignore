@@ -9,8 +9,11 @@ __pycache__/
 # Build artifacts & release binaries (attached to GitHub Releases, never tracked in git)
 build/
 dist/
+/reports/
 *.dmg
 *.app.zip
+*.exe
+*.res
 *.mp4
 
 # Never commit the ~785 MB listening model at the repo root (keep tiny tests/fixtures/models/ tracked)

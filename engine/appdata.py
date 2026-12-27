@@ -62,28 +62,44 @@ MODEL_GUESS_BYTES = {"onnx/text_model.onnx": 502_000_000, "onnx/audio_model.onnx
 _SETTINGS_LOCK = threading.RLock()
 
 
+def _plat(plat=None):
+    return plat or os.environ.get("SFX_TEST_PLATFORM") or sys.platform
+
+
 # ------------------------------------------------------------------ folders
-def _home_dir(kind, fallback):
-    if sys.platform == "darwin":
-        return os.path.join(os.path.expanduser("~/Library"), kind, APP_NAME)
-    return os.path.join(os.path.expanduser(fallback), APP_NAME)
+def _platform_dir(kind, plat=None, env=None):
+    """Resolve OS-native data/cache/logs directory across macOS, Windows 10/11, and Linux."""
+    p = _plat(plat)
+    e = os.environ if env is None else env
+    if p == "darwin":
+        mac_map = {"data": "Application Support", "logs": "Logs", "cache": "Caches"}
+        return os.path.join(os.path.expanduser("~/Library"), mac_map[kind], APP_NAME)
+    if p == "win32":
+        base = os.path.join(e.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"), APP_NAME)
+        if kind == "logs":
+            return os.path.join(base, "Logs")
+        if kind == "cache":
+            return os.path.join(base, "Cache")
+        return base
+    lin_map = {"data": "~/.local/share", "logs": "~/.local/state", "cache": "~/.cache"}
+    return os.path.join(os.path.expanduser(lin_map[kind]), APP_NAME)
 
 
 def data_dir():
-    d = os.environ.get("SFX_DATA") or _home_dir("Application Support", "~/.local/share")
+    d = os.environ.get("SFX_DATA") or _platform_dir("data")
     os.makedirs(d, exist_ok=True)
     return d
 
 
 def logs_dir():
-    d = os.environ.get("SFX_LOGS") or (_home_dir("Logs", "~/.local/state") if "SFX_DATA" not in os.environ
+    d = os.environ.get("SFX_LOGS") or (_platform_dir("logs") if "SFX_DATA" not in os.environ
                                        else os.path.join(data_dir(), "logs"))
     os.makedirs(d, exist_ok=True)
     return d
 
 
 def cache_dir():
-    d = os.environ.get("SFX_CACHE") or (_home_dir("Caches", "~/.cache") if "SFX_DATA" not in os.environ
+    d = os.environ.get("SFX_CACHE") or (_platform_dir("cache") if "SFX_DATA" not in os.environ
                                         else os.path.join(data_dir(), "cache"))
     os.makedirs(d, exist_ok=True)
     return d
@@ -120,7 +136,8 @@ def app_version():
 
 
 def bundle_app_path():
-    """Path to the running 'Search FX.app' bundle when packaged (or SFX_BUNDLE_APP for tests), else None."""
+    """Path to the running 'Search FX.app' bundle on macOS or 'Search FX' directory on Windows when packaged
+    (or SFX_BUNDLE_APP for tests), else None."""
     override = os.environ.get("SFX_BUNDLE_APP")
     if override:
         return _norm(override)
@@ -128,6 +145,8 @@ def bundle_app_path():
         cur = os.path.realpath(start)
         while cur and cur != os.path.dirname(cur):
             if cur.endswith(".app") and os.path.isdir(os.path.join(cur, "Contents")):
+                return cur
+            if sys.platform == "win32" and os.path.isfile(os.path.join(cur, "Search FX.exe")) and os.path.isdir(os.path.join(cur, "Resources")):
                 return cur
             cur = os.path.dirname(cur)
     return None
@@ -328,12 +347,14 @@ def default_name(path):
 
 
 TOO_BIG = ("/", "/Volumes", "/Users", "/System", "/Library", "/Applications", "/private", "/usr")
+TOO_BIG_WIN_LOWER = {r"c:\windows", r"c:\program files", r"c:\program files (x86)", r"c:\users", r"c:\programdata"}
 
 
 def _check_folder(p):
     if not os.path.isdir(p):
         raise ValueError("That folder isn't there: %s" % p)
-    if p in TOO_BIG or p == _norm("~"):
+    drv, tail = os.path.splitdrive(p)
+    if p in TOO_BIG or p == _norm("~") or (drv and tail in ("\\", "/", "")) or p.rstrip("\\/").lower() in TOO_BIG_WIN_LOWER:
         raise ValueError("That's a whole disk or your whole home folder. Pick the folder your sounds are in.")
     if _inside(p, data_dir()):
         raise ValueError("That's Search FX's own folder. Pick the folder your sounds are in.")
@@ -610,6 +631,7 @@ def _http_json(url, timeout=20):
                  "-H", "Accept: application/vnd.github+json, application/json",
                  "-H", "User-Agent: SearchFX/%s" % app_version(), url],
                 capture_output=True, text=True, timeout=timeout + 10,
+                **L.subproc_kw(),
             )
             if r.returncode == 0 and r.stdout.strip():
                 return json.loads(r.stdout)
@@ -617,9 +639,12 @@ def _http_json(url, timeout=20):
             pass
     req = urllib.request.Request(url, headers={
         "Accept": "application/vnd.github+json, application/json",
+        "User-Agent: SearchFX/%s" % app_version(): "SearchFX/%s" % app_version(),
+    }) if False else urllib.request.Request(url, headers={
+        "Accept": "application/vnd.github+json, application/json",
         "User-Agent": "SearchFX/%s" % app_version(),
     })
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with L.ssl_urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8", "replace"))
 
 
@@ -846,58 +871,66 @@ class ModelInstall(object):
         if url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:"):
             try:
                 req = urllib.request.Request(url, method="HEAD")
-                with urllib.request.urlopen(req, timeout=10) as r:
+                with L.ssl_urlopen(req, timeout=10) as r:
                     cl = r.headers.get("Content-Length")
                     return int(cl) if cl else 0
             except Exception:
                 pass
         curl = shutil.which("curl")
-        if not curl:
-            return 0
+        if curl:
+            try:
+                out = subprocess.run([curl, "-sIL", "--max-time", "30", url], capture_output=True, text=True,
+                                     timeout=40, **L.subproc_kw()).stdout
+                sizes = re.findall(r"(?im)^content-length:\s*(\d+)", out)
+                if sizes:
+                    return int(sizes[-1])
+            except Exception:
+                pass
         try:
-            out = subprocess.run([curl, "-sIL", "--max-time", "30", url], capture_output=True, text=True, timeout=40).stdout
-            sizes = re.findall(r"(?im)^content-length:\s*(\d+)", out)
-            return int(sizes[-1]) if sizes else 0
+            req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "SearchFX/%s" % app_version()})
+            with L.ssl_urlopen(req, timeout=15) as r:
+                cl = r.headers.get("Content-Length")
+                return int(cl) if cl else 0
         except Exception:
             return 0
 
     def _fetch(self, url, out, progress, part_suffix=".part"):
-        """Download with resume. curl when the Mac has it (it trusts the Mac's certificates); urllib otherwise."""
+        """Download with resume. curl when the OS has it (trusts OS certificates); urllib + certifi otherwise."""
         tmp = out + part_suffix
         use_urllib = url.startswith("http://127.0.0.1:") or url.startswith("http://localhost:")
         curl = None if use_urllib else shutil.which("curl")
         if curl:
             p = subprocess.Popen([curl, "-fsSL", "--retry", "3", "-C", "-", "-o", tmp, url],
-                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, **L.subproc_kw())
             while p.poll() is None:
                 try:
                     progress(os.path.getsize(tmp))
                 except OSError:
                     pass
                 time.sleep(0.35)
-            if p.returncode != 0 or not os.path.exists(tmp):
-                return False
-        else:
-            have = os.path.getsize(tmp) if os.path.exists(tmp) else 0
-            req = urllib.request.Request(url, headers={
-                "User-Agent": "SearchFX/%s" % app_version(),
-                **({"Range": "bytes=%d-" % have} if have else {}),
-            })
-            try:
-                with urllib.request.urlopen(req, timeout=60) as r:
-                    status = getattr(r, "status", 200)
-                    append = bool(have and status == 206)
-                    with open(tmp, "ab" if append else "wb") as fo:
-                        n = have if append else 0
-                        while True:
-                            b = r.read(1 << 20)
-                            if not b:
-                                break
-                            fo.write(b)
-                            n += len(b)
-                            progress(n)
-            except Exception:
-                return False
+            if p.returncode == 0 and os.path.exists(tmp) and os.path.getsize(tmp) > 0:
+                os.replace(tmp, out)
+                return True
+        have = os.path.getsize(tmp) if os.path.exists(tmp) else 0
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "SearchFX/%s" % app_version(),
+            **({"Range": "bytes=%d-" % have} if have else {}),
+        })
+        try:
+            with L.ssl_urlopen(req, timeout=60) as r:
+                status = getattr(r, "status", 200)
+                append = bool(have and status == 206)
+                with open(tmp, "ab" if append else "wb") as fo:
+                    n = have if append else 0
+                    while True:
+                        b = r.read(1 << 20)
+                        if not b:
+                            break
+                        fo.write(b)
+                        n += len(b)
+                        progress(n)
+        except Exception:
+            return False
         os.replace(tmp, out)
         return True
 
@@ -1018,9 +1051,31 @@ def parse_version(v):
     return tuple(nums)
 
 
-def _pick_ota_asset(assets):
-    arch = (platform.machine() or "").lower()
+def _pick_ota_asset(assets, plat=None, machine=None):
+    p = _plat(plat)
+    arch = (machine if machine is not None else (platform.machine() or "")).lower()
     is_arm = arch in ("arm64", "aarch64")
+    if p == "win32":
+        zips = []
+        for a in (assets or []):
+            if not isinstance(a, dict):
+                continue
+            name = str(a.get("name") or "")
+            low = name.lower()
+            url = str(a.get("browser_download_url") or "")
+            if not name or not url or not low.endswith(".zip"):
+                continue
+            if any(tok in low for tok in ("macos", "darwin", "apple-silicon", "apple_silicon", ".app.zip", ".dmg")):
+                continue
+            if not any(tok in low for tok in ("windows", "-win-", "_win_", "win64", "win_amd64", "win-x64", "windows_x64", "windows-x64")):
+                continue
+            if is_arm and ("x64" in low or "x86_64" in low or "amd64" in low) and "arm64" in " ".join(str(x.get("name") or "").lower() for x in (assets or [])):
+                continue
+            zips.append({"name": name, "url": url, "size": int(a.get("size") or 0)})
+        # Prefer OTA archive Search_FX_*_Windows_x64.zip first, then Search-FX-*-Windows-x64.zip
+        zips.sort(key=lambda x: (0 if x["name"].lower().startswith("search_fx_") else 1, x["name"]))
+        return zips[0] if zips else None
+
     zips, dmgs = [], []
     for a in (assets or []):
         if not isinstance(a, dict):
@@ -1029,6 +1084,8 @@ def _pick_ota_asset(assets):
         low = name.lower()
         url = str(a.get("browser_download_url") or "")
         if not name or not url:
+            continue
+        if any(tok in low for tok in ("windows", "-win-", "_win_", "win64", "win_amd64", "win-x64", "windows_x64", "windows-x64", ".exe", ".msi")):
             continue
         if is_arm and ("x86_64" in low or "intel" in low) and "universal" not in low:
             continue
@@ -1129,11 +1186,13 @@ class AppUpdater(object):
         if self.running():
             return False
         target = target_app or bundle_app_path()
-        if not target or not target.endswith(".app") or not os.path.isdir(target):
-            raise ValueError("Direct in-app install works inside Search FX.app. Open the GitHub Release page when running from source.")
-        parent = os.path.dirname(target)
+        is_win_bundle = bool(target and os.path.isdir(target) and os.path.isfile(os.path.join(target, "Search FX.exe")))
+        is_mac_bundle = bool(target and target.endswith(".app") and os.path.isdir(target))
+        if not (is_mac_bundle or is_win_bundle):
+            raise ValueError("Direct in-app install works inside the packaged Search FX app. Open the GitHub Release page when running from source.")
+        parent = os.path.dirname(target.rstrip("\\/"))
         if not os.access(parent, os.W_OK):
-            raise ValueError("Search FX doesn't have permission to replace '%s'. Move Search FX to Applications or download the update from GitHub." % target)
+            raise ValueError("Search FX doesn't have permission to replace '%s'. Move Search FX to a user-writable folder or download the update from GitHub." % target)
         with self._lock:
             self.state.update(state="downloading", done=0, error=None)
         self._t = threading.Thread(target=self._run_install, args=(current_version, target, on_ready_to_quit), daemon=True)
@@ -1174,15 +1233,23 @@ class AppUpdater(object):
             else:
                 raise RuntimeError("Unsupported update archive: %s" % asset_name)
 
-            staged_app = self._find_app_bundle(unpacked)
-            if not staged_app:
-                raise RuntimeError("The downloaded update did not contain Search FX.app.")
-            self._verify_app_bundle(staged_app)
-            if os.path.exists("/usr/bin/xattr"):
-                subprocess.run(["/usr/bin/xattr", "-cr", staged_app], capture_output=True)
-
-            script_path = os.path.join(stage, "apply_searchfx_update.sh")
-            self._write_swap_script(script_path, os.getpid(), target_app, staged_app, stage)
+            is_win_target = os.path.isfile(os.path.join(target_app, "Search FX.exe"))
+            if is_win_target:
+                staged_app = self._find_win_bundle(unpacked)
+                if not staged_app:
+                    raise RuntimeError("The downloaded Windows update did not contain Search FX.exe.")
+                self._verify_win_bundle(staged_app)
+                script_path = os.path.join(stage, "apply_searchfx_update.cmd")
+                self._write_win_swap_script(script_path, os.getpid(), target_app, staged_app, stage)
+            else:
+                staged_app = self._find_app_bundle(unpacked)
+                if not staged_app:
+                    raise RuntimeError("The downloaded update did not contain Search FX.app.")
+                self._verify_app_bundle(staged_app)
+                if os.path.exists("/usr/bin/xattr"):
+                    subprocess.run(["/usr/bin/xattr", "-cr", staged_app], capture_output=True)
+                script_path = os.path.join(stage, "apply_searchfx_update.sh")
+                self._write_swap_script(script_path, os.getpid(), target_app, staged_app, stage)
 
             if os.environ.get("SFX_OTA_DRY_RUN") == "1":
                 with self._lock:
@@ -1192,8 +1259,12 @@ class AppUpdater(object):
 
             with self._lock:
                 self.state.update(state="restarting", finished=time.time())
-            subprocess.Popen(["/bin/bash", script_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                             start_new_session=True)
+            if is_win_target:
+                subprocess.Popen(["cmd.exe", "/c", script_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 **L.subproc_kw(detached=True, plat="win32"))
+            else:
+                subprocess.Popen(["/bin/bash", script_path], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 start_new_session=True)
             time.sleep(0.35)
             if on_ready_to_quit:
                 on_ready_to_quit()
@@ -1276,6 +1347,60 @@ class AppUpdater(object):
             raise RuntimeError("The downloaded Search FX executable is missing or not runnable.")
 
     @staticmethod
+    def _find_win_bundle(root):
+        if os.path.isfile(os.path.join(root, "Search FX.exe")):
+            return root
+        for dirpath, _, filenames in os.walk(root):
+            if "Search FX.exe" in filenames:
+                return dirpath
+        return None
+
+    @staticmethod
+    def _verify_win_bundle(win_dir):
+        exe_p = os.path.join(win_dir, "Search FX.exe")
+        main_p = os.path.join(win_dir, "Resources", "app", "main.py")
+        py_dll = os.path.join(win_dir, "Resources", "python", "python312.dll")
+        if not os.path.isfile(exe_p) or not os.path.isfile(main_p) or not os.path.isfile(py_dll):
+            raise RuntimeError("The downloaded Windows Search FX update package is incomplete.")
+        with open(exe_p, "rb") as f:
+            if f.read(2) != b"MZ":
+                raise RuntimeError("The downloaded Search FX.exe is not a valid Windows executable.")
+
+    @staticmethod
+    def _write_win_swap_script(script_path, pid, target_dir, staged_dir, stage_dir):
+        t_norm = os.path.normpath(target_dir).rstrip("\\/")
+        s_norm = os.path.normpath(staged_dir).rstrip("\\/")
+        stg_norm = os.path.normpath(stage_dir).rstrip("\\/")
+        script = "\r\n".join([
+            "@echo off",
+            "setlocal",
+            'set "PID=%d"' % int(pid),
+            'set "TARGET=%s"' % t_norm,
+            'set "STAGED=%s"' % s_norm,
+            'set "STAGE_DIR=%s"' % stg_norm,
+            'set "BACKUP=%TARGET%.ota-backup"',
+            "for /L %%I in (1,1,60) do (",
+            '  tasklist /FI "PID eq %PID%" 2>NUL | find /I "%PID%" >NUL',
+            "  if errorlevel 1 goto :do_swap",
+            "  ping -n 2 127.0.0.1 >NUL",
+            ")",
+            ":do_swap",
+            'if exist "%BACKUP%" rmdir /S /Q "%BACKUP%" >NUL 2>&1',
+            'if exist "%TARGET%" move /Y "%TARGET%" "%BACKUP%" >NUL 2>&1',
+            'move /Y "%STAGED%" "%TARGET%" >NUL 2>&1',
+            "if errorlevel 1 (",
+            '  if exist "%BACKUP%" move /Y "%BACKUP%" "%TARGET%" >NUL 2>&1',
+            "  exit /b 1",
+            ")",
+            'if exist "%BACKUP%" rmdir /S /Q "%BACKUP%" >NUL 2>&1',
+            'start "" "%TARGET%\\Search FX.exe"',
+            'rmdir /S /Q "%STAGE_DIR%" >NUL 2>&1',
+            "exit /b 0",
+            "",
+        ])
+        L.write_text(script_path, script)
+
+    @staticmethod
     def _sh_quote(s):
         return "'" + str(s).replace("'", "'\"'\"'") + "'"
 
@@ -1334,6 +1459,23 @@ def permissions_status():
                     pass
         except OSError:
             vols_ok = False
+    elif sys.platform == "win32":
+        try:
+            import ctypes
+            k32 = ctypes.windll.kernel32
+            mask = int(k32.GetLogicalDrives())
+            sys_drv = (os.environ.get("SystemDrive") or "C:").upper().rstrip("\\/")
+            for idx_d in range(26):
+                if not (mask & (1 << idx_d)):
+                    continue
+                drv_letter = "%s:" % chr(65 + idx_d)
+                drv_root = drv_letter + "\\"
+                dtype = int(k32.GetDriveTypeW(ctypes.c_wchar_p(drv_root)))
+                # DRIVE_REMOVABLE=2, DRIVE_FIXED=3, DRIVE_REMOTE=4
+                if dtype in (2, 3, 4) and drv_letter != sys_drv and os.path.isdir(drv_root):
+                    ext_count += 1
+        except Exception:
+            pass
 
     locs = []
     for loc in s["locations"]:
@@ -1367,7 +1509,7 @@ def permissions_status():
         "desktop_ok": _dir_readable("Desktop"),
         "documents_ok": _dir_readable("Documents"),
         "downloads_ok": _dir_readable("Downloads"),
-        "movies_ok": _dir_readable("Movies"),
+        "movies_ok": _dir_readable("Videos" if sys.platform == "win32" else "Movies"),
         "locations": locs,
         "all_locations_readable": all(x["readable"] for x in locs if x["online"]),
         "free_gb": free_gb,
@@ -1377,7 +1519,7 @@ def permissions_status():
         "accessibility_ok": accessibility_trusted(),
         "nle_extensions": NX.extensions_status(),
         "installed_nles": editor_settings_public(s)["installed_nles"],
-        "efficiency_qos": bool(sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy")),
+        "efficiency_qos": bool((sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy")) or sys.platform == "win32"),
         "onboarding_done": bool(s.get("onboarding_done")),
     }
 
@@ -1448,6 +1590,31 @@ def detect_nles(force=False):
                 running.add("fcp")
         except Exception:
             pass
+    elif sys.platform == "win32":
+        for pf_env in ("ProgramFiles", "ProgramW6432"):
+            pf = os.environ.get(pf_env) or r"C:\Program Files"
+            adobe_dir = os.path.join(pf, "Adobe")
+            if os.path.isdir(adobe_dir):
+                try:
+                    for sub in sorted(os.listdir(adobe_dir)):
+                        if "adobe premiere pro" in sub.lower():
+                            exe_p = os.path.join(adobe_dir, sub, "Adobe Premiere Pro.exe")
+                            if os.path.isfile(exe_p):
+                                installed["premiere"] = {"id": "premiere", "label": "Premiere", "full_name": sub, "app": exe_p}
+                except OSError:
+                    pass
+            res_exe = os.path.join(pf, "Blackmagic Design", "DaVinci Resolve", "Resolve.exe")
+            if os.path.isfile(res_exe):
+                installed["resolve"] = {"id": "resolve", "label": "Resolve", "full_name": "DaVinci Resolve", "app": res_exe}
+        try:
+            tl = (subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True,
+                                 timeout=4, **L.subproc_kw()).stdout or "").lower()
+            if "adobe premiere pro.exe" in tl:
+                running.add("premiere")
+            if '"resolve.exe"' in tl or "resolve.exe" in tl:
+                running.add("resolve")
+        except Exception:
+            pass
 
     for k, info in installed.items():
         info["running"] = (k in running)
@@ -1480,6 +1647,9 @@ def default_pulls_staging_dir():
         d = os.path.join(data_dir(), "Project_SFX_Pulls")
     elif sys.platform == "darwin":
         d = os.path.join(os.path.expanduser("~/Movies"), "Search FX Pulls")
+    elif sys.platform == "win32":
+        vids = os.path.join(os.path.expanduser("~"), "Videos")
+        d = os.path.join(vids, "Search FX Pulls") if os.path.isdir(vids) else os.path.join(data_dir(), "Project_SFX_Pulls")
     else:
         d = os.path.join(data_dir(), "Project_SFX_Pulls")
     os.makedirs(d, exist_ok=True)
@@ -1526,7 +1696,9 @@ def editor_settings_public(s=None):
     tgt_pref = s.get("nle_target") if s.get("nle_target") in ("auto", "premiere", "resolve", "fcp", "finder") else "auto"
     resolved = nles["default_target"] if tgt_pref == "auto" else tgt_pref
     inst = nles["installed"].get(resolved)
-    btn_label = inst["label"] if inst else ("Finder" if resolved == "finder" else resolved.title())
+    fm_short = "Explorer" if sys.platform == "win32" else "Finder"
+    fm_full = "File Explorer" if sys.platform == "win32" else "Finder"
+    btn_label = inst["label"] if inst else (fm_short if resolved == "finder" else resolved.title())
     return {
         "project_sfx_dir": p,
         "project_sfx_name": os.path.basename(p.rstrip(os.sep)) if p else "",
@@ -1535,7 +1707,7 @@ def editor_settings_public(s=None):
         "nle_target": tgt_pref,
         "resolved_nle": resolved,
         "nle_label": btn_label,
-        "nle_full_name": inst["full_name"] if inst else "Finder",
+        "nle_full_name": inst["full_name"] if inst else fm_full,
         "nle_running": bool(inst and inst.get("running")),
         "nle_auto_place": bool(s.get("nle_auto_place")),
         "accessibility_ok": accessibility_trusted(),
@@ -1572,7 +1744,11 @@ def stage_file_in_project(src_path, dest_dir=None):
 def _try_resolve_direct_script(clip_path):
     """When DaVinci Resolve's free local Python scripting module is available & active, import clip into a
     'Search FX' Media Pool bin and append/place directly on the active timeline."""
-    mod_dir = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
+    if sys.platform == "win32":
+        pdata = os.environ.get("PROGRAMDATA") or r"C:\ProgramData"
+        mod_dir = os.path.join(pdata, "Blackmagic Design", "DaVinci Resolve", "Support", "Developer", "Scripting", "Modules")
+    else:
+        mod_dir = "/Library/Application Support/Blackmagic Design/DaVinci Resolve/Developer/Scripting/Modules"
     if not os.path.isdir(mod_dir):
         return False, ""
     try:
@@ -1600,34 +1776,29 @@ def _try_resolve_direct_script(clip_path):
 
 
 def send_clip_to_nle(clip_path, target=None, auto_place=None):
-    """Copy file to macOS clipboard and send directly to Premiere Pro, DaVinci Resolve, Final Cut Pro, or Finder."""
+    """Copy file to OS clipboard and send directly to Premiere Pro, DaVinci Resolve, Final Cut Pro, Finder, or Explorer."""
     s = load_settings()
     ed = editor_settings_public(s)
     resolved = ed["resolved_nle"] if (not target or target == "auto") else target
     want_auto_place = ed["nle_auto_place"] if auto_place is None else bool(auto_place)
     nles = detect_nles()
     inst = nles["installed"].get(resolved)
+    fm_full = "File Explorer" if sys.platform == "win32" else "Finder"
+    paste_key = "Ctrl+V" if sys.platform == "win32" else "⌘V"
 
-    if os.environ.get("SFX_NLE_DRY_RUN") == "1" or sys.platform != "darwin":
+    if os.environ.get("SFX_NLE_DRY_RUN") == "1" or sys.platform not in ("darwin", "win32"):
         return {
             "ok": True,
             "dry_run": True,
             "path": clip_path,
             "nle": resolved,
-            "nle_name": inst["full_name"] if inst else "Finder",
+            "nle_name": inst["full_name"] if inst else fm_full,
             "auto_placed": bool(want_auto_place and ed["accessibility_ok"]),
-            "note": "Staged %s for %s" % (os.path.basename(clip_path), inst["full_name"] if inst else "Finder"),
+            "note": "Staged %s for %s" % (os.path.basename(clip_path), inst["full_name"] if inst else fm_full),
         }
 
-    # 1. Always arm macOS File Clipboard so Cmd+V pastes the WAV into any NLE bin/timeline immediately
-    try:
-        subprocess.run(
-            ["osascript", "-e", "on run argv", "-e", "set the clipboard to (POSIX file (item 1 of argv))",
-             "-e", "end run", clip_path],
-            capture_output=True, text=True, timeout=6,
-        )
-    except Exception:
-        pass
+    # 1. Always arm OS File Clipboard (macOS POSIX file or Win32 CF_HDROP) so Cmd+V / Ctrl+V pastes immediately
+    L.copy_file_to_clipboard(clip_path)
 
     # 2. Dispatch to target NLE
     if resolved == "resolve":
@@ -1635,6 +1806,35 @@ def send_clip_to_nle(clip_path, target=None, auto_place=None):
         if ok_dvr:
             return {"ok": True, "path": clip_path, "nle": "resolve", "nle_name": "DaVinci Resolve",
                     "auto_placed": True, "note": msg_dvr}
+
+    if sys.platform == "win32":
+        if inst and os.path.isfile(inst["app"]):
+            try:
+                subprocess.Popen([inst["app"], os.path.normpath(clip_path)], **L.subproc_kw())
+            except Exception:
+                pass
+            hint = (
+                "Loaded in %s (copied to SFX folder) — press . to drop at playhead or %s to paste" % (inst["label"], paste_key)
+                if resolved == "premiere"
+                else "Sent to %s (copied to SFX folder & clipboard — press %s on timeline)" % (inst["full_name"], paste_key)
+            )
+            return {
+                "ok": True,
+                "path": clip_path,
+                "nle": resolved,
+                "nle_name": inst["full_name"],
+                "auto_placed": False,
+                "note": hint,
+            }
+        L.reveal_in_file_manager(clip_path)
+        return {
+            "ok": True,
+            "path": clip_path,
+            "nle": "finder",
+            "nle_name": fm_full,
+            "auto_placed": False,
+            "note": "Copied to SFX folder & clipboard (%s to paste into your NLE)" % paste_key,
+        }
 
     if inst and os.path.isdir(inst["app"]):
         subprocess.Popen(["open", "-a", inst["app"], clip_path])
@@ -1663,7 +1863,7 @@ def send_clip_to_nle(clip_path, target=None, auto_place=None):
             "note": hint,
         }
 
-    subprocess.Popen(["open", "-R", clip_path])
+    L.reveal_in_file_manager(clip_path)
     return {
         "ok": True,
         "path": clip_path,
