@@ -350,6 +350,8 @@
     cursor:pointer;padding:0;transition:background .14s,color .14s;
   }
   .icon-pill:hover{background:var(--bg-pill-h);color:var(--ink)}
+  .icon-pill svg{transition:transform .42s var(--ease)}
+  .icon-pill.spinning svg{transform:rotate(360deg)}
   html[data-theme="neobrutalism"] .icon-pill{border:2px solid var(--b-strong);color:var(--ink);background:var(--paper)}
 
   .brand{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;cursor:pointer;flex:0 0 auto}
@@ -1361,6 +1363,9 @@
         <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z"/></svg></span>
         <span class="ub-lbl">Project SFX</span>
       </button>
+      <button type="button" class="icon-pill" id="refreshAppBtn" title="Refresh Workspace &amp; Studio (⌘R · Shift-click for Hard Reload)" aria-label="Refresh Workspace">
+        <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
+      </button>
       <button class="home themebtn" id="themeBtn" title="Theme & Typography Studio" aria-label="Themes">
         <span class="vi sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor"/><path d="M12 21a3 3 0 0 0 3-3c0-1.6-1.2-2.4-1.2-3.5 0-1.2 1.2-2 2.5-2h3.8"/></svg></span>
         <span class="ub-lbl">Themes</span>
@@ -2103,11 +2108,13 @@ function applyMode(){
 
 async function setMode(k){
   if (k === 'video') {
-    if (S.view === 'video') return;
+    const alreadyVid = S.view === 'video';
     audio.pause();
     S.view = 'video';
+    try { localStorage.setItem('searchfx.view', 'video'); } catch (e) {}
     applyMode();
-    await loadSpotState();
+    await loadSpotState(false, {forceVideoCheck: alreadyVid});
+    if (alreadyVid) toast('Studio workspace synced');
     return;
   }
   k = k === 'music' ? 'music' : 'sfx';
@@ -2115,7 +2122,8 @@ async function setMode(k){
   if (!wasVid && k === S.kind) return;
   if (wasVid) pauseSpotPlayback();
   S.view = 'search';
-  S.kind = k; try { localStorage.setItem('searchfx.kind', k); } catch (e) {}
+  S.kind = k;
+  try { localStorage.setItem('searchfx.view', 'search'); localStorage.setItem('searchfx.kind', k); } catch (e) {}
   S.f.len = ''; S.f.kind = '';
   document.querySelectorAll('.seg').forEach(seg => { if (seg.dataset.f !== 'ch' && seg.dataset.f !== 'loc') seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '')); });
   applyMode();
@@ -2181,6 +2189,7 @@ async function status(markActive){
     const kd = s.kinds || {};
     $('#cSfx').textContent = (kd.sfx != null ? kd.sfx : s.files).toLocaleString();
     $('#cMusic').textContent = (kd.music || 0).toLocaleString();
+    if (typeof s.spot_cues === 'number') $('#cVideo').textContent = s.spot_cues.toLocaleString();
     $('#tMode').textContent = s.semantic ? (s.with_audio ? 'Listening' : 'Model ready') : 'Keywords';
     $('#tMode').parentElement.title = s.semantic ? (s.with_audio ? 'Search matches how the sounds actually sound, as well as their names' : 'The listening model is installed; the sounds haven\'t been listened to yet') : 'Search matches names and metadata only';
     $('#tUpdated').textContent = when;
@@ -2300,7 +2309,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.2.0');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.1');
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   renderOta(s);
   const none = !S.locs.length;
@@ -4410,36 +4419,132 @@ function buildWaveSvgPath(peaks, fadeInFrac, fadeOutFrac, volPts){
   return `<svg class="cl-wv" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${bars}" stroke="currentColor" stroke-width="0.9" fill="none"/><path d="${env}" stroke="currentColor" stroke-width="1.4" stroke-opacity="0.75" fill="none"/></svg>`;
 }
 
+function scheduleBatchPeaksFetch(){
+  if (SpotAudio._pkBatchTimer || !SpotAudio._pkWanted || !SpotAudio._pkWanted.size) return;
+  SpotAudio._pkBatchTimer = setTimeout(async () => {
+    SpotAudio._pkBatchTimer = 0;
+    const ids = Array.from(SpotAudio._pkWanted).slice(0, 96);
+    ids.forEach(x => SpotAudio._pkWanted.delete(x));
+    if (!ids.length) return;
+    try {
+      const r = await fetch('/api/peaks_batch', {method: 'POST', body: JSON.stringify({indices: ids})});
+      if (r.status === 503) {
+        ids.forEach(x => SpotAudio._pkWanted.add(x));
+        setTimeout(scheduleBatchPeaksFetch, 800);
+        return;
+      }
+      const d = await r.json();
+      const map = (d && d.peaks) || {};
+      let added = 0;
+      for (const k of Object.keys(map)) {
+        if (Array.isArray(map[k]) && map[k].length) {
+          S.peakCache.set(+k, map[k]);
+          added++;
+        }
+      }
+      if (added > 0 && S.view === 'video') renderSpotView(true);
+      if (SpotAudio._pkWanted.size) scheduleBatchPeaksFetch();
+    } catch (e) {}
+  }, 65);
+}
+
 function getCuePeaks(c, cand){
   if (cand && Array.isArray(cand.peaks) && cand.peaks.length) return cand.peaks;
   if (cand && typeof cand.i === 'number') {
     if (S.peakCache.has(cand.i)) return S.peakCache.get(cand.i).slice(0, 56);
     if (SpotAudio.clipPeaks.has(`i:${cand.i}`)) return SpotAudio.clipPeaks.get(`i:${cand.i}`);
-    // Lazy-fetch waveform peaks once in background for crisp timeline & cue-row rendering
-    if (!SpotAudio._pkInFlight) SpotAudio._pkInFlight = new Set();
-    if (!SpotAudio._pkInFlight.has(cand.i) && SpotAudio._pkInFlight.size < 3) {
-      SpotAudio._pkInFlight.add(cand.i);
-      fetch('/api/peaks?i=' + cand.i).then(r => r.json()).then(d => {
-        SpotAudio._pkInFlight.delete(cand.i);
-        if (d && Array.isArray(d.peaks) && d.peaks.length) {
-          S.peakCache.set(cand.i, d.peaks);
-          clearTimeout(SpotAudio._pkRepaintT);
-          SpotAudio._pkRepaintT = setTimeout(() => { if (S.view === 'video') renderSpotView(true); }, 120);
-        }
-      }).catch(() => { SpotAudio._pkInFlight.delete(cand.i); });
+    if (!SpotAudio._pkWanted) SpotAudio._pkWanted = new Set();
+    if (!SpotAudio._pkAsked) SpotAudio._pkAsked = new Set();
+    if (!SpotAudio._pkAsked.has(cand.i)) {
+      SpotAudio._pkAsked.add(cand.i);
+      SpotAudio._pkWanted.add(cand.i);
+      scheduleBatchPeaksFetch();
     }
   }
   if (SpotAudio.clipPeaks.has(`cid:${c.id}`)) return SpotAudio.clipPeaks.get(`cid:${c.id}`);
   return null;
 }
 
-async function loadSpotState(fromPoll){
+async function loadSpotState(fromPoll, opts){
+  const o = opts || {};
+  for (let attempt = 0; attempt < (fromPoll ? 1 : 2); attempt++) {
+    try {
+      const resp = await fetch('/api/spot?_t=' + Date.now(), {cache: 'no-store'});
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const d = await resp.json();
+      S.spot = d;
+      if (d.studio) { S.studio = d.studio; renderStudioSidebar(); }
+      if (o.forceVideoCheck) S.spotVidKey = '';
+      renderSpotView(fromPoll);
+      return true;
+    } catch (e) {
+      if (!fromPoll && attempt === 0) {
+        await new Promise(r => setTimeout(r, 420));
+        continue;
+      }
+      console.error('[SearchFX Studio loadSpotState]', e);
+      if (!fromPoll && S.view === 'video') {
+        const jb = $('#spotJobBanner');
+        if (jb) {
+          jb.hidden = false;
+          $('#spotJobMsg').textContent = 'Studio session is still waking up — click Refresh (⌘R) to reload.';
+          $('#spotJobAct').innerHTML = '<button class="btn sm y" id="spotRetryLoadBtn">Refresh Studio</button>';
+          $('#spotJobBar').hidden = true;
+          const rb = $('#spotRetryLoadBtn');
+          if (rb) rb.onclick = () => refreshWorkspace(false);
+        }
+      }
+      return false;
+    }
+  }
+  return false;
+}
+
+async function refreshWorkspace(hardReload){
+  const btn = $('#refreshAppBtn');
+  if (hardReload) {
+    toast('Reloading Search FX…', 1200);
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.reload_window) {
+      const ok = await api.reload_window();
+      if (ok) return;
+    }
+    location.replace('/?_r=' + Date.now());
+    return;
+  }
+  if (btn) {
+    btn.classList.remove('spinning');
+    void btn.offsetWidth;
+    btn.classList.add('spinning');
+    setTimeout(() => btn.classList.remove('spinning'), 460);
+  }
+  if (SpotAudio._pkAsked) SpotAudio._pkAsked.clear();
+  S.guidePeaksKey = '';
   try {
-    const d = await (await fetch('/api/spot')).json();
-    S.spot = d;
-    if (d.studio) { S.studio = d.studio; renderStudioSidebar(); }
-    renderSpotView(fromPoll);
+    const thResp = await fetch('/api/theme', {cache: 'no-store'});
+    if (thResp.ok) {
+      const thD = await thResp.json();
+      if (thD && thD.theme) applyThemeDom(thD.theme);
+    }
   } catch (e) {}
+  await Promise.all([
+    status(true),
+    facets(),
+    loadSpotState(false, {forceVideoCheck: true}),
+  ]);
+  if (S.view !== 'video' && $('#q') && $('#q').value.trim()) await run();
+  drawWave();
+  toast(S.view === 'video' ? 'Studio & timeline refreshed' : 'Workspace refreshed', 1800);
+}
+
+async function hydrateStudioBoot(){
+  let wantStudio = false;
+  try { wantStudio = localStorage.getItem('searchfx.view') === 'video'; } catch (e) {}
+  if (wantStudio) {
+    S.view = 'video';
+    applyMode();
+  }
+  await loadSpotState(!wantStudio);
 }
 
 function renderSpotView(fromPoll){
@@ -6538,7 +6643,13 @@ $('#fxEchoQuick').addEventListener('click', e => {
   }));
 }
 
+if ($('#refreshAppBtn')) $('#refreshAppBtn').onclick = e => refreshWorkspace(!!(e && e.shiftKey));
 document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'r' || e.key === 'R')) {
+    e.preventDefault();
+    refreshWorkspace(!!e.shiftKey);
+    return;
+  }
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'i' || e.key === 'I') && S.view === 'video') {
     e.preventDefault(); toggleFxInspector(); return;
   }
@@ -6647,7 +6758,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'g') { e.preventDefault(); setMode('video'); }
 });
 document.addEventListener('click', e => { if (!e.detail) return; setTimeout(() => { const a = document.activeElement; if (a && a !== $('#q') && (a.tagName === 'BUTTON' || a.tagName === 'INPUT')) a.blur(); }, 0); });
-loadPlayer(); renderPlayer(); status(true); facets(); $('#q').focus();
+loadPlayer(); renderPlayer(); hydrateStudioBoot(); status(true); facets(); if (S.view !== 'video') $('#q').focus();
 </script>
 </body>
 </html>

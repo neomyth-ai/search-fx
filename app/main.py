@@ -112,6 +112,9 @@ def run_worker(argv):
     elif name == "spotter":
         import spotter
         spotter.main(args)
+    elif name == "mcp":
+        import mcp_server
+        mcp_server.main(args)
     else:
         sys.stderr.write("unknown worker: %s\n" % name)
         sys.exit(2)
@@ -327,6 +330,17 @@ class Bridge(object):
             return True
         return False
 
+    def reload_window(self):
+        if self.window is not None:
+            try:
+                base = str(self.window.get_current_url() or "").split("?")[0]
+                if base.startswith("http://127.0.0.1:"):
+                    self.window.load_url("%s?_r=%d" % (base, int(time.time() * 1000)))
+                    return True
+            except Exception:
+                pass
+        return False
+
 
 # ------------------------------------------------------------------ self test (used by the build)
 def _tone_wav(path, freq, secs=2.0, sr=44100):
@@ -441,7 +455,7 @@ def main():
         return
     bridge = Bridge()
     win = webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1080, 680), js_api=bridge,
-                                background_color="#F2ECE1", text_select=True)
+                                background_color="#09090B", text_select=True)
     bridge.window = win
 
     def _quit_for_ota():

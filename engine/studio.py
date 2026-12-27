@@ -46,7 +46,7 @@ import fx_dsp as FX
 import spotter as SP
 
 STUDIO_EDITION = "free_beta"
-STUDIO_VERSION = "2.3.0"
+STUDIO_VERSION = "2.3.1"
 MARKER_COLORS = ("gold", "red", "emerald", "cyan", "violet")
 
 LOUDNESS_TARGETS = {
@@ -421,16 +421,27 @@ class StudioManager(object):
                 "redo_count": len(self._redo.get(ep_id) or []),
             }
 
-    def load_active_session(self, legacy_spot_session_path=None):
+    def load_active_session(self, legacy_spot_session_path=None, readonly=False):
         with self._lock:
             m = self.ensure_initialized(legacy_spot_session_path)
             ep_id = m.get("active_episode_id") or ""
             if not ep_id:
                 return None
             p = self._session_path(ep_id)
+            try:
+                st = os.stat(p)
+                sig = (ep_id, st.st_mtime_ns, st.st_size)
+            except OSError:
+                sig = None
+            cache = getattr(self, "_sess_cache", None)
+            if sig is not None and cache is not None and cache[0] == sig:
+                return cache[1] if readonly else copy.deepcopy(cache[1])
             sess = L.read_json(p)
             if isinstance(sess, dict):
-                return self._hydrate_session_defaults(sess)
+                self._hydrate_session_defaults(sess)
+                if sig is not None:
+                    self._sess_cache = (sig, sess)
+                return sess if readonly else copy.deepcopy(sess)
             return None
 
     def save_active_session(self, sess, push_history=False, prev_sess=None):
@@ -474,7 +485,13 @@ class StudioManager(object):
                 self._redo[ep_id] = []
 
             self._hydrate_session_defaults(sess)
-            L.write_json(self._session_path(ep_id), sess)
+            p_sess = self._session_path(ep_id)
+            L.write_json(p_sess, sess)
+            try:
+                st_now = os.stat(p_sess)
+                self._sess_cache = ((ep_id, st_now.st_mtime_ns, st_now.st_size), copy.deepcopy(sess))
+            except OSError:
+                self._sess_cache = None
 
             for p in m["projects"]:
                 for ep in p.get("episodes", []):

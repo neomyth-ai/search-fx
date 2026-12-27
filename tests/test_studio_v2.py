@@ -48,8 +48,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION is 2.3.0 and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.3.0" and os.path.isfile(mit_lic_p)
+check("VERSION matches STUDIO_VERSION (2.3.1) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.3.1" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 

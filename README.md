@@ -4,14 +4,14 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on your Mac. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.0/Search-FX-2.3.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.3.0-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.3.0 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.1/Search-FX-2.3.1-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.3.1-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.3.1 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.0/Search-FX-2.3.0-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.3.0-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.0 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.1/Search-FX-2.3.1-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.3.1-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.1 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.3.0">
-      <img src="https://img.shields.io/badge/Release-v2.3.0%20Apple%20Studio%20Pro%20%26%208--Module%20FX%20Suite-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.3.0" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.3.1">
+      <img src="https://img.shields.io/badge/Release-v2.3.1%20Instant%20Studio%2C%20Agentic%20CLI%20%26%20MCP-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.3.1" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -110,7 +110,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## How To Use It
 
-1. **Install:** Open `Search-FX-2.3.0-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.3.0-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+1. **Install:** Open `Search-FX-2.3.1-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.3.1-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
    - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX** without opening another DMG.
    - *Using a third-party DMG helper (such as Vorssaint)?* If a helper intercepts dragging on your first install with *"Could not install"*, select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
@@ -134,6 +134,7 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 | `Enter` | Reveal file in Finder |
 | `s` | Find acoustically similar sounds (*More like this*) |
 | `t` / `g` | Switch between **SFX** and **Music** / Open **SearchFX Studio** |
+| `⌘R` / `⇧⌘R` | **↻ Refresh Workspace & Studio** (re-syncs drives, Studio projects & timeline; `⇧⌘R` or `Shift+Click` for hard reload) |
 | `⌘I` / `⌥⌘C` / `⌥⌘V` *(in Studio)* | Toggle **Apple FX Inspector Drawer** / **Copy FX Chain** / **Paste FX Chain** onto selected or marked cues |
 | `⌘Z` / `⇧⌘Z` *(in Studio)* | Multi-step **Undo** / **Redo** across all timeline, FX & cue edits |
 | `x` / `Shift+M` *(in Studio)* | **✂ Split** selected clip at red playhead / Add color-coded **⚑ SMPTE Timeline Marker** |
@@ -143,14 +144,42 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ---
 
-## Command-Line & AI Agent Workflow
+## AI Agentic Workflow & Built-In MCP Server (`NEW in v2.3.1`)
 
-With `Search FX.app` installed in `/Applications`, scripts and AI filmmaking agents can query every connected sound library directly from Terminal and get exact Finder paths or JSON:
+Search FX is engineered from the ground up for **AI filmmaking swarms, Claude Code, Antigravity, Cursor, and automated post-production scripts**:
+
+- **`~4 ms` Live-Daemon Fast Path (`0 MB` extra RAM):** When `Search FX.app` is open, CLI and MCP calls automatically route through its in-memory local engine via `runtime_server.json` instead of cold-loading ONNX models, falling back seamlessly to offline disk indexing when closed.
+- **Token-Lean `--compact` / `--agent` Output (`~85%` fewer LLM tokens) + Exact `peak_offset_s` Hit Alignment:** Every compact search hit includes `peak_offset_s` (the exact second where the audio waveform transient peaks) so AI video editors align hits to frame cuts without extra `ffmpeg` probes.
+- **1-Command FX Pull & Headless Studio Delivery (`pull`, `studio`, `schema`):**
 
 ```bash
-"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx search "slow wooden door creak, stone room" --top 5
-"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx layers "storm wind" "distant thunder" "rain on tin roof"
-"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx search "tense strings building" --mode music --json
+# Self-describing ~350-token agent capability & state manifest
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx schema --compact
+
+# Token-lean search & multi-layer sound search with exact transient `peak_offset_s`
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx search "slow wooden door creak, stone room" --top 5 --compact
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx layers "storm wind" "distant thunder" "rain on tin roof" --compact
+
+# Stage a sound with sub-clip trim, pitch shift, or any 8-module Story FX preset (48 kHz 24-bit WAV, originals untouched)
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx pull "heavy iron blade clash" --dest ./Episode04/SFX --preset temple_echo --out Shot04_Clash --compact
+
+# Headless Studio spotting, cue inspection, FX sculpting & -16.0 LUFS / Premiere / Resolve final delivery
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx studio cues --compact
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx studio spot ./Episode04_Cut.mp4 --density balanced --compact
+"/Applications/Search FX.app/Contents/MacOS/Search FX" --sfx-run sfx studio deliver --format all --target neomyth_ott --out-dir ./Episode04/Exports --compact
+```
+
+- **Built-In Zero-Dependency STDIO MCP Server (`sfx_schema`, `sfx_search`, `sfx_pull_fx`, `sfx_studio_cues`, `sfx_studio_deliver`):**
+
+```json
+{
+  "mcpServers": {
+    "search-fx": {
+      "command": "/Applications/Search FX.app/Contents/MacOS/Search FX",
+      "args": ["--sfx-run", "mcp"]
+    }
+  }
+}
 ```
 
 ---
