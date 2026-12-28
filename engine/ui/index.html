@@ -2791,7 +2791,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.0');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.1');
   requestAnimationFrame(syncModeSlidePill);
   const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
@@ -3878,7 +3878,7 @@ function paintTour(){
     body.innerHTML = `
       <p class="tour-lead">Install the Premiere Pro and DaVinci Resolve plugins in one click and pick your studio theme:</p>
       <div class="pgrid">
-        <div class="pcard"><div class="ptop"><b>Premiere Pro &amp; Resolve Plugins</b><span class="pbadge${bothOk ? '' : ' warn'}">${bothOk ? 'Installed' : '1-Click Setup'}</span></div><p>Dock SearchFX Studio directly inside Premiere Pro and DaVinci Resolve.</p><div class="pacts"><button class="btn sm y" id="tInstallExt">${bothOk ? 'Reinstall Plugins' : 'Install Plugins'}</button></div></div>
+        <div class="pcard"><div class="ptop"><b>Premiere Pro &amp; Resolve Plugins</b><span class="pbadge${bothOk ? '' : ' warn'}">${bothOk ? 'Installed' : '1-Click Setup'}</span></div><p>Dock SearchFX Studio inside Premiere Pro and DaVinci Resolve (quit and reopen Premiere Pro once after installing).</p><div class="pacts"><button class="btn sm y" id="tInstallExt">${bothOk ? 'Reinstall Plugins' : 'Install Plugins'}</button></div></div>
         <div class="pcard"><div class="ptop"><b>Studio Themes &amp; Bundled Fonts</b><span class="pbadge">${esc(S.theme.theme || 'aurora')}</span></div><p>Five architectural themes in Light or Dark mode with five self-hosted Regular 400 typefaces.</p><div class="pacts"><button class="btn sm y" id="tOpenThemes">Open Theme Studio…</button></div></div>
       </div>`;
     const ie = $('#tInstallExt'); if (ie) ie.onclick = async () => { ie.disabled = true; const d = await (await fetch('/api/extensions', {method: 'POST', body: JSON.stringify({action: 'install'})})).json(); if (d.ok) { S.extensions = d.extensions; toast('Installed Premiere & Resolve plugins'); refreshPerms(); } };
@@ -6717,12 +6717,14 @@ async function openExtensionsModal(){
     if (r && r.extensions) S.extensions = r.extensions;
   } catch (e) {}
   const ex = S.extensions || {};
+  const restartKey = IS_WIN ? 'Ctrl+Q' : '⌘Q';
   const html = `
     <h3>${VSVG.plugin}<span>Premiere Pro &amp; DaVinci Resolve Plugins</span></h3>
     <p>Install SearchFX Studio directly inside your editing software in one click — local-only, zero cloud account required.</p>
     <div class="pcard" style="margin-bottom:10px">
       <div class="ptop"><b>Adobe Premiere Pro CEP Panel (2020–2027+)</b><span class="pbadge${ex.premiere_installed ? '' : ' warn'}">${ex.premiere_installed ? 'Installed' : 'Not installed'}</span></div>
       <p>Open via Window → Extensions → SearchFX Studio.</p>
+      <p style="margin-top:4px;opacity:.82">If Premiere Pro was already open during install, quit Premiere Pro (${restartKey}) and reopen it once so the Extensions menu refreshes.</p>
     </div>
     <div class="pcard" style="margin-bottom:12px">
       <div class="ptop"><b>DaVinci Resolve Integration Script</b><span class="pbadge${ex.resolve_installed ? '' : ' warn'}">${ex.resolve_installed ? 'Installed' : 'Not installed'}</span></div>
@@ -6735,7 +6737,7 @@ async function openExtensionsModal(){
     if (ib) ib.onclick = async () => {
       ib.disabled = true; ib.textContent = 'Installing…';
       const d = await (await fetch('/api/extensions', {method: 'POST', body: JSON.stringify({action: 'install'})})).json();
-      if (d && d.ok) { S.extensions = d.extensions; if (modal.close) modal.close('ok'); toast('Installed Premiere Pro Extension & DaVinci Resolve Script', 3800); }
+      if (d && d.ok) { S.extensions = d.extensions; if (modal.close) modal.close('ok'); toast('Installed plugins — quit (' + restartKey + ') & reopen Premiere Pro to see SearchFX Studio', 5200); }
     };
   }, 20);
   await p;

@@ -1257,6 +1257,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "*")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, X-SFX, X-SFX-Token")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
         for k, v in (extra or {}).items():
             self.send_header(k, v)
         self.end_headers()
@@ -1296,6 +1297,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Content-Length", str(end - start + 1))
+        if (self.headers.get("Origin") or "").strip().lower() in ("null", "file://") or self._ext_authed():
+            self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "*")
+            self.send_header("Access-Control-Allow-Private-Network", "true")
         self.end_headers()
         if getattr(self, "_head_only", False):
             return
@@ -1346,9 +1350,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if host not in ("127.0.0.1", "localhost", "::1", ""):
             return self._send(403, {"error": "local only"})
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "http://127.0.0.1")
+        self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-SFX, X-SFX-Token")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Content-Length", "0")
         self.end_headers()
 
@@ -1393,7 +1398,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             cfg = A.theme_settings_public() if APP_MODE else {"theme": "neobrutalism", "color_mode": "light", "font_family": "mono", "wallpaper": {"mode": "none", "blur": 14, "dim": 18}}
             return self._send(200, {"ok": True, "theme": cfg})
         if u.path == "/api/extensions":
-            return self._send(200, {"ok": True, "extensions": NX.extensions_status()})
+            return self._send(200, {"ok": True, "extensions": NX.ensure_installed_extensions_current()})
         if u.path in ("/api/agent", "/api/agent/schema"):
             touch_active()
             sess_now = _peek_spot_session()
@@ -3019,6 +3024,10 @@ def bind(port):
 
 
 def boot():
+    try:
+        NX.ensure_installed_extensions_current()
+    except Exception:
+        pass
     load_index()
     if not APP_MODE:
         L.note_where()

@@ -31,6 +31,7 @@ REPO = os.path.dirname(HERE)
 ENGINE = os.path.join(REPO, "engine")
 sys.path.insert(0, ENGINE)
 import studio as ST  # noqa: E402
+import nle_extensions as NX  # noqa: E402
 
 CLAP_FIXTURE = os.path.join(HERE, "fixtures", "models", "clap")
 W = os.path.realpath(tempfile.mkdtemp(prefix="sfx-test_studio_v2-"))
@@ -48,8 +49,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION matches STUDIO_VERSION (2.4.0) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.4.0" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
+check("VERSION matches STUDIO_VERSION (2.4.1) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.4.1" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -506,18 +507,41 @@ check("Premiere .xml & Resolve .fcpxml export Option 2A Wet-FX WAVs on active tr
       and len(froot.findall(".//marker")) >= 1,
       {"tracks": track_names, "wet_fx_files": exp.get("wet_fx_files"), "sfx_dir_files": sfx_files_on_disk})
 
-# Workflow C: 1-Click Premiere Pro CEP Extension & DaVinci Resolve Script Installer + Token Auth Security
+# Workflow C: 1-Click Premiere Pro CEP Extension & DaVinci Resolve Script Installer + Auto-Heal + Token Auth Security
 fake_home = os.path.join(W, "fake_home")
 ext_inst = api("api/extensions", {"action": "install", "base_root": fake_home})
 ext_info = ext_inst.get("extensions") or {}
-manifest_root = ET.parse(os.path.join(ext_info["premiere_dir"], "CSXS", "manifest.xml")).getroot()
+manifest_path = os.path.join(ext_info["premiere_dir"], "CSXS", "manifest.xml")
+manifest_root = ET.parse(manifest_path).getroot()
+req_rt = manifest_root.find("./ExecutionEnvironment/RequiredRuntimeList/RequiredRuntime")
+sz_w = int(manifest_root.findtext("./DispatchInfoList/Extension/DispatchInfo/UI/Geometry/Size/Width") or "0")
+min_w = int(manifest_root.findtext("./DispatchInfoList/Extension/DispatchInfo/UI/Geometry/MinSize/Width") or "0")
+max_w = int(manifest_root.findtext("./DispatchInfoList/Extension/DispatchInfo/UI/Geometry/MaxSize/Width") or "0")
 py_compile.compile(ext_info["resolve_script"], doraise=True)
-check("1-click NLE Plugin installer writes valid Premiere Pro CEP extension (CSXS manifest + host.jsx) and Resolve script",
+check("1-click NLE Plugin installer writes Adobe PlugPlug-valid CEP ExtensionManifest Version 7.0 (CSXS 6.0, valid Geometry) and Resolve script",
       ext_inst.get("ok") and ext_info.get("all_installed") is True
       and manifest_root.tag == "ExtensionManifest"
+      and manifest_root.attrib.get("Version") in NX.VALID_CEP_MANIFEST_VERSIONS
+      and manifest_root.attrib.get("Version") == "7.0"
+      and req_rt is not None and req_rt.attrib.get("Name") == "CSXS" and req_rt.attrib.get("Version") == "6.0"
+      and (0 < min_w <= sz_w <= max_w)
       and os.path.isfile(os.path.join(ext_info["premiere_dir"], "jsx", "host.jsx"))
       and os.path.isfile(os.path.join(ext_info["premiere_dir"], "client.js")),
-      ext_info)
+      {"manifest_ver": manifest_root.attrib.get("Version"), "rt": req_rt.attrib if req_rt is not None else None,
+       "geom_w": (min_w, sz_w, max_w)})
+
+# Simulate upgrading from an older Search FX with broken ExtensionManifest Version="9.0" on disk: auto-heal must rewrite it to 7.0!
+with open(manifest_path, "r", encoding="utf-8") as mf:
+    stale_xml = mf.read().replace('Version="7.0"', 'Version="9.0"', 1)
+with open(manifest_path, "w", encoding="utf-8") as mf:
+    mf.write(stale_xml)
+healed = NX.ensure_installed_extensions_current(base_root=fake_home, enable_csxs_debug=False)
+healed_root = ET.parse(manifest_path).getroot()
+check("ensure_installed_extensions_current auto-heals stale CEP ExtensionManifest Version='9.0' to '7.0' on Search FX startup",
+      healed.get("auto_upgraded") is True
+      and healed.get("premiere_current") is True
+      and healed_root.attrib.get("Version") == "7.0",
+      healed)
 
 # Verify runtime_server.json token allows local CEP panel (Origin: file://) while untrusted Origin without token gets 403!
 rt_cfg = json.load(open(os.path.join(DATA_DIR, "runtime_server.json"), "r", encoding="utf-8"))
