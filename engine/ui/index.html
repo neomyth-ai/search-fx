@@ -184,14 +184,23 @@
     --tf-hover:translate(-1px,-1px);--tf-active:translate(1.5px,1.5px);--shell-pad:8px;
   }
 
-  html[data-mode="light"]{--tc-bg:#161a20;--tc-ink:#f3c64f}
+  html[data-mode="dark"],:root{
+    --icon-blue:#2997ff;--icon-blue-on-light:#0066cc;
+    --feat-blue:#0066db;--feat-blue-h:#0070eb;--feat-blue-on:#0055ba;
+  }
+  html[data-mode="light"]{
+    --tc-bg:#161a20;--tc-ink:#f3c64f;
+    --icon-blue:#0066cc;--icon-blue-on-light:#0055b3;
+    --feat-blue:#0066db;--feat-blue-h:#005cc8;--feat-blue-on:#004c9e;
+  }
   html[data-theme="aurora"][data-mode="light"]{--tc-bg:#1d1d1f;--tc-ink:#f5b942}
   html[data-theme="bento"][data-mode="light"]{--tc-bg:#161917;--tc-ink:#f09379}
   html[data-theme="neobrutalism"][data-mode="light"]{--tc-bg:#141414;--tc-ink:#f2c230}
   html[data-theme="aurora"] .topbar{backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)}
-  html[data-theme="aurora"] .wm span{color:var(--blue)}
-  html[data-theme="aurora"] .mode.on .mc{color:var(--blue)}
-  html[data-theme="aurora"] .logo{background:var(--ink);color:var(--paper)}
+  html[data-theme="aurora"] .wm span{color:var(--icon-blue)}
+  html[data-theme="aurora"] .mode.on .mc{color:var(--icon-blue)}
+  html[data-theme="aurora"] .logo{background:var(--ink);color:var(--icon-blue-on-light)}
+  html[data-theme="aurora"][data-mode="light"] .logo{color:#4da6ff}
 
   /* ==========================================================================
      BASE RESET, STRICT REGULAR 400 ENFORCEMENT & CLEAN AMBIENT SURFACES
@@ -245,11 +254,62 @@
     -webkit-backdrop-filter:blur(var(--wp-blur,18px)) saturate(160%);
   }
 
-  /* Crisp Consistent 1.8px Stroke Vector Icons */
-  .vi{width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:-2px}
+  /* Crisp Consistent 1.8px Stroke Vector Icons — Signature Studio Blue Across All Surfaces */
+  .vi{width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:-2px;color:var(--icon-blue)}
   .vi svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   .vi.sm{width:14px;height:14px}
   .vi.lg{width:18px;height:18px}
+  .logo svg{color:var(--icon-blue-on-light)}
+  html[data-theme="bento"][data-mode="light"] .logo svg,
+  html[data-theme="glassmorphism"][data-mode="light"] .logo svg,
+  html[data-theme="cinema"][data-mode="light"] .logo svg{color:#ffffff}
+  .searchbox .s-ico,.ks-search svg,.audio-slate svg{color:var(--icon-blue)!important}
+  .mon-exp-btn .vi{color:#4da6ff}
+  .play svg,.pb svg{color:var(--icon-blue)}
+  .row.playing .play svg,.pb.big svg{color:var(--icon-blue-on-light)}
+  html[data-theme="aurora"][data-mode="light"] .row.playing .play svg,
+  html[data-theme="aurora"][data-mode="light"] .pb.big svg{color:#4da6ff}
+  html[data-theme="bento"][data-mode="light"] .row.playing .play svg,
+  html[data-theme="bento"][data-mode="light"] .pb.big svg,
+  html[data-theme="glassmorphism"][data-mode="light"] .row.playing .play svg,
+  html[data-theme="glassmorphism"][data-mode="light"] .pb.big svg,
+  html[data-theme="cinema"][data-mode="light"] .row.playing .play svg,
+  html[data-theme="cinema"][data-mode="light"] .pb.big svg,
+  .pb.on svg{color:#ffffff}
+  .tl-smb:not(.solo):not(.mute):not(.lock) svg,.sc-mk:not(.on) svg{color:var(--icon-blue)}
+  .btn.y .vi{color:var(--icon-blue-on-light)}
+  html[data-theme="aurora"][data-mode="light"] .btn.y .vi{color:#4da6ff}
+  html[data-theme="bento"][data-mode="light"] .btn.y .vi,
+  html[data-theme="glassmorphism"][data-mode="light"] .btn.y .vi,
+  html[data-theme="cinema"][data-mode="light"] .btn.y .vi,
+  .btn.danger:hover .vi,.btn.rec-on .vi,.btn.nle:hover .vi{color:#ffffff}
+
+  /* Flagship Studio Feature Buttons (FX & Mix — Always Signature Blue, Illuminated Active State When Open) */
+  .btn.btn-feat-blue,
+  html[data-theme="aurora"] .btn.btn-feat-blue,
+  html[data-theme="bento"] .btn.btn-feat-blue{
+    background:var(--feat-blue);color:#ffffff;
+    border:1px solid rgba(255,255,255,.22);
+    box-shadow:var(--sh-btn);
+  }
+  html[data-theme="neobrutalism"] .btn.btn-feat-blue{border:2px solid var(--b-strong);box-shadow:var(--sh-btn)}
+  .btn.btn-feat-blue:hover,
+  html[data-theme="aurora"] .btn.btn-feat-blue:hover,
+  html[data-theme="bento"] .btn.btn-feat-blue:hover{
+    background:var(--feat-blue-h);color:#ffffff;
+    border-color:rgba(255,255,255,.38);
+    box-shadow:var(--sh-btn-h);
+  }
+  .btn.btn-feat-blue.on,
+  html[data-theme="aurora"] .btn.btn-feat-blue.on,
+  html[data-theme="bento"] .btn.btn-feat-blue.on{
+    background:var(--feat-blue-on);color:#ffffff;
+    border-color:#ffffff;
+    box-shadow:0 4px 12px rgba(0,0,0,.46),inset 0 0 0 1px rgba(255,255,255,.76);
+  }
+  .btn.btn-feat-blue .vi{color:#ffffff}
+  .btn.btn-feat-blue .lufs-pill{background:rgba(0,14,36,.34);color:#ffffff}
+  .btn.btn-feat-blue.on .lufs-pill{background:#ffffff;color:#004c9e}
 
   /* ==========================================================================
      UNIFIED CONTROLS & BUTTONS (Min 12px Floor, >=1.35 Line-Height Everywhere)
@@ -263,10 +323,10 @@
     box-shadow:var(--sh-btn);cursor:pointer;white-space:nowrap;
     transition:background .15s var(--ease),border-color .15s var(--ease),box-shadow .15s var(--ease),transform .12s var(--ease);
   }
-  html[data-theme="bento"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on){background:var(--bg-pill);border-color:transparent;box-shadow:none}
-  html[data-theme="bento"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on):hover{background:var(--bg-pill-h)}
-  html[data-theme="aurora"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on){background:var(--bg-pill);border-color:var(--b-subtle);box-shadow:none}
-  html[data-theme="aurora"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on):hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  html[data-theme="bento"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on):not(.btn-feat-blue){background:var(--bg-pill);border-color:transparent;box-shadow:none}
+  html[data-theme="bento"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on):not(.btn-feat-blue):hover{background:var(--bg-pill-h)}
+  html[data-theme="aurora"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on):not(.btn-feat-blue){background:var(--bg-pill);border-color:var(--b-subtle);box-shadow:none}
+  html[data-theme="aurora"] .btn:not(.y):not(.k):not(.nle):not(.danger):not(.okb):not(.on):not(.btn-feat-blue):hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
   .btn:hover{transform:var(--tf-hover);box-shadow:var(--sh-btn-h);background:var(--paper-2)}
   .btn:active{transform:var(--tf-active)}
   .btn:focus-visible,select:focus-visible,input:focus-visible,.icon-pill:focus-visible,.mode:focus-visible,.home:focus-visible{
@@ -420,7 +480,7 @@
   }
   .spot-dens{flex:0 0 auto;width:auto;min-height:28px;padding:3px 24px 3px 9px;font-size:12.5px;line-height:1.38}
   .spot-eng{
-    flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+    flex:0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
     display:inline-flex;align-items:center;gap:5px;
     font:400 12px/1.35 var(--body);border:1px solid var(--b-subtle);
     border-radius:var(--r-btn);padding:4px 9px;background:var(--bg-pill);color:var(--ink);cursor:pointer;white-space:nowrap;
@@ -462,8 +522,8 @@
   .dp-status{font:400 12px/1.45 var(--body);color:var(--mute)}
 
   @media (max-width:1520px){
-    body.spotmode #themeBtn .ub-lbl,body.spotmode #tourBtn .ub-lbl,body.spotmode #miniBtn .ub-lbl{display:none}
-    body.spotmode #themeBtn,body.spotmode #tourBtn,body.spotmode #miniBtn{padding:0 8px}
+    body.spotmode #shortcutsBtn .ub-lbl,body.spotmode #themeBtn .ub-lbl,body.spotmode #tourBtn .ub-lbl,body.spotmode #miniBtn .ub-lbl{display:none}
+    body.spotmode #shortcutsBtn,body.spotmode #themeBtn,body.spotmode #tourBtn,body.spotmode #miniBtn{padding:0 8px}
   }
   @media (max-width:1360px){
     .spot-vmeta{flex:0 1 104px}
@@ -959,6 +1019,13 @@
     padding:10px 14px;display:grid;grid-template-columns:minmax(240px,1.05fr) minmax(290px,1.35fr) minmax(230px,.95fr);
     gap:14px;align-items:stretch;
   }
+  .spot-stage:has(#fxInspector:not([hidden])) .mix-drawer{
+    grid-template-columns:minmax(184px,1fr) minmax(230px,1.25fr) minmax(186px,.95fr);
+    gap:10px;padding:9px 10px;
+  }
+  .spot-stage:has(#fxInspector:not([hidden])) .mx-col+.mx-col{padding-left:10px}
+  .spot-stage:has(#fxInspector:not([hidden])) .mx-faders{gap:4px}
+  .spot-stage:has(#fxInspector:not([hidden])) .mx-strip input[type=range]{width:42px}
   .mx-col{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-width:0}
   .mx-col+.mx-col{border-left:1px solid var(--b-subtle);padding-left:14px}
   .mx-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;font:400 12.5px/1.4 var(--body);color:var(--mute)}
@@ -1359,13 +1426,13 @@
 
     <div class="tb-right">
       <div class="studio-rtools" id="studioRightTools">
-        <button type="button" class="btn sm" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⌘I)">
+        <button type="button" class="btn sm btn-feat-blue" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⇧5)">
           <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
           <span>FX</span>
           <span class="lufs-pill" id="stHdrFxCnt" hidden>0</span>
         </button>
 
-        <button type="button" class="btn sm" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar">
+        <button type="button" class="btn sm btn-feat-blue" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar (⇧6)">
           <span class="vi sm"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
           <span>Mix</span>
           <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
@@ -2453,7 +2520,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.4');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.5');
   const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
   renderOta(s);
@@ -5474,7 +5541,7 @@ async function ensureSpotExported(chooseDest){
 $('#stConsoleBtn').onclick = () => {
   S.consoleOpen = !S.consoleOpen;
   $('#stMixDrawer').hidden = !S.consoleOpen;
-  $('#stConsoleBtn').classList.toggle('y', S.consoleOpen);
+  $('#stConsoleBtn').classList.toggle('on', S.consoleOpen);
   paintMixConsoleDom();
 };
 $('#stDeliverBtn').onclick = e => {
@@ -6563,7 +6630,7 @@ function paintFxInspectorDom(){
     cntBadge.hidden = totalActiveFx === 0;
     cntBadge.textContent = String(totalActiveFx);
   }
-  if ($('#stFxBtn')) $('#stFxBtn').classList.toggle('y', !!S.fxOpen);
+  if ($('#stFxBtn')) $('#stFxBtn').classList.toggle('on', !!S.fxOpen);
   const panel = $('#fxInspector');
   if (!panel || panel.hidden) return;
 
@@ -6658,7 +6725,7 @@ function toggleFxInspector(){
   const panel = $('#fxInspector');
   if (!panel) return;
   if (panel.hidden) openFxInspector();
-  else { S.fxOpen = false; panel.hidden = true; if ($('#stFxBtn')) $('#stFxBtn').classList.remove('y'); }
+  else { S.fxOpen = false; panel.hidden = true; if ($('#stFxBtn')) $('#stFxBtn').classList.remove('on'); }
 }
 
 $('#stFxBtn').onclick = () => toggleFxInspector();
