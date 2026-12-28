@@ -1035,6 +1035,7 @@ def spot_payload():
         sig = STATE["spot"].get("file_sig")
         rev = _SPOT_MEM_REV
         if isinstance(sess, dict):
+            SP.enrich_session_design_style(sess)
             if (_SPOT_WIRE_CACHE["rev"] == rev and _SPOT_WIRE_CACHE["sig"] == sig
                     and _SPOT_WIRE_CACHE["ep_id"] == ep_id and _SPOT_WIRE_CACHE["data"] is not None):
                 wire_sess = _SPOT_WIRE_CACHE["data"]
@@ -1053,6 +1054,7 @@ def spot_payload():
         "vision_ready": v_ready,
         "vision_install": dict(VISION.state) if VISION else None,
         "settings": pub_cfg,
+        "design_styles": SP.public_sound_design_styles(),
         "job": job,
         "session": wire_sess,
         "last_export": exp,
@@ -1060,9 +1062,12 @@ def spot_payload():
     }
 
 
-def start_spot_job(video_path, mode="auto", density="balanced"):
+def start_spot_job(video_path, mode="auto", density="balanced", design_style="auto"):
     vp = os.path.realpath(os.path.abspath(os.path.expanduser(str(video_path or "").strip())))
     SP.probe_video(vp)  # validate immediately before spawning background worker
+    req_style = str(design_style or "auto").strip().lower()
+    if req_style != "auto" and req_style not in SP.SOUND_DESIGN_STYLES_BY_ID:
+        req_style = "auto"
     with _SPOT_LOCK:
         old_p = STATE["spot"].get("proc")
         if old_p is not None and old_p.poll() is None:
@@ -1072,14 +1077,15 @@ def start_spot_job(video_path, mode="auto", density="balanced"):
                 pass
         STATE["spot"]["job"] = {
             "running": True, "phase": "starting", "done": 0, "total": 1,
-            "error": None, "video": os.path.basename(vp), "started": time.time(), "finished": None,
+            "error": None, "video": os.path.basename(vp), "design_style": req_style,
+            "started": time.time(), "finished": None,
         }
         STATE["spot"]["last_export"] = None
 
     def _worker():
         out_json = os.path.join(A.cache_dir() if APP_MODE else CACHE, "spot-result-%d.json" % int(time.time() * 1000))
         os.makedirs(os.path.dirname(out_json), exist_ok=True)
-        cmd = worker_cmd("spotter", ["--video", vp, "--out", out_json, "--mode", mode, "--density", density])
+        cmd = worker_cmd("spotter", ["--video", vp, "--out", out_json, "--mode", mode, "--density", density, "--style", req_style])
         if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
             cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
         env = dict(os.environ)
@@ -2223,8 +2229,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             density = body.get("density") or "balanced"
             if density not in ("sparse", "balanced", "rich"):
                 density = "balanced"
+            design_style = str(body.get("design_style") or "auto").strip().lower()
+            if design_style != "auto" and design_style not in SP.SOUND_DESIGN_STYLES_BY_ID:
+                design_style = "auto"
             try:
-                start_spot_job(vp, mode=mode, density=density)
+                start_spot_job(vp, mode=mode, density=density, design_style=design_style)
             except (ValueError, RuntimeError, OSError) as e:
                 return self._send(400, {"ok": False, "error": str(e)})
             return self._send(200, {"ok": True, "spot": spot_payload()})
@@ -2249,6 +2258,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
         sess = _load_spot_session()
         if not sess:
             return self._send(400, {"ok": False, "error": "No spotted video yet. Drop or choose a video first."})
+
+        if act == "apply_design_style":
+            req_style = str(body.get("design_style") or "auto").strip().lower()
+            if req_style != "auto" and req_style not in SP.SOUND_DESIGN_STYLES_BY_ID:
+                return self._send(400, {"ok": False, "error": "Unknown sound design style: %s" % req_style})
+            SP.enrich_session_design_style(sess)
+            SP.apply_design_style_to_session(sess, style_id=req_style, mode=("auto" if req_style == "auto" else "manual"))
+            _save_spot_session(sess)
+            return self._send(200, {"ok": True, "design_style": sess.get("design_style"), "spot": spot_payload()})
 
         if act == "update_cue":
             cid = str(body.get("id") or "")

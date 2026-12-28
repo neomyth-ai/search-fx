@@ -569,12 +569,39 @@ check("0600 runtime_server.json token grants CORS access to local Premiere CEP p
       and os.path.isfile(cep_body.get("path") or "") and cep_cors == "file://",
       {"evil_code": evil_res.get("_http_code"), "cep_cors": cep_cors})
 
-# Verify Premiere Pro Dockable Workspace Engine, Editable Timecode, 6 Theme Icon Packs & MacBook Pro Deliver Popover CSS in UI
+# Verify 10 Skill-Grounded Sound Design Styles (auto-matched ready + live switching + details & reasons)
+spot_state = api("api/spot")
+ds_catalog = spot_state.get("design_styles") or []
+sess_ds = spot_state.get("session") or {}
+check("GET /api/spot exposes all 10 filmmaker Sound Design Styles with lead, restraint, pacing & FX details and auto-matches active cut",
+      len(ds_catalog) == 10
+      and all(all(k in s for k in ("id", "name", "short_name", "tagline", "lead_layer", "restraint_rule", "pacing_rule", "fx_signature"))
+              for s in ds_catalog)
+      and bool(sess_ds.get("design_style"))
+      and bool(sess_ds.get("design_style_reason"))
+      and len(sess_ds.get("design_style_options") or []) == 10,
+      {"count": len(ds_catalog), "auto_style": sess_ds.get("design_style"), "reason": sess_ds.get("design_style_reason")})
+
+ds_myth = api("api/spot", {"action": "apply_design_style", "design_style": "mythic_epic"})
+myth_sess = (ds_myth.get("spot") or {}).get("session") or {}
+ds_auto = api("api/spot", {"action": "apply_design_style", "design_style": "auto"})
+auto_sess = (ds_auto.get("spot") or {}).get("session") or {}
+check("POST /api/spot apply_design_style switches live to Mythic & Period Epic (Stone Hall bus FX) and restores Auto-Match non-destructively",
+      ds_myth.get("ok") is True
+      and myth_sess.get("design_style") == "mythic_epic"
+      and myth_sess.get("design_style_mode") == "manual"
+      and ((myth_sess.get("track_fx") or {}).get("hits") or {}).get("rev_space") == "stone_hall"
+      and ds_auto.get("ok") is True
+      and auto_sess.get("design_style_mode") == "auto",
+      {"manual": myth_sess.get("design_style"), "auto": auto_sess.get("design_style")})
+
+# Verify Premiere Pro Dockable Workspace Engine,Normalized Splitter Ratios, Design Style Topbar Selector, Editable Timecode & 6 Theme Icon Packs
 ui_html = open(os.path.join(ENGINE, "ui", "index.html"), "r", encoding="utf-8").read()
-check("Studio UI embeds Premiere Pro dockable/resizable panel engine, editable SMPTE timecode, 6-pack live icon switcher & overflow-proof Deliver popover",
+check("Studio UI embeds Premiere Pro dockable/resizable panel engine, normalized splitter ratios, Design Style topbar picker, editable SMPTE timecode & 6-pack icons",
       all(tok in ui_html for tok in (
           'id="spotDockRoot"', 'id="sideResizer"', 'id="stWorkMenu"',
-          'function dockMovePanel(', 'function wireDockSplitter(',
+          'function dockMovePanel(', 'function wireDockSplitter(', 'function applyDockFlexRatios(',
+          'id="spotStyleBtn"', 'id="spotStyleMenu"', 'Design Style', 'function applySpotDesignStyle(',
           'function parsePremiereTimecode(', 'function openInlineTimecodeEditor(',
           'grid-template-columns:repeat(2,minmax(0,1fr))', 'clampPopoverToViewport',
           '/vendor/icon_packs.js', 'id="sfxIconDefs"', 'function syncAllThemeIcons(',

@@ -129,6 +129,501 @@ LANE_META = {
     "music": {"title": "Music & Score", "track_name": "Music_Score", "default_gain": -14.0},
 }
 
+# ------------------------------------------------------------------ 10 Skill-Grounded Filmmaker Sound Design Styles
+# Distilled from cinematic-director (Five-Layer Sound Brief, Continuity-Glue Rule, Silence Engineering & Genre Playbooks),
+# audio-mixer (2-4 kHz Voice Pocket & Broadcast Bus Hierarchy), and 48 kHz Re-Recording Mastering Rules.
+SOUND_DESIGN_STYLES = [
+    {
+        "id": "mythic_epic",
+        "name": "Mythic & Period Epic",
+        "short_name": "Mythic Epic",
+        "tagline": "Temples, forests, fire & blades — zero modern noise.",
+        "skill_source": "Period & Mythic",
+        "lead_layer": "Iron, wood, cloth & fire",
+        "restraint_rule": "Traffic, tech & UI clicks",
+        "pacing_rule": "Continuous temple & outdoor air",
+        "fx_signature": "Stone Hall reverb + warm tape",
+        "lane_gains_db": {"ambience": 0.5, "hits": 1.5, "foley": 1.5, "transitions": 0.5, "music": 0.0},
+        "boost_ids": (
+            "amb_hall_stone", "amb_fire_hearth", "amb_wind_mountain", "amb_forest_night", "amb_thunder_sky",
+            "amb_crowd_market", "amb_cave_dungeon", "hit_sword_blade", "hit_bell_gong", "hit_fire_burst",
+            "hit_door_wood", "hit_door_metal", "hit_punch_fight", "hit_dramatic_boom", "fol_horse_ride",
+            "fol_birds_wings", "fol_chains_metal", "fol_walk_stone", "fol_cloth_move",
+        ),
+        "suppress_ids": ("amb_office_tech", "amb_scifi_ship", "hit_ui_click", "fol_typing_keys", "fol_car_drive", "fol_motorcycle"),
+        "exclude_terms": ("modem", "computer", "laser", "cyber", "interface", "smartphone"),
+        "continuous_ambience": True,
+        "transitions_mode": "normal",
+        "track_fx": {
+            "ambience": {"enabled": True, "rev_on": True, "rev_space": "stone_hall", "rev_mix": 0.24, "rev_decay": 2.3},
+            "hits": {"enabled": True, "rev_on": True, "rev_space": "stone_hall", "rev_mix": 0.16, "rev_decay": 1.7, "punch_on": True, "transient_db": 2.0, "sub_bass": 0.22, "tape_drive": 0.18},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "vertical_ott",
+        "name": "9:16 Vertical OTT",
+        "short_name": "9:16 OTT",
+        "tagline": "Fast vertical drama tuned for speech & phone punch.",
+        "skill_source": "Vertical Short-Form",
+        "lead_layer": "Clear speech & punchy hits",
+        "restraint_rule": "Muddy rumble & long tails",
+        "pacing_rule": "0–1s hook & crisp cliffhangers",
+        "fx_signature": "Voice pocket + 115 Hz cut",
+        "lane_gains_db": {"ambience": -2.0, "hits": 1.0, "foley": 0.5, "transitions": 1.0, "music": -1.0},
+        "boost_ids": (
+            "hit_dramatic_boom", "hit_punch_fight", "hit_table_drop", "hit_door_wood", "trn_whoosh_fast",
+            "trn_riser_tense", "fol_cloth_move", "amb_room_quiet",
+        ),
+        "suppress_ids": ("amb_office_tech",),
+        "exclude_terms": (),
+        "continuous_ambience": True,
+        "transitions_mode": "rich",
+        "track_fx": {
+            "ambience": {"enabled": True, "eq_on": True, "eq_low_cut_hz": 115.0, "eq_mid_hz": 2800.0, "eq_mid_db": -2.5},
+            "hits": {"enabled": True, "punch_on": True, "transient_db": 2.5, "sub_bass": 0.18, "dyn_on": True, "comp_amt": 0.28},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "horror_dread",
+        "name": "Horror & Supernatural",
+        "short_name": "Horror",
+        "tagline": "Low dread drones, eerie quiet & sharp scare hits.",
+        "skill_source": "Horror & Suspense",
+        "lead_layer": "Sub drones & shock hits",
+        "restraint_rule": "Bright chatter & busy foley",
+        "pacing_rule": "Silence drops before reveals",
+        "fx_signature": "Dark cave tail + sub weight",
+        "lane_gains_db": {"ambience": 1.5, "hits": 2.0, "foley": -2.5, "transitions": 1.5, "music": -1.5},
+        "boost_ids": (
+            "amb_horror_dark", "amb_cave_dungeon", "amb_forest_night", "amb_rain_night", "amb_thunder_sky",
+            "hit_door_wood", "hit_door_metal", "hit_glass_break", "hit_lightning", "hit_dramatic_boom",
+            "trn_riser_tense", "trn_sub_drop", "fol_chains_metal",
+        ),
+        "suppress_ids": ("hit_ui_click", "amb_office_tech", "fol_typing_keys"),
+        "exclude_terms": ("upbeat", "cartoon", "comedy", "cheerful"),
+        "continuous_ambience": True,
+        "transitions_mode": "normal",
+        "track_fx": {
+            "ambience": {"enabled": True, "rev_on": True, "rev_space": "cathedral", "rev_mix": 0.30, "rev_decay": 3.0, "eq_on": True, "eq_high_cut_hz": 5800.0},
+            "transitions": {"enabled": True, "rev_on": True, "rev_space": "cathedral", "rev_mix": 0.28, "rev_decay": 2.8, "punch_on": True, "sub_bass": 0.35},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "action_kinetic",
+        "name": "Action & Combat",
+        "short_name": "Action",
+        "tagline": "Fights, chases & rapid cuts with tight hard impacts.",
+        "skill_source": "Kinetic Action",
+        "lead_layer": "Hard hits & whip whooshes",
+        "restraint_rule": "Heavy background room beds",
+        "pacing_rule": "Tight snap on every motion peak",
+        "fx_signature": "Transient punch + sub slam",
+        "lane_gains_db": {"ambience": -2.5, "hits": 2.5, "foley": 1.0, "transitions": 2.0, "music": 0.5},
+        "boost_ids": (
+            "hit_punch_fight", "hit_sword_blade", "hit_gunshot", "hit_explosion", "hit_car_crash",
+            "hit_glass_break", "hit_fire_burst", "fol_run_chase", "fol_car_drive", "fol_motorcycle",
+            "fol_horse_ride", "trn_whoosh_fast", "trn_sub_drop",
+        ),
+        "suppress_ids": ("amb_office_tech", "fol_paper_write", "fol_typing_keys"),
+        "exclude_terms": (),
+        "continuous_ambience": False,
+        "transitions_mode": "rich",
+        "track_fx": {
+            "hits": {"enabled": True, "punch_on": True, "transient_db": 3.5, "sub_bass": 0.32, "tape_drive": 0.22, "dyn_on": True, "comp_amt": 0.35},
+            "transitions": {"enabled": True, "punch_on": True, "transient_db": 2.0, "sub_bass": 0.24},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": False, "voice_pocket": True},
+    },
+    {
+        "id": "thriller_noir",
+        "name": "Thriller & Noir",
+        "short_name": "Thriller",
+        "tagline": "Night interiors, rain & close tension with dry foley.",
+        "skill_source": "Psychological Thriller",
+        "lead_layer": "Close steps, cloth & rain",
+        "restraint_rule": "Long tails & trailer booms",
+        "pacing_rule": "Steady night bed, sudden dry hits",
+        "fx_signature": "Tight slap echo + dry foley",
+        "lane_gains_db": {"ambience": -1.0, "hits": 0.5, "foley": 2.0, "transitions": -2.5, "music": -1.5},
+        "boost_ids": (
+            "amb_city_night", "amb_rain_night", "amb_room_quiet", "amb_industrial", "fol_walk_stone",
+            "fol_cloth_move", "fol_chains_metal", "fol_car_drive", "fol_liquid_pour", "hit_door_wood",
+            "hit_gunshot", "hit_glass_break", "trn_riser_tense",
+        ),
+        "suppress_ids": ("amb_scifi_ship", "hit_bell_gong", "fol_horse_ride", "trn_whoosh_fast"),
+        "exclude_terms": ("sci-fi", "laser", "fantasy", "magic"),
+        "continuous_ambience": True,
+        "transitions_mode": "normal",
+        "track_fx": {
+            "foley": {"enabled": True, "eq_on": True, "eq_low_cut_hz": 90.0, "eq_mid_hz": 2400.0, "eq_mid_db": 2.0},
+            "hits": {"enabled": True, "echo_on": True, "echo_ms": 85.0, "echo_mix": 0.14, "echo_feedback": 0.15},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "cinema_drama",
+        "name": "Naturalistic Cinema Drama",
+        "short_name": "Cinema Drama",
+        "tagline": "Character scenes glued by one continuous room tone.",
+        "skill_source": "Cinema Drama",
+        "lead_layer": "Room air & human movement",
+        "restraint_rule": "Whooshes, risers & sub booms",
+        "pacing_rule": "Unbroken room air across cuts",
+        "fx_signature": "Natural small-room air",
+        "lane_gains_db": {"ambience": 1.5, "hits": -1.5, "foley": 1.5, "transitions": -8.0, "music": -2.0},
+        "boost_ids": (
+            "amb_room_quiet", "amb_city_day", "amb_village_rural", "amb_forest_day", "amb_ocean_beach",
+            "amb_river_stream", "amb_rain_night", "fol_cloth_move", "fol_walk_stone", "fol_paper_write",
+            "fol_liquid_pour", "hit_door_wood", "hit_table_drop",
+        ),
+        "suppress_ids": ("trn_whoosh_fast", "trn_riser_tense", "trn_sub_drop", "hit_dramatic_boom", "amb_scifi_ship"),
+        "exclude_terms": ("trailer", "braaam", "whoosh", "riser", "sci-fi"),
+        "continuous_ambience": True,
+        "transitions_mode": "none",
+        "track_fx": {
+            "foley": {"enabled": True, "rev_on": True, "rev_space": "small_room", "rev_mix": 0.14, "rev_decay": 0.75},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "trailer_impact",
+        "name": "Trailer & Teaser",
+        "short_name": "Trailer",
+        "tagline": "Promos & montages driven by risers, drops & booms.",
+        "skill_source": "Trailer & Promo",
+        "lead_layer": "Risers, sub drops & booms",
+        "restraint_rule": "Everyday room hiss",
+        "pacing_rule": "Hard build-and-stop cut hits",
+        "fx_signature": "Sub boost + wide stereo",
+        "lane_gains_db": {"ambience": -3.0, "hits": 2.5, "foley": -1.5, "transitions": 3.0, "music": 1.0},
+        "boost_ids": (
+            "trn_riser_tense", "trn_sub_drop", "trn_whoosh_fast", "hit_dramatic_boom", "hit_explosion",
+            "hit_lightning", "hit_sword_blade", "hit_fire_burst", "hit_bell_gong", "amb_thunder_sky",
+        ),
+        "suppress_ids": ("amb_office_tech", "fol_paper_write", "fol_typing_keys"),
+        "exclude_terms": (),
+        "continuous_ambience": False,
+        "transitions_mode": "rich",
+        "track_fx": {
+            "hits": {"enabled": True, "punch_on": True, "transient_db": 3.0, "sub_bass": 0.40, "stereo_width": 1.25},
+            "transitions": {"enabled": True, "punch_on": True, "transient_db": 2.5, "sub_bass": 0.35, "stereo_width": 1.35},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": False, "voice_pocket": True},
+    },
+    {
+        "id": "scifi_world",
+        "name": "Sci-Fi & Cyber World",
+        "short_name": "Sci-Fi",
+        "tagline": "Futuristic tech, labs & HUDs with wide spatial air.",
+        "skill_source": "Sci-Fi World",
+        "lead_layer": "Tech pulses, servos & drones",
+        "restraint_rule": "Rustic wood & rural foley",
+        "pacing_rule": "Crisp HUD clicks on cuts",
+        "fx_signature": "Studio plate + wide stereo",
+        "lane_gains_db": {"ambience": 1.0, "hits": 1.5, "foley": 0.5, "transitions": 1.5, "music": 0.0},
+        "boost_ids": (
+            "amb_scifi_ship", "amb_industrial", "amb_office_tech", "amb_city_night", "hit_ui_click",
+            "hit_door_metal", "hit_explosion", "hit_lightning", "fol_typing_keys", "fol_chains_metal",
+            "trn_whoosh_fast", "trn_sub_drop", "trn_riser_tense",
+        ),
+        "suppress_ids": ("amb_village_rural", "fol_horse_ride", "hit_bell_gong"),
+        "exclude_terms": ("medieval", "horse", "village", "farm"),
+        "continuous_ambience": True,
+        "transitions_mode": "rich",
+        "track_fx": {
+            "ambience": {"enabled": True, "rev_on": True, "rev_space": "plate", "rev_mix": 0.20, "rev_decay": 1.9, "stereo_width": 1.30},
+            "transitions": {"enabled": True, "stereo_width": 1.30, "punch_on": True, "sub_bass": 0.25},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "doc_verite",
+        "name": "Documentary & Verite",
+        "short_name": "Documentary",
+        "tagline": "Real locations & interviews with honest natural air.",
+        "skill_source": "Documentary",
+        "lead_layer": "Voice & true location air",
+        "restraint_rule": "Whooshes, booms & hype SFX",
+        "pacing_rule": "Smooth location air over B-roll",
+        "fx_signature": "Natural dry floor + voice pocket",
+        "lane_gains_db": {"ambience": 1.5, "hits": -3.0, "foley": 0.0, "transitions": -10.0, "music": -2.5},
+        "boost_ids": (
+            "amb_city_day", "amb_crowd_market", "amb_village_rural", "amb_forest_day", "amb_river_stream",
+            "amb_ocean_beach", "amb_room_quiet", "amb_office_tech", "fol_walk_stone", "fol_cloth_move",
+            "fol_paper_write", "fol_car_drive",
+        ),
+        "suppress_ids": ("trn_whoosh_fast", "trn_riser_tense", "trn_sub_drop", "hit_dramatic_boom", "hit_explosion", "amb_scifi_ship", "amb_horror_dark"),
+        "exclude_terms": ("trailer", "braaam", "whoosh", "riser", "horror", "sci-fi"),
+        "continuous_ambience": True,
+        "transitions_mode": "none",
+        "track_fx": {},
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": True, "voice_pocket": True},
+    },
+    {
+        "id": "commercial_macro",
+        "name": "Commercial & Product",
+        "short_name": "Commercial",
+        "tagline": "Product shots, UI & close-ups with crisp tactile detail.",
+        "skill_source": "Commercial & Macro",
+        "lead_layer": "Clicks, pours & crisp textures",
+        "restraint_rule": "Low room rumble",
+        "pacing_rule": "Synced detail on every close-up",
+        "fx_signature": "140 Hz clean cut + air boost",
+        "lane_gains_db": {"ambience": -4.0, "hits": 1.0, "foley": 3.0, "transitions": 0.5, "music": -0.5},
+        "boost_ids": (
+            "hit_ui_click", "hit_table_drop", "hit_water_splash", "hit_glass_break", "fol_liquid_pour",
+            "fol_cloth_move", "fol_paper_write", "fol_typing_keys", "fol_walk_stone", "trn_whoosh_fast",
+        ),
+        "suppress_ids": ("amb_horror_dark", "amb_cave_dungeon", "amb_industrial", "hit_gunshot", "hit_explosion"),
+        "exclude_terms": ("horror", "war", "explosion", "gunshot"),
+        "continuous_ambience": True,
+        "transitions_mode": "normal",
+        "track_fx": {
+            "foley": {"enabled": True, "eq_on": True, "eq_low_cut_hz": 140.0, "eq_mid_hz": 3200.0, "eq_mid_db": 2.5, "punch_on": True, "transient_db": 1.8},
+        },
+        "mix_console": {"dialogue_polish": True, "room_tone_glue": False, "voice_pocket": True},
+    },
+]
+SOUND_DESIGN_STYLES_BY_ID = {s["id"]: s for s in SOUND_DESIGN_STYLES}
+_BANK_LABEL_TO_ID = {r[1].lower(): r[0] for r in SPOT_BANK}
+
+
+def public_sound_design_styles():
+    """Return clean metadata for all 10 skill-grounded Sound Design Styles for UI & Agent APIs."""
+    keys = (
+        "id", "name", "short_name", "tagline", "skill_source",
+        "lead_layer", "restraint_rule", "pacing_rule", "fx_signature", "lane_gains_db",
+    )
+    return [{k: s[k] for k in keys} for s in SOUND_DESIGN_STYLES]
+
+
+def _cue_bank_id(cue):
+    if not isinstance(cue, dict):
+        return ""
+    if cue.get("bank_id"):
+        return str(cue["bank_id"])
+    return _BANK_LABEL_TO_ID.get(str(cue.get("label") or "").strip().lower(), "")
+
+
+def recommend_sound_design_style(info, shots, cues=None, sims=None, guide_has_speech=False):
+    """Analyze the video's visual motifs, aspect ratio, cut pacing (ASL), motion intensity, and dialogue presence
+    to auto-select the #1 best Sound Design Style and generate plain-English reasons for all 10 options."""
+    info = info or {}
+    shots = shots or []
+    cues = cues or []
+    dur = max(0.5, float(info.get("duration") or 10.0))
+    w = int(info.get("width") or 1920)
+    h = int(info.get("height") or 1080)
+    ar = float(w) / float(max(1, h))
+    is_vertical = ar < 0.85
+    ar_lbl = "9:16 vertical" if is_vertical else ("2.39:1 widescreen" if ar > 2.05 else ("1:1 square" if ar <= 1.18 else "16:9 widescreen"))
+    n_shots = max(1, len(shots))
+    asl = dur / float(n_shots)
+    fast_cuts = sum(1 for s in shots if (float(s.get("end") or 0) - float(s.get("start") or 0)) <= 2.0)
+    whip_cuts = sum(1 for s in shots if s.get("whip_in"))
+
+    # Collect visual motif evidence either from live CLIP similarity matrix or from spotted cue labels/queries
+    id_weights = {}
+    top_labels = []
+    if sims is not None and len(sims):
+        mean_sims = np.asarray(sims, dtype=np.float32).max(axis=0)
+        top_k = np.argsort(-mean_sims)[:10]
+        for idx_b in top_k:
+            row = SPOT_BANK[int(idx_b)]
+            sc = float(mean_sims[int(idx_b)])
+            if sc >= 0.205:
+                id_weights[row[0]] = max(id_weights.get(row[0], 0.0), sc * 4.0)
+                if len(top_labels) < 4 and row[1] not in top_labels:
+                    top_labels.append(row[1])
+    for c in cues:
+        bid = _cue_bank_id(c)
+        lbl = str(c.get("label") or "").strip()
+        q_low = (lbl + " " + str(c.get("query") or "")).lower()
+        if bid:
+            id_weights[bid] = id_weights.get(bid, 0.0) + 1.0
+            if len(top_labels) < 4 and lbl and lbl not in top_labels:
+                top_labels.append(lbl)
+        else:
+            for r in SPOT_BANK:
+                if any(tok in q_low for tok in r[0].split("_")[1:] if len(tok) >= 4):
+                    id_weights[r[0]] = id_weights.get(r[0], 0.0) + 0.45
+
+    scores = {s["id"]: 1.0 for s in SOUND_DESIGN_STYLES}
+    for s in SOUND_DESIGN_STYLES:
+        sid = s["id"]
+        for bid in s["boost_ids"]:
+            if bid in id_weights:
+                scores[sid] += id_weights[bid] * 1.35
+        for bid in s["suppress_ids"]:
+            if bid in id_weights:
+                scores[sid] -= id_weights[bid] * 0.75
+
+    # Structural cinema & format intelligence (Aspect ratio, ASL cut rhythm, whip cuts, dialogue presence)
+    mythic_hits = sum(id_weights.get(x, 0.0) for x in ("amb_hall_stone", "amb_fire_hearth", "hit_sword_blade", "hit_bell_gong", "fol_horse_ride", "fol_birds_wings", "amb_wind_mountain"))
+    horror_hits = sum(id_weights.get(x, 0.0) for x in ("amb_horror_dark", "amb_cave_dungeon", "amb_forest_night", "hit_lightning"))
+    action_hits = sum(id_weights.get(x, 0.0) for x in ("hit_punch_fight", "hit_sword_blade", "hit_gunshot", "hit_explosion", "hit_car_crash", "fol_run_chase"))
+    scifi_hits = sum(id_weights.get(x, 0.0) for x in ("amb_scifi_ship", "hit_ui_click", "amb_industrial"))
+    noir_hits = sum(id_weights.get(x, 0.0) for x in ("amb_city_night", "amb_rain_night", "hit_gunshot"))
+    macro_hits = sum(id_weights.get(x, 0.0) for x in ("hit_ui_click", "fol_liquid_pour", "fol_paper_write", "fol_typing_keys"))
+
+    if mythic_hits >= 1.2:
+        scores["mythic_epic"] += 3.2 + 0.4 * mythic_hits
+    if is_vertical:
+        scores["vertical_ott"] += 3.4 + (1.4 if guide_has_speech else 0.4) + (1.0 if asl <= 3.2 else 0.0)
+    if horror_hits >= 1.1:
+        scores["horror_dread"] += 2.6 + 0.45 * horror_hits
+    if action_hits >= 1.2 or asl <= 2.1 or whip_cuts >= 3:
+        scores["action_kinetic"] += 2.2 + (1.2 if asl <= 2.1 else 0.0) + 0.3 * whip_cuts
+    if dur <= 75.0 and (whip_cuts >= 2 or fast_cuts >= max(3, n_shots // 2)):
+        scores["trailer_impact"] += 2.3
+    if scifi_hits >= 1.3:
+        scores["scifi_world"] += 2.8
+    if noir_hits >= 1.2:
+        scores["thriller_noir"] += 2.4
+    if macro_hits >= 1.2 and dur <= 90.0:
+        scores["commercial_macro"] += 2.5
+    if asl >= 4.2 and whip_cuts == 0:
+        scores["cinema_drama"] += 2.5 + (1.0 if guide_has_speech else 0.0)
+        scores["doc_verite"] += 1.9 + (0.8 if guide_has_speech else 0.0)
+
+    ranked_ids = sorted(scores.keys(), key=lambda k: -scores[k])
+    best_id = ranked_ids[0]
+    ar_short = "9:16" if is_vertical else ("2.39:1" if ar > 2.05 else ("1:1" if ar <= 1.18 else "16:9"))
+    sp_short = "Speech active" if guide_has_speech else ("Fast cuts" if asl <= 2.4 else "Visual action")
+    motif_short = top_labels[0] if top_labels else ""
+    auto_reason = "Matched %s cut · %d shot%s (%.1fs pace) · %s%s" % (
+        ar_short, n_shots, "" if n_shots == 1 else "s", asl, sp_short,
+        (" · " + motif_short) if motif_short else "",
+    )
+
+    options = []
+    for rank_idx, sid in enumerate(ranked_ids):
+        s = SOUND_DESIGN_STYLES_BY_ID[sid]
+        options.append({
+            "id": sid,
+            "rank": rank_idx + 1,
+            "recommended": sid == best_id,
+            "why": s["tagline"],
+        })
+    return {
+        "recommended_id": best_id,
+        "reason": auto_reason,
+        "options": options,
+    }
+
+
+def apply_design_style_to_session(sess, style_id="auto", mode=None, rec=None):
+    """Apply a Sound Design Style's lane mix balance, restraint rules, Track Bus FX, and Mix Console defaults
+    to a spotted session (non-destructively so switching styles can always be undone or changed cleanly)."""
+    if not isinstance(sess, dict):
+        return sess
+    rec = rec or recommend_sound_design_style(
+        sess.get("video"), sess.get("shots"), cues=sess.get("cues"),
+        guide_has_speech=bool(sess.get("guide_has_speech")),
+    )
+    req = str(style_id or "auto").strip().lower()
+    if req == "auto" or req not in SOUND_DESIGN_STYLES_BY_ID:
+        chosen_id = rec["recommended_id"]
+        eff_mode = "auto"
+    else:
+        chosen_id = req
+        eff_mode = mode or "manual"
+
+    style = SOUND_DESIGN_STYLES_BY_ID[chosen_id]
+    prev_id = sess.get("design_style")
+    prev_gains = SOUND_DESIGN_STYLES_BY_ID[prev_id]["lane_gains_db"] if prev_id in SOUND_DESIGN_STYLES_BY_ID else {}
+    new_gains = style["lane_gains_db"]
+    suppress_set = set(style.get("suppress_ids") or ())
+    suppress_transitions = (style.get("transitions_mode") == "none")
+
+    for c in (sess.get("cues") or []):
+        if not isinstance(c, dict):
+            continue
+        ln = c.get("lane") or "hits"
+        if ln in new_gains or ln in prev_gains:
+            delta = float(new_gains.get(ln, 0.0)) - float(prev_gains.get(ln, 0.0))
+            if abs(delta) >= 0.05:
+                c["gain_db"] = round(max(-36.0, min(12.0, float(c.get("gain_db") if c.get("gain_db") is not None else LANE_META.get(ln, {}).get("default_gain", -6.0)) + delta)), 1)
+        if c.get("source") != "manual":
+            bid = _cue_bank_id(c)
+            should_suppress = (bid in suppress_set) or (suppress_transitions and ln == "transitions")
+            if should_suppress and not c.get("muted"):
+                c["muted"] = True
+                c["style_suppressed"] = True
+            elif not should_suppress and c.get("style_suppressed"):
+                c["muted"] = False
+                c.pop("style_suppressed", None)
+
+    trk_fx = dict(sess.get("track_fx") or {})
+    # Clear prior style-seeded track_fx lanes cleanly while preserving custom user presets
+    for ln_k in LANE_ORDER:
+        cur_f = trk_fx.get(ln_k)
+        if isinstance(cur_f, dict) and cur_f.get("_from_style"):
+            trk_fx.pop(ln_k, None)
+    for ln_k, fx_patch in (style.get("track_fx") or {}).items():
+        cur_f = trk_fx.get(ln_k)
+        if not isinstance(cur_f, dict) or not FX.has_active_fx(cur_f) or cur_f.get("_from_style"):
+            norm_f = FX.normalize_fx_chain(fx_patch)
+            norm_f["_from_style"] = chosen_id
+            trk_fx[ln_k] = norm_f
+    sess["track_fx"] = trk_fx
+
+    mc = dict(sess.get("mix_console") or {})
+    for mk, mv in (style.get("mix_console") or {}).items():
+        mc[mk] = mv
+    sess["mix_console"] = mc
+
+    sess["design_style"] = chosen_id
+    sess["design_style_ver"] = 2
+    sess["design_style_name"] = style["name"]
+    sess["design_style_short"] = style["short_name"]
+    sess["design_style_mode"] = eff_mode
+    sess["design_style_auto_id"] = rec["recommended_id"]
+    sess["design_style_reason"] = rec["reason"] if chosen_id == rec["recommended_id"] else (
+        "%s (Auto-match: %s)" % (
+            style["tagline"], SOUND_DESIGN_STYLES_BY_ID[rec["recommended_id"]]["short_name"]
+        )
+    )
+    sess["design_style_options"] = rec["options"]
+    return sess
+
+
+def enrich_session_design_style(sess):
+    """Populate Sound Design Style intelligence on pre-existing sessions loaded from disk without mutating cue gains."""
+    if not isinstance(sess, dict) or not isinstance(sess.get("video"), dict):
+        return sess
+    if (sess.get("design_style_ver") == 2
+            and sess.get("design_style") in SOUND_DESIGN_STYLES_BY_ID
+            and sess.get("design_style_reason")
+            and isinstance(sess.get("design_style_options"), list)
+            and len(sess["design_style_options"]) == len(SOUND_DESIGN_STYLES)):
+        return sess
+    rec = recommend_sound_design_style(
+        sess.get("video"), sess.get("shots"), cues=sess.get("cues"),
+        guide_has_speech=bool(sess.get("guide_has_speech")),
+    )
+    cur_id = sess.get("design_style")
+    if cur_id not in SOUND_DESIGN_STYLES_BY_ID:
+        cur_id = rec["recommended_id"]
+        sess["design_style_mode"] = "auto"
+    style = SOUND_DESIGN_STYLES_BY_ID[cur_id]
+    sess["design_style"] = cur_id
+    sess["design_style_ver"] = 2
+    sess["design_style_name"] = style["name"]
+    sess["design_style_short"] = style["short_name"]
+    sess.setdefault("design_style_mode", "auto")
+    sess["design_style_auto_id"] = rec["recommended_id"]
+    sess["design_style_reason"] = rec["reason"] if cur_id == rec["recommended_id"] else (
+        "%s (Auto-match: %s)" % (
+            style["tagline"], SOUND_DESIGN_STYLES_BY_ID[rec["recommended_id"]]["short_name"]
+        )
+    )
+    sess["design_style_options"] = rec["options"]
+    return sess
+
 
 # ------------------------------------------------------------------ Local Vision Model (CLIP-ViT ONNX)
 def vision_model_dir(data_root=None):
@@ -695,8 +1190,8 @@ def _speech_overlap(speech_bins, t0, t1):
 
 
 # ------------------------------------------------------------------ Spotting Planners (Local CLIP-ViT & Optional Gemini Turbo)
-def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=None, progress=None):
-    """100% offline visual spotting using CLIP-ViT-B/32 ONNX + 24/30fps cut & motion-peak timing."""
+def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_style="auto", vdir=None, progress=None):
+    """100% offline visual spotting using CLIP-ViT-B/32 ONNX + 24/30fps cut & motion-peak timing + Sound Design Style steering."""
     dur = float(info["duration"])
     vid_fps = float(info.get("fps") or 24.0)
     # Sample 2 keyframes per shot: shot midpoint (scene/ambience/foley) + motion peak (spot action/impact)
@@ -724,8 +1219,27 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
     if progress:
         progress("vision", len(times), len(times))
 
-    sims = img_vecs @ bank_vecs.T  # (N_frames, N_bank)
-    idx_by_lane = {ln: [k for k, r in enumerate(SPOT_BANK) if r[2] == ln] for ln in LANE_ORDER}
+    raw_sims = img_vecs @ bank_vecs.T  # (N_frames, N_bank)
+    has_speech = bool(guide["has_audio"] and guide["speech_bins"].any())
+    rec = recommend_sound_design_style(info, shots, sims=raw_sims, guide_has_speech=has_speech)
+    chosen_id = rec["recommended_id"] if (not design_style or design_style == "auto" or design_style not in SOUND_DESIGN_STYLES_BY_ID) else design_style
+    style = SOUND_DESIGN_STYLES_BY_ID[chosen_id]
+    boost_set = set(style.get("boost_ids") or ())
+    suppress_set = set(style.get("suppress_ids") or ())
+    style_excl = list(style.get("exclude_terms") or ())
+
+    # Steer visual-to-sound similarity matrix using the active Sound Design Style's boost & restraint rules
+    sims = raw_sims.copy()
+    for k_b, row_b in enumerate(SPOT_BANK):
+        if row_b[0] in boost_set:
+            sims[:, k_b] += 0.032
+        elif row_b[0] in suppress_set:
+            sims[:, k_b] -= 0.140
+
+    idx_by_lane = {ln: [k for k, r in enumerate(SPOT_BANK) if r[2] == ln and r[0] not in suppress_set] for ln in LANE_ORDER}
+    for ln in LANE_ORDER:
+        if not idx_by_lane[ln]:
+            idx_by_lane[ln] = [k for k, r in enumerate(SPOT_BANK) if r[2] == ln]
 
     min_peak = {"sparse": 1.85, "balanced": 1.38, "rich": 1.08}.get(density, 1.38)
     foley_min_sim = {"sparse": 0.255, "balanced": 0.232, "rich": 0.212}.get(density, 0.232)
@@ -734,13 +1248,16 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
     cues = []
     # 1. AMBIENCE: classify each shot's environment, then merge consecutive shots sharing the same ambience!
     amb_runs = []
+    min_amb_span = 1.6 if style.get("continuous_ambience") else 0.8
     for s_i, sh in enumerate(shots):
         i_mid, _ = shot_frame_map[s_i]
         cand_idxs = idx_by_lane["ambience"]
         best_k = cand_idxs[int(np.argmax(sims[i_mid, cand_idxs]))]
         row = SPOT_BANK[best_k]
         sc = float(sims[i_mid, best_k])
-        if amb_runs and amb_runs[-1]["cid"] == row[0]:
+        # Under Continuity-Glue styles, absorb brief 1-shot micro-cuts (<2.2s) into the running room bed unless strong shift
+        if (amb_runs and (amb_runs[-1]["cid"] == row[0]
+                or (style.get("continuous_ambience") and (sh["end"] - sh["start"]) < 2.2 and (sc - amb_runs[-1]["score"]) < 0.045))):
             amb_runs[-1]["end"] = sh["end"]
             amb_runs[-1]["score"] = max(amb_runs[-1]["score"], sc)
         else:
@@ -750,11 +1267,12 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
             })
 
     for run in amb_runs:
-        if (run["end"] - run["start"]) < 0.8 and len(amb_runs) > 1:
+        if (run["end"] - run["start"]) < min_amb_span and len(amb_runs) > 1:
             continue
         sp_ov = _speech_overlap(guide["speech_bins"], run["start"], run["end"])
         gain = round(run["gain_db"] - (3.0 if sp_ov > 0.35 else 0.0), 1)
         cues.append({
+            "bank_id": run["cid"],
             "lane": "ambience",
             "start": round(run["start"], 4),
             "hit": round(run["start"], 4),
@@ -765,21 +1283,30 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
             "gain_db": gain,
             "confidence": round(run["score"], 3),
             "source": "local_vision",
+            "exclude_terms": style_excl,
         })
 
     # 2. IMPACTS / HITS & FOLEY & TRANSITIONS per shot
+    tr_mode = style.get("transitions_mode") or "normal"
     last_hit_t = -99.0
     for s_i, sh in enumerate(shots):
         i_mid, i_pk = shot_frame_map[s_i]
         shot_dur = sh["end"] - sh["start"]
 
-        # Transition whoosh / riser at cut boundary when whip-pan motion detected (or rich mode fast cuts)
-        if s_i > 0 and (sh["whip_in"] or (density == "rich" and shot_dur <= 1.8 and s_i % 2 == 1)):
+        # Transition whoosh / riser at cut boundary when whip-pan motion detected (steered by Design Style!)
+        want_tr = False
+        if tr_mode != "none" and s_i > 0:
+            if sh["whip_in"]:
+                want_tr = True
+            elif (density == "rich" or tr_mode == "rich") and shot_dur <= 1.9 and s_i % 2 == 1:
+                want_tr = True
+        if want_tr:
             t_cut = sh["start"]
             tr_idxs = idx_by_lane["transitions"]
             tk = tr_idxs[int(np.argmax(sims[i_mid, tr_idxs]))]
             trow = SPOT_BANK[tk]
             cues.append({
+                "bank_id": trow[0],
                 "lane": "transitions",
                 "start": round(max(0.0, t_cut - 0.35), 4),
                 "hit": round(t_cut, 4),
@@ -790,6 +1317,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
                 "gain_db": trow[6],
                 "confidence": round(float(sims[i_mid, tk]), 3),
                 "source": "local_vision",
+                "exclude_terms": style_excl,
             })
 
         # Spot Impact Hit at frame-exact motion peak (snapped to guide audio transient if within 160ms!)
@@ -806,6 +1334,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
                 if not (sp_ov > 0.75 and not strong_motion):
                     last_hit_t = t_hit
                     cues.append({
+                        "bank_id": hrow[0],
                         "lane": "hits",
                         "start": round(max(0.0, t_hit - 0.25), 4),
                         "hit": round(t_hit, 4),
@@ -816,6 +1345,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
                         "gain_db": round(hrow[6] - (2.5 if sp_ov > 0.4 else 0.0), 1),
                         "confidence": round(h_sim, 3),
                         "source": "local_vision",
+                        "exclude_terms": style_excl,
                     })
 
         # Foley / Movement cue when visual foley similarity is strong
@@ -829,6 +1359,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
             f_end = min(sh["end"], sh["start"] + min(shot_dur, 6.0))
             t_fhit = round(round((f_start + 0.12) * vid_fps) / vid_fps, 4)
             cues.append({
+                "bank_id": frow[0],
                 "lane": "foley",
                 "start": round(f_start, 4),
                 "hit": min(round(f_end, 4), t_fhit),
@@ -839,12 +1370,13 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", vdir=Non
                 "gain_db": round(frow[6] - (3.0 if sp_ov > 0.4 else 0.0), 1),
                 "confidence": round(f_sim, 3),
                 "source": "local_vision",
+                "exclude_terms": style_excl,
             })
 
-    return sorted(cues, key=lambda c: (c["hit"], LANE_ORDER.index(c["lane"])))
+    return sorted(cues, key=lambda c: (c["hit"], LANE_ORDER.index(c["lane"]))), rec
 
 
-def _plan_cues_gemini_turbo(path, info, shots, guide, api_key, density="balanced", progress=None):
+def _plan_cues_gemini_turbo(path, info, shots, guide, api_key, density="balanced", design_style="auto", progress=None):
     """Optional free-tier Gemini Flash scene spotter anchored to our exact 24/30fps cut & motion-peak timestamps."""
     dur = float(info["duration"])
     sample_shots = shots[:24]  # cap keyframes cleanly so payload stays fast & compact
@@ -860,10 +1392,18 @@ def _plan_cues_gemini_turbo(path, info, shots, guide, api_key, density="balanced
             parts.append({"text": "Keyframe for Shot %d at %.2fs:" % (sh["shot"], ts)})
             parts.append({"inline_data": {"mime_type": "image/jpeg", "data": b64}})
 
+    style_note = ""
+    if design_style and design_style in SOUND_DESIGN_STYLES_BY_ID:
+        st_obj = SOUND_DESIGN_STYLES_BY_ID[design_style]
+        style_note = (
+            "\nActive Sound Design Style: %s (%s).\n- Lead sound layer: %s\n- Restraint / avoid: %s\n- Pacing rule: %s\n"
+            % (st_obj["name"], st_obj["tagline"], st_obj["lead_layer"], st_obj["restraint_rule"], st_obj["pacing_rule"])
+        )
+
     cue_budget = {"sparse": "4 to 8", "balanced": "6 to 16", "rich": "10 to 24"}.get(density, "6 to 16")
     prompt = (
         "You are a Hollywood supervising sound editor spotting sound effects for a %.2fs video (%.2f fps).\n"
-        "Exact frame-detected shots and motion peaks:\n%s\n\n"
+        "%sExact frame-detected shots and motion peaks:\n%s\n\n"
         "Return ONLY valid JSON with key \"cues\" containing %s sound effect cues across these 4 lanes:\n"
         "- \"ambience\": continuous room tone or environment beds spanning scene cuts\n"
         "- \"hits\": frame-accurate spot impacts/actions anchored to the motion peak timestamps\n"
@@ -873,7 +1413,7 @@ def _plan_cues_gemini_turbo(path, info, shots, guide, api_key, density="balanced
         "\"end\": float, \"label\": \"short plain-English title\", \"query\": \"acoustic sound description for a sound-effects search engine (describe how the sound physically sounds, never story names or music)\", "
         "\"shape\": \"steady|one-shot|evolving\", \"gain_db\": float}.\n"
         "Never suggest background music or dialogue — sound effects, foley, ambiences, and transitions only."
-    ) % (dur, float(info.get("fps") or 24.0), "\n".join(shot_lines), cue_budget)
+    ) % (dur, float(info.get("fps") or 24.0), style_note, "\n".join(shot_lines), cue_budget)
     parts.append({"text": prompt})
 
     payload = {
@@ -1247,8 +1787,8 @@ def _recompute_cue_placement(cue, video_dur=None):
 
 
 def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="balanced",
-                       vdir=None, peaks_fn=None, progress=None):
-    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio -> Vision AI -> CLAP library match."""
+                       design_style="auto", vdir=None, peaks_fn=None, progress=None):
+    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio -> Vision AI + Sound Design Style -> CLAP match."""
     if progress:
         progress("probe", 0, 1)
     info = probe_video(video_path)
@@ -1258,15 +1798,24 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     if progress:
         progress("audio", 0, 1)
     guide = analyze_guide_audio(info["path"], info)
+    has_speech = bool(guide["has_audio"] and guide["speech_bins"].any())
+
+    req_style = str(design_style or "auto").strip().lower()
+    if req_style != "auto" and req_style not in SOUND_DESIGN_STYLES_BY_ID:
+        req_style = "auto"
 
     engine_used = "local_vision"
     raw_cues = None
+    vision_rec = None
     use_gemini = (mode in ("gemini", "auto") and bool((gemini_key or "").strip()))
     if use_gemini:
         if progress:
             progress("gemini", 0, len(shots))
         try:
-            raw_cues = _plan_cues_gemini_turbo(info["path"], info, shots, guide, gemini_key, density=density, progress=progress)
+            raw_cues = _plan_cues_gemini_turbo(
+                info["path"], info, shots, guide, gemini_key,
+                density=density, design_style=req_style, progress=progress,
+            )
             engine_used = "gemini_turbo"
         except Exception as e:
             if mode == "gemini" and not vision_model_ready(vdir):
@@ -1276,7 +1825,10 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     if raw_cues is None:
         if not vision_model_ready(vdir):
             raise RuntimeError("Install the local vision model (~155 MB, one-time) or add a free Gemini API key to spot videos.")
-        raw_cues = _plan_cues_local_clip(info["path"], info, shots, guide, density=density, vdir=vdir, progress=progress)
+        raw_cues, vision_rec = _plan_cues_local_clip(
+            info["path"], info, shots, guide,
+            density=density, design_style=req_style, vdir=vdir, progress=progress,
+        )
         engine_used = "local_vision"
 
     if progress:
@@ -1285,22 +1837,26 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     matched = []
     for idx, c in enumerate(raw_cues):
         c["id"] = "cue_%03d" % (idx + 1)
-        m = match_cue_to_library(index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=24)
+        excl_t = set(c.get("exclude_terms") or ())
+        m = match_cue_to_library(index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=24, exclude_terms=excl_t)
         _recompute_cue_placement(m, video_dur=info["duration"])
         matched.append(m)
         if progress:
             progress("match", idx + 1, len(raw_cues))
 
-    return {
+    sess = {
         "ok": True,
         "engine": engine_used,
         "density": density,
         "created_at": time.time(),
         "video": info,
         "shots": shots,
-        "guide_has_speech": bool(guide["has_audio"] and guide["speech_bins"].any()),
+        "guide_has_speech": has_speech,
         "cues": matched,
     }
+    rec = vision_rec or recommend_sound_design_style(info, shots, cues=matched, guide_has_speech=has_speech)
+    apply_design_style_to_session(sess, style_id=req_style, mode=("auto" if req_style == "auto" else "manual"), rec=rec)
+    return sess
 
 
 # ------------------------------------------------------------------ Premiere Pro (.xml) & DaVinci Resolve (.fcpxml) Exporters
@@ -1962,6 +2518,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True)
     ap.add_argument("--mode", default="auto", choices=("auto", "local", "gemini"))
     ap.add_argument("--density", default="balanced", choices=("sparse", "balanced", "rich"))
+    ap.add_argument("--style", default="auto")
     a = ap.parse_args(argv)
 
     def emit(phase, done=0, total=1):
@@ -2005,6 +2562,7 @@ def main(argv=None):
         mode=a.mode,
         gemini_key=gem_key if a.mode != "local" else "",
         density=a.density,
+        design_style=a.style,
         vdir=vdir,
         peaks_fn=cached_peaks,
         progress=emit,

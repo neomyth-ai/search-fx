@@ -313,7 +313,9 @@
   html[data-theme="glassmorphism"] .dlg,
   html[data-theme="glassmorphism"] .ks-dlg,
   html[data-theme="glassmorphism"] .tourdlg,
-  html[data-theme="glassmorphism"] .deliver-pop{
+  html[data-theme="glassmorphism"] .deliver-pop,
+  html[data-theme="glassmorphism"] .style-pop,
+  html[data-theme="glassmorphism"] .settings-pop{
     backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
     -webkit-backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
   }
@@ -619,11 +621,12 @@
   body.spotmode .shell{grid-template-rows:auto minmax(0,1fr)}
 
   .topbar{
+    position:relative;
     grid-column:1/-1;min-height:52px;
     display:flex;align-items:center;justify-content:space-between;gap:12px;
     background:var(--bg-topbar);color:var(--ink);
     border-bottom:1px solid var(--b-subtle);border-radius:var(--r-shell);
-    padding:7px 14px;z-index:25;
+    padding:7px 14px;z-index:38;
   }
   .topbar .btn.sm,.topbar .spot-dens,.topbar .spot-eng{min-height:32px}
   .tb-sep{width:1px;height:18px;background:var(--b-subtle);flex:0 0 1px;margin:0 2px}
@@ -662,22 +665,26 @@
 
   /* Calm Segmented Mode Switcher (SFX | Music | Studio) */
   .modes{
-    display:inline-flex;align-items:center;gap:4px;padding:0;
-    background:transparent;border:0;flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:2px;padding:3px;
+    background:var(--bg-pill);border:1px solid var(--b-subtle);
+    border-radius:calc(var(--r-btn) + 3px);flex:0 0 auto;
   }
+  html[data-theme="neobrutalism"] .modes{border:2px solid var(--b-strong);background:var(--paper);padding:2px;gap:3px}
+  html[data-theme="neumorphism"] .modes{background:var(--bg-track);border-color:transparent;box-shadow:var(--neu-in)}
   .mode{
-    min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;
-    border:1px solid transparent;border-radius:var(--r-btn);background:var(--bg-pill);color:var(--mute);
+    min-height:28px;display:inline-flex;align-items:center;gap:6px;padding:4px 11px;
+    border:1px solid transparent;border-radius:var(--r-btn);background:transparent;color:var(--mute);
     cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s;
   }
-  html[data-theme="neobrutalism"] .mode{border:2px solid var(--b-strong);background:var(--paper);color:var(--ink)}
+  html[data-theme="neobrutalism"] .mode{border:1.5px solid transparent;background:transparent;color:var(--ink)}
   .mode:hover{color:var(--ink);background:var(--bg-pill-h)}
   .mode .ml{font:400 13px/1.35 var(--body)}
   .mode .mc{font:400 12px/1.35 var(--mono);color:inherit;opacity:.78;font-variant-numeric:tabular-nums}
   .mode.on{color:var(--ink);background:var(--paper-top);border-color:var(--b-strong);box-shadow:var(--sh-btn)}
-  html[data-theme="neobrutalism"] .mode.on{background:var(--yellow);color:var(--yellow-ink)}
+  html[data-theme="neobrutalism"] .mode.on{background:var(--yellow);color:var(--yellow-ink);border-color:var(--b-strong)}
   .mode.on .mc{opacity:1;color:var(--yellow)}
   html[data-theme="neobrutalism"] .mode.on .mc{color:inherit}
+  .mode-pill-bg{top:3px;height:calc(100% - 6px)}
 
   /* Center Command Stage */
   .tb-center{flex:1 1 180px;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
@@ -699,14 +706,108 @@
     cursor:pointer;flex:0 0 auto;
   }
 
-  /* Quiet Studio Episode Context Bar */
-  .tb-spot-wrap{display:flex;align-items:center;justify-content:flex-start;gap:6px;flex-wrap:nowrap;min-width:0;width:100%;overflow:hidden}
-  .spot-vmeta{
-    flex:0 1 150px;min-width:0;
-    font:400 12.5px/1.4 var(--body);color:var(--mute);
-    padding:3px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  /* Quiet Studio Episode Context Bar — Centered & Grouped into Clean Spotting Pod */
+  .tb-spot-wrap{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    flex-wrap:nowrap;min-width:0;width:auto;max-width:100%;overflow:hidden;
   }
-  .spot-dens{flex:0 0 auto;width:auto;min-height:28px;padding:3px 24px 3px 9px;font-size:12.5px;line-height:1.38}
+  .spot-vmeta{display:none!important}
+  .spot-pod{
+    display:inline-flex;align-items:stretch;min-height:32px;
+    background:var(--bg-pill);border:1px solid var(--b-strong);
+    border-radius:var(--r-btn);overflow:hidden;flex:0 0 auto;
+  }
+  html[data-theme="neobrutalism"] .spot-pod{border:2px solid var(--b-strong);background:var(--paper);box-shadow:var(--sh-btn)}
+  html[data-theme="neumorphism"] .spot-pod{background:var(--paper);border-color:transparent;box-shadow:var(--neu-out-s)}
+  .spot-pod .spot-dens{
+    flex:0 0 auto;width:auto;min-height:30px;height:auto;
+    border:0!important;border-radius:0!important;box-shadow:none!important;
+    background-color:transparent;padding:4px 23px 4px 10px;
+    font-size:12.5px;line-height:1.38;
+  }
+  .spot-pod .spot-dens:hover{background-color:var(--bg-pill-h)}
+  .spot-pod>.btn,
+  .spot-pod .style-btn{
+    flex:0 0 auto;
+    border:0!important;border-left:1px solid var(--b-subtle)!important;
+    border-radius:0!important;box-shadow:none!important;transform:none!important;
+    background:transparent;min-height:30px;padding:4px 10px;
+  }
+  html[data-theme="neobrutalism"] .spot-pod>.btn,
+  html[data-theme="neobrutalism"] .spot-pod .style-btn{border-left:1.5px solid var(--b-strong)!important}
+  .spot-pod>.btn:hover,
+  .spot-pod .style-btn:hover{background:var(--bg-pill-h)!important;transform:none!important;box-shadow:none!important}
+  .spot-pod .style-btn.on{background:var(--blue-2)!important}
+
+  /* Sound Design Style Topbar Picker & 10-Style Playbook Popover (Fixed Viewport Overlay — Zero Clipping & Zero Header Overlap) */
+  .style-wrap{position:relative;display:inline-flex;flex:0 0 auto}
+  .style-btn{gap:6px;white-space:nowrap}
+  .style-btn.on{border-color:var(--icon-blue);background:var(--blue-2)}
+  .ds-lbl{font:400 12.5px/1.38 var(--body);color:var(--ink);white-space:nowrap}
+  .ds-pill{
+    font:400 12px/1.35 var(--body);
+    padding:1px 7px;border-radius:var(--r-badge);
+    background:var(--blue-2);color:var(--ink);
+    border:1px solid color-mix(in srgb,var(--icon-blue) 52%,var(--b-subtle));
+    max-width:124px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  html[data-theme="neobrutalism"] .ds-pill{background:var(--yellow);color:var(--yellow-ink);border:1.5px solid var(--b-strong)}
+  .style-pop{
+    position:fixed;top:58px;left:240px;
+    width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+    max-height:min(78vh,610px);z-index:82;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
+    box-shadow:var(--sh);padding:12px;display:flex;flex-direction:column;gap:9px;
+    box-sizing:border-box;overflow:hidden;
+  }
+  .ds-hero{
+    display:flex;flex-direction:column;gap:6px;
+    padding:9px 11px;border-radius:var(--r-card);
+    background:var(--bg-pill);border:1px solid var(--b-subtle);flex:none;
+  }
+  html[data-theme="neobrutalism"] .ds-hero{border:2px solid var(--b-strong);background:var(--paper)}
+  .ds-hero-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .ds-hero-name{font:400 14px/1.35 var(--display);color:var(--ink)}
+  .ds-hero-badges{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ds-tag{
+    font:400 12px/1.32 var(--body);padding:2px 7px;border-radius:var(--r-badge);
+    background:var(--bg-pill);color:var(--mute);border:1px solid var(--b-subtle);white-space:nowrap;
+  }
+  .ds-tag.applied{background:var(--blue-2);color:var(--ink);border-color:color-mix(in srgb,var(--icon-blue) 52%,var(--b-subtle))}
+  .ds-tag.rec{background:var(--green-2);color:var(--ink);border-color:color-mix(in srgb,var(--green) 48%,var(--b-subtle))}
+  html[data-theme="neobrutalism"] .ds-tag.applied{background:var(--yellow);color:var(--yellow-ink);border-color:var(--b-strong)}
+  .ds-reason{font:400 12px/1.4 var(--body);color:var(--mute);margin:0}
+  .ds-chips{display:flex;flex-wrap:wrap;gap:5px}
+  .ds-chip{
+    font:400 12px/1.35 var(--body);color:var(--ink);
+    background:var(--paper);border:1px solid var(--b-subtle);
+    border-radius:var(--r-badge);padding:2px 8px;white-space:nowrap;
+  }
+  .ds-chip span{color:var(--mute);margin-right:3px}
+  .ds-list-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;padding:0 2px}
+  .ds-list-hdr span{font:400 12px/1.35 var(--body);color:var(--mute)}
+  .ds-list{
+    flex:1 1 auto;min-height:160px;overflow-y:auto;overflow-x:hidden;
+    display:flex;flex-direction:column;gap:5px;padding-right:3px;
+  }
+  .ds-list::-webkit-scrollbar{width:5px}
+  .ds-list::-webkit-scrollbar-thumb{background:rgba(135,148,165,.28);border-radius:99px}
+  .ds-opt{
+    flex:0 0 auto;
+    width:100%;display:flex;flex-direction:column;gap:3px;text-align:left;
+    padding:8px 10px;border-radius:var(--r-card);border:1px solid var(--b-subtle);
+    background:var(--paper-2);color:var(--ink);cursor:pointer;
+    transition:background .14s,border-color .14s;
+  }
+  .ds-opt:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  .ds-opt.on{background:var(--blue-2);border-color:var(--icon-blue)}
+  html[data-theme="neobrutalism"] .ds-opt{border:2px solid var(--b-strong);background:var(--paper)}
+  html[data-theme="neobrutalism"] .ds-opt.on{background:color-mix(in srgb,var(--yellow) 26%,var(--paper))}
+  .ds-opt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%}
+  .ds-opt-name{font:400 13px/1.35 var(--body);color:var(--ink)}
+  .ds-opt-tags{display:inline-flex;align-items:center;gap:4px;flex:none}
+  .ds-opt-why{font:400 12px/1.38 var(--body);color:var(--mute)}
+  .ds-opt-spec{font:400 12px/1.36 var(--body);color:var(--ink);opacity:.88}
   .spot-eng{
     flex:0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
     display:inline-flex;align-items:center;gap:5px;
@@ -716,9 +817,50 @@
   .spot-eng:hover{background:var(--bg-pill-h)}
   .spot-eng.warn{background:var(--amber-2);border-color:color-mix(in srgb,var(--amber) 45%,var(--b-subtle))}
 
-  /* Right Header Cluster + Studio Mix & Deliver Popover */
-  .tb-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;position:relative}
-  .studio-rtools{display:inline-flex;align-items:center;gap:6px;padding-right:6px;border-right:1px solid var(--b-subtle)}
+  /* Right Header Cluster + Clean Settings Menu */
+  .tb-right{display:flex;align-items:center;gap:7px;flex:0 0 auto;position:relative}
+  .studio-rtools{display:inline-flex;align-items:center;gap:6px;padding-right:8px;border-right:1px solid var(--b-subtle)}
+  .tb-stage-pair{display:inline-flex;align-items:center;gap:5px}
+  .tb-app-utils{display:inline-flex;align-items:center;gap:5px}
+  .settings-wrap{position:relative;display:inline-flex}
+  .settings-btn{gap:5px;position:relative}
+  .settings-btn.on{background:var(--bg-pill-h);color:var(--ink);border-color:var(--b-strong)}
+  .settings-dot{
+    width:7px;height:7px;border-radius:50%;background:var(--amber);
+    display:inline-block;flex:0 0 7px;
+  }
+  .settings-pop{
+    position:fixed;top:58px;right:14px;
+    width:min(336px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:82;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
+    box-shadow:var(--sh);padding:10px;display:flex;flex-direction:column;gap:4px;
+    box-sizing:border-box;
+  }
+  .sm-hdr{
+    font:400 12px/1.35 var(--body);color:var(--mute);
+    padding:4px 8px 6px;border-bottom:1px solid var(--b-subtle);margin-bottom:2px;
+  }
+  .sm-item{
+    width:100%;min-height:36px;padding:7px 10px;
+    border:1px solid transparent;border-radius:var(--r-btn);
+    background:transparent;color:var(--ink);cursor:pointer;
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    font:400 13px/1.38 var(--body);text-align:left;
+    transition:background .14s,border-color .14s;
+  }
+  .sm-item:hover{background:var(--bg-pill-h);border-color:var(--b-subtle)}
+  .sm-item.warn{background:var(--amber-2);border-color:color-mix(in srgb,var(--amber) 45%,var(--b-subtle))}
+  .sm-item-l{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1}
+  .sm-item-l span:not(.vi){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sm-meta{
+    font:400 11.5px/1.3 var(--mono);color:var(--mute);
+    background:var(--bg-pill);border:1px solid var(--b-subtle);
+    border-radius:var(--r-badge);padding:2px 7px;white-space:nowrap;flex:none;
+  }
+  .sm-sep{height:1px;background:var(--b-subtle);margin:3px 4px}
+  .mini-exit-only{display:none!important}
+  body.minimode .mini-exit-only{display:inline-flex!important}
+  body.minimode #appSettingsWrap{display:none!important}
   .lufs-pill{
     font:400 12px/1.35 var(--mono);font-variant-numeric:tabular-nums;
     padding:1px 6px;border-radius:4px;background:rgba(0,0,0,.18);color:inherit;
@@ -772,31 +914,32 @@
   .wp-item.on{background:var(--blue-2);border-color:var(--icon-blue)}
   .wp-item small{font:400 11.5px/1.35 var(--body);color:var(--mute);display:block}
 
-  @media (max-width:1560px){
-    body.spotmode .topbar{gap:6px;padding:6px 10px}
+  @media (max-width:1580px){
+    body.spotmode #stHdrLufs{display:none}
+  }
+  @media (max-width:1460px){
+    body.spotmode .topbar{gap:8px;padding:6px 10px}
     body.spotmode .tb-left{gap:6px}
     body.spotmode .tb-right{gap:5px}
-    body.spotmode .studio-rtools{gap:5px;padding-right:5px}
-    body.spotmode .mode{padding:5px 8px;gap:4px}
-    body.spotmode #spotEngineBtn span:not(.vi){display:none}
-    body.spotmode #spotEngineBtn{padding:0 8px;min-width:32px;justify-content:center;flex:0 0 auto}
-    body.spotmode #shortcutsBtn .ub-lbl,body.spotmode #themeBtn .ub-lbl,body.spotmode #tourBtn .ub-lbl,body.spotmode #miniBtn .ub-lbl{display:none}
-    body.spotmode #shortcutsBtn,body.spotmode #themeBtn,body.spotmode #tourBtn,body.spotmode #miniBtn{padding:0 7px}
-    html[data-font="mono"] body.spotmode #stHdrLufs{display:none}
+    body.spotmode .studio-rtools{gap:5px;padding-right:6px}
+    body.spotmode .mode{padding:4px 8px;gap:4px}
+    .ds-pill{display:none}
   }
-  @media (max-width:1480px){
-    .spot-vmeta{display:none!important}
+  @media (max-width:1320px){
+    #themeBtn .ub-lbl{display:none}
+    #themeBtn{padding:0 8px}
   }
-  @media (max-width:1360px){
-    #spotRerunBtn span:last-child{display:none}
+  @media (max-width:1180px){
+    #spotRerunBtn span:last-child,#appSettingsBtn .ub-lbl{display:none}
     #spotRerunBtn{padding:4px 8px}
+    #appSettingsBtn{padding:0 8px}
     .scue:hover .alt-mw,.scue.sel .alt-mw{display:none}
+    .ds-facts{grid-template-columns:1fr}
   }
-  @media (max-width:1380px){ .by{display:none} #tourBtn .ub-lbl{display:none} #tourBtn{padding:0 8px} }
+  @media (max-width:1380px){ .by{display:none} }
   @media (max-width:1260px){
-    #themeBtn .ub-lbl,#miniBtn .ub-lbl,#home .ub-lbl{display:none}
-    #themeBtn,#miniBtn,#home{padding:0 8px}
-    .spot-vmeta,#stHdrLufs{display:none}
+    #home .ub-lbl{display:none}
+    #home{padding:0 8px}
   }
 
   /* ==========================================================================
@@ -991,7 +1134,7 @@
   /* ==========================================================================
      SEARCHFX STUDIO v2.2: 7-TRACK WAVEFORM TIMELINE + SERENE CUE SHEET + MIX CONSOLE
      ========================================================================== */
-  .spot{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+  .spot{flex:1 1 0px;width:100%;height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
   .spot-empty{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:16px}
   .spot-ecard{max-width:680px;background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);box-shadow:var(--sh);padding:32px 36px}
   .spot-ecard.drop-on{border-color:var(--yellow)}
@@ -999,10 +1142,10 @@
   .spot-ecard h2 span{color:var(--yellow)}
   .spot-ecard p{font:400 14.5px/1.58 var(--body);color:var(--mute);margin:0 0 18px;text-wrap:pretty}
 
-  .spot-stage{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
-  .dock-root{flex:1;min-height:0;min-width:0;display:flex;overflow:hidden}
-  .dock-row{flex:1;min-height:0;min-width:0;display:flex;flex-direction:row;align-items:stretch;overflow:hidden}
-  .dock-col{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+  .spot-stage{position:relative;flex:1 1 0px;width:100%;height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+  .dock-root{flex:1 1 0px;width:100%;height:100%;min-height:0;min-width:0;display:flex;overflow:hidden}
+  .dock-row{flex:1 1 0px;width:100%;height:100%;min-height:0;min-width:0;display:flex;flex-direction:row;align-items:stretch;overflow:hidden}
+  .dock-col{flex:1 1 0px;width:100%;height:100%;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
   .dock-node{min-width:0;min-height:0;display:flex;overflow:hidden}
   .dock-leaf{
     container-type:inline-size;
@@ -1835,46 +1978,74 @@
           <span>Load Video…</span>
         </button>
         <span class="spot-vmeta" id="spotVidMeta" hidden></span>
-        <select class="spot-dens" id="spotDensity" title="Cue spotting density" aria-label="Cue spotting density">
-          <option value="sparse">Sparse</option>
-          <option value="balanced" selected>Balanced</option>
-          <option value="rich">Rich</option>
-        </select>
-        <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with selected density" hidden>
-          <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
-          <span>Re-Spot</span>
-        </button>
-        <button class="spot-eng" id="spotEngineBtn" title="Configure Local Offline Vision AI or optional Gemini Flash Turbo">Vision AI</button>
+
+        <div class="spot-pod" id="spotCommandPod" role="group" aria-label="Video spotting and sound design style">
+          <select class="spot-dens" id="spotDensity" title="Cue spotting density (Sparse, Balanced, or Rich)" aria-label="Cue spotting density">
+            <option value="sparse">Sparse</option>
+            <option value="balanced" selected>Balanced</option>
+            <option value="rich">Rich</option>
+          </select>
+          <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with selected density and design style" hidden>
+            <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
+            <span>Re-Spot</span>
+          </button>
+          <div class="style-wrap" id="spotStyleWrap">
+            <button type="button" class="btn sm style-btn" id="spotStyleBtn" aria-haspopup="dialog" aria-expanded="false" title="Choose Sound Design Style — auto-matched ready on first spot, or pick any of the 10 filmmaker styles">
+              <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
+              <span class="ds-lbl">Design Style</span>
+              <span class="ds-pill" id="spotStyleVal">Auto-Match</span>
+              <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+            </button>
+            <div class="style-pop align-left" id="spotStyleMenu" role="dialog" aria-label="Sound Design Style" hidden>
+              <div class="ds-hero" id="spotStyleHero"></div>
+              <div class="ds-list-hdr">
+                <span id="spotStyleListTitle">All 10 sound design styles</span>
+                <button type="button" class="btn xs" id="spotStyleAutoBtn" title="Let Search FX auto-match the best sound design style to your video">Auto-Match</button>
+              </div>
+              <div class="ds-list" id="spotStyleList"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
     <div class="tb-right">
       <div class="studio-rtools" id="studioRightTools">
-        <button type="button" class="btn sm btn-feat-blue" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⇧5)">
-          <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
-          <span>FX</span>
-          <span class="lufs-pill" id="stHdrFxCnt" hidden>0</span>
-        </button>
+        <div class="tb-stage-pair">
+          <button type="button" class="btn sm btn-feat-blue" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⇧5)">
+            <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
+            <span>FX</span>
+            <span class="lufs-pill" id="stHdrFxCnt" hidden>0</span>
+          </button>
 
-        <button type="button" class="btn sm btn-feat-blue" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar (⇧6)">
-          <span class="vi sm" data-ico="sliders" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
-          <span>Mix</span>
-          <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
-        </button>
+          <button type="button" class="btn sm btn-feat-blue" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar (⇧6)">
+            <span class="vi sm" data-ico="sliders" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
+            <span>Mix</span>
+            <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
+          </button>
+        </div>
 
         <div class="work-wrap" id="stWorkWrap">
           <button type="button" class="btn sm" id="stWorkBtn" title="Premiere Pro Workspace Layouts — drag any panel tab to dock or drag borders to resize">
             <span class="vi sm" data-ico="layout" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="currentColor" fill-opacity=".13"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="10" y1="12" x2="21" y2="12"/></svg></span>
             <span>Layout</span>
+            <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
           <div class="work-pop" id="stWorkMenu" hidden>
             <div class="dp-sec">
-              <div class="dp-title"><span>Premiere Workspace Presets</span></div>
+              <div class="dp-title"><span>Workspace Presets</span></div>
               <div class="wp-list" id="stWorkPresetList">
                 <button type="button" class="wp-item" data-wpreset="split"><span>Spotting Split<small>Monitor + Timeline top · Cue Sheet bottom</small></span></button>
                 <button type="button" class="wp-item" data-wpreset="premiere"><span>Premiere Classic<small>Monitor + Cues top · Full-width Timeline bottom</small></span></button>
                 <button type="button" class="wp-item" data-wpreset="vertical"><span>Vertical 9:16 OTT<small>Tall Left Monitor · Timeline + Cues right</small></span></button>
                 <button type="button" class="wp-item" data-wpreset="mixing"><span>Re-Recording Mix Stage<small>Monitor + Timeline top · Mixer + FX bottom</small></span></button>
+              </div>
+              <div class="bgrp" id="stLayoutGrp" title="Quick panel focus" style="width:100%;justify-content:space-between;margin-top:4px">
+                <button type="button" class="btn xs on" data-lay="split">Split</button>
+                <button type="button" class="btn xs" data-lay="premiere">Premiere</button>
+                <button type="button" class="btn xs" data-lay="vertical">9:16</button>
+                <button type="button" class="btn xs" data-lay="cues">Cues Only</button>
+                <button type="button" class="btn xs" data-lay="timeline">Timeline Only</button>
               </div>
             </div>
             <div class="dp-sec">
@@ -1925,33 +2096,63 @@
         </div>
       </div>
 
-      <button class="home projbtn" id="projBtn" title="Pin episode SFX folder & configure 1-click Premiere / Resolve drop" hidden>
-        <span class="vi sm" data-ico="folder" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" fill="currentColor" fill-opacity=".16"/></svg></span>
-        <span class="ub-lbl">Project SFX</span>
-      </button>
-      <button type="button" class="icon-pill" id="refreshAppBtn" title="Refresh Workspace &amp; Studio (⌘R · Shift-click for Hard Reload)" aria-label="Refresh Workspace">
-        <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.1 5.4"/><polyline points="20 4.5 20 11 13.5 11"/></svg></span>
-      </button>
-      <button type="button" class="home keysbtn" id="shortcutsBtn" title="Keyboard Shortcuts &amp; NLE Importer (⌥⌘K)" aria-label="Keyboard Shortcuts">
-        <span class="vi sm" data-ico="keyboard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.6" fill="currentColor" fill-opacity=".15"/><path d="M6.5 9.6h.01M10.2 9.6h.01M13.8 9.6h.01M17.5 9.6h.01M6.5 12.8h.01M12 12.8h.01M17.5 12.8h.01M8 15.7h8"/></svg></span>
-        <span class="ub-lbl">Shortcuts</span>
-      </button>
-      <button class="home themebtn" id="themeBtn" title="Visual Worlds &amp; Typography Studio" aria-label="Themes">
-        <span class="vi sm" data-ico="palette" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2.8 2.8 0 0 0 2.8-2.8c0-1.4-1-2.2-1-3.3 0-1.2 1.1-2 2.4-2h3.5A9 9 0 0 0 12 3z" fill="currentColor" fill-opacity=".15"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
-        <span class="ub-lbl">Themes</span>
-      </button>
-      <button class="home tourbtn" id="tourBtn" title="Guided setup & macOS permissions" hidden>
-        <span class="vi sm" data-ico="compass" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".13"/><polygon points="16.2,7.8 13.5,13.5 7.8,16.2 10.5,10.5" fill="currentColor" fill-opacity=".28"/></svg></span>
-        <span class="ub-lbl">Setup</span>
-      </button>
-      <button class="home minibtn" id="floatPinBtn" title="Keep floating Mini-Dock above Premiere Pro & DaVinci Resolve" hidden>
-        <span class="vi sm" data-ico="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" fill="currentColor" fill-opacity=".16"/><line x1="12" y1="15" x2="12" y2="21"/></svg></span>
-        <span class="ub-lbl">Pinned</span>
-      </button>
-      <button class="home minibtn" id="miniBtn" title="Toggle compact NLE Companion Dock (⌘\)" hidden>
-        <span class="vi sm" data-ico="dock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.8"/><rect x="13.8" y="6.8" width="4.8" height="10.4" rx="1.2" fill="currentColor" stroke="none"/></svg></span>
-        <span class="ub-lbl">Mini</span>
-      </button>
+      <div class="tb-app-utils">
+        <button class="home projbtn" id="projBtn" title="Pin episode SFX folder & configure 1-click Premiere / Resolve drop" hidden>
+          <span class="vi sm" data-ico="folder" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" fill="currentColor" fill-opacity=".16"/></svg></span>
+          <span class="ub-lbl">Project SFX</span>
+        </button>
+
+        <button class="home themebtn" id="themeBtn" title="Visual Worlds &amp; Typography Studio" aria-label="Themes">
+          <span class="vi sm" data-ico="palette" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2.8 2.8 0 0 0 2.8-2.8c0-1.4-1-2.2-1-3.3 0-1.2 1.1-2 2.4-2h3.5A9 9 0 0 0 12 3z" fill="currentColor" fill-opacity=".15"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+          <span class="ub-lbl">Themes</span>
+        </button>
+
+        <button class="home minibtn" id="floatPinBtn" title="Keep floating Mini-Dock above Premiere Pro & DaVinci Resolve" hidden>
+          <span class="vi sm" data-ico="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" fill="currentColor" fill-opacity=".16"/><line x1="12" y1="15" x2="12" y2="21"/></svg></span>
+          <span class="ub-lbl">Pinned</span>
+        </button>
+        <button type="button" class="home minibtn mini-exit-only" id="miniExitBtn" title="Return to Full Search FX Window (⌘\)">
+          <span class="vi sm" data-ico="expand" aria-hidden="true"></span>
+          <span class="ub-lbl">Full</span>
+        </button>
+
+        <div class="settings-wrap" id="appSettingsWrap">
+          <button type="button" class="home settings-btn" id="appSettingsBtn" aria-haspopup="menu" aria-expanded="false" title="Shortcuts, Vision AI, NLE Plugins, Guided Setup, Mini Dock &amp; Refresh">
+            <span class="vi sm" data-ico="compass" aria-hidden="true"></span>
+            <span class="ub-lbl">Settings</span>
+            <span class="settings-dot" id="appSettingsDot" hidden></span>
+            <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+          </button>
+          <div class="settings-pop" id="appSettingsMenu" role="menu" aria-label="Search FX Settings and Tools" hidden>
+            <div class="sm-hdr">Studio tools &amp; preferences</div>
+            <button type="button" class="sm-item" id="shortcutsBtn" role="menuitem" title="Keyboard Shortcuts &amp; NLE Importer (⌥⌘K)">
+              <span class="sm-item-l"><span class="vi sm" data-ico="keyboard" aria-hidden="true"></span><span class="ub-lbl">Keyboard Shortcuts</span></span>
+              <span class="sm-meta">⌥⌘K</span>
+            </button>
+            <button type="button" class="sm-item" id="spotEngineBtn" role="menuitem" title="Configure Local Offline Vision AI or optional Gemini Flash Turbo">
+              <span class="sm-item-l"><span class="vi sm" data-ico="eye" aria-hidden="true"></span><span>Vision AI Engine</span></span>
+              <span class="sm-meta" id="spotEngineMeta">Ready</span>
+            </button>
+            <button type="button" class="sm-item" id="appMenuExtBtn" role="menuitem" title="Install or verify Adobe Premiere Pro Panel &amp; DaVinci Resolve Script">
+              <span class="sm-item-l"><span class="vi sm" data-ico="plugin" aria-hidden="true"></span><span>Premiere &amp; Resolve Plugins</span></span>
+              <span class="sm-meta">NLE</span>
+            </button>
+            <button type="button" class="sm-item" id="tourBtn" role="menuitem" title="Guided setup, library folders &amp; macOS permissions" hidden>
+              <span class="sm-item-l"><span class="vi sm" data-ico="compass" aria-hidden="true"></span><span class="ub-lbl">Setup &amp; Permissions</span></span>
+              <span class="sm-meta">Tour</span>
+            </button>
+            <div class="sm-sep"></div>
+            <button type="button" class="sm-item" id="miniBtn" role="menuitem" title="Toggle compact NLE Companion Dock (⌘\)" hidden>
+              <span class="sm-item-l"><span class="vi sm" data-ico="dock" aria-hidden="true"></span><span class="ub-lbl">Mini Companion Dock</span></span>
+              <span class="sm-meta">⌘\</span>
+            </button>
+            <button type="button" class="sm-item" id="refreshAppBtn" role="menuitem" title="Refresh Workspace &amp; Studio (⌘R · Shift-click for Hard Reload)">
+              <span class="sm-item-l"><span class="vi sm" data-ico="refresh" aria-hidden="true"></span><span>Refresh Workspace</span></span>
+              <span class="sm-meta">⌘R</span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -2304,13 +2505,6 @@
         <div class="spot-sheet" id="spotSheetPanel">
           <div class="sheet-hdr">
             <div class="sh-l">
-              <div class="bgrp" id="stLayoutGrp" title="Switch Premiere Pro Workspace Layout">
-                <button type="button" class="btn xs on" data-lay="split">Split</button>
-                <button type="button" class="btn xs" data-lay="premiere">Premiere</button>
-                <button type="button" class="btn xs" data-lay="vertical">9:16</button>
-                <button type="button" class="btn xs" data-lay="cues">Cues</button>
-                <button type="button" class="btn xs" data-lay="timeline">Timeline</button>
-              </div>
               <button class="btn xs" id="spotGroupBtn" title="Group cues by camera shot">By Shot: On</button>
               <button class="btn xs" id="spotRapidBtn" title="One-hand review: Space replay · N next · C change · Enter approve">Rapid Pass</button>
             </div>
@@ -2748,7 +2942,7 @@ const S = {
   tourStep: 0, tourAutoShown: false, dismissedOta: '', dismissedModelRev: '',
   spot: null, spotSelId: '', spotVidKey: '', mini: false, floatTop: true, editor: null,
   trim: null, pitchSt: 0, subclipPath: '', subclipKey: '', subclipBusy: false,
-  spotGroupShots: true, spotRapid: false, spotSoloLane: '', spotMutedLanes: {}, spotLiveId: '',
+  spotGroupShots: true, spotRapid: false, spotSoloLane: '', spotMutedLanes: {}, spotLiveId: '', spotDesignStyle: 'auto',
   theme: {theme: 'aurora', color_mode: 'dark', font_family: 'avenir', wallpaper: {mode: 'aurora-mesh', blur: 18, dim: 22}},
   studio: null, extensions: null, tlZoom: 1, stLibRes: [],
   vClock: {playing: false, t: 0, lastAt: 0, raf: 0}, sideCollapsed: false, stLayout: 'split',
@@ -2885,6 +3079,8 @@ function applyMode(animateStage){
   $('.searchbox').hidden = isVid;
   $('#go').hidden = isVid;
   if (!isVid && $('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
+  if (!isVid && $('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  if (!isVid && $('#spotStyleMenu')) { $('#spotStyleMenu').hidden = true; if ($('#spotStyleBtn')) { $('#spotStyleBtn').classList.remove('on'); $('#spotStyleBtn').setAttribute('aria-expanded', 'false'); } }
   if (isVid) {
     $('#bar').hidden = true; $('#list').hidden = true; $('#empty').hidden = true; $('#welcome').hidden = true;
     if (animateStage) sfxSpring($('#spotPanel'), {opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0px)']}, {stiffness: 480, damping: 36});
@@ -3905,7 +4101,8 @@ function paintEditorChrome(){
   const mb = $('#miniBtn'), fp = $('#floatPinBtn');
   if (mb) {
     mb.classList.toggle('on', S.mini);
-    mb.innerHTML = `${S.mini ? VSVG.expand : VSVG.dock}<span class="ub-lbl">${S.mini ? 'Full' : 'Mini'}</span>`;
+    const kb = formatBindingHuman(activeBindingFor('global.mini_dock')) || '⌘\\';
+    mb.innerHTML = `<span class="sm-item-l">${S.mini ? VSVG.expand : VSVG.dock}<span class="ub-lbl">${S.mini ? 'Full Studio Window' : 'Mini Companion Dock'}</span></span><span class="sm-meta">${esc(kb)}</span>`;
   }
   if (fp) {
     fp.hidden = !S.mini;
@@ -3936,7 +4133,8 @@ async function toggleMiniMode(forceVal){
   if (api && api.set_mini_mode) { try { await api.set_mini_mode(S.mini, S.floatTop); } catch (e) {} }
   toast(S.mini ? `Floating NLE Companion Dock active (${formatBindingHuman(activeBindingFor('global.mini_dock'))} to expand)` : 'Full Search FX Workspace');
 }
-$('#miniBtn').onclick = () => toggleMiniMode();
+$('#miniBtn').onclick = () => { closeAppSettingsMenu(); toggleMiniMode(); };
+if ($('#miniExitBtn')) $('#miniExitBtn').onclick = () => toggleMiniMode(false);
 $('#floatPinBtn').onclick = async () => {
   S.floatTop = !S.floatTop;
   paintEditorChrome();
@@ -5474,7 +5672,7 @@ function renderStudioDock(forceRebuild){
       const leaf = document.createElement('div');
       leaf.className = 'dock-leaf' + (S.dockMaxId === vNode.id ? ' is-max' : '');
       leaf.dataset.panelId = vNode.id;
-      leaf.style.flex = '1 1 0px';
+      leaf.style.flex = '10 1 0px';
       leaf.addEventListener('pointerenter', () => { S.dockHoverId = vNode.id; });
       leaf.appendChild(createDockLeafHeader(vNode.id));
       const contentEl = document.getElementById(DOCK_PANEL_META[vNode.id].elId);
@@ -5486,13 +5684,10 @@ function renderStudioDock(forceRebuild){
     }
     const box = document.createElement('div');
     box.className = vNode.type === 'row' ? 'dock-row' : 'dock-col';
-    box.style.flex = '1 1 0px';
-    const tot = vNode.sizes.reduce((a, b) => a + b, 0) || 1;
+    box.style.flex = '10 1 0px';
     const domKids = [];
     for (let i = 0; i < vNode.children.length; i++) {
       const childDom = buildDom(vNode.children[i]);
-      const ratio = Math.max(0.08, vNode.sizes[i] / tot);
-      childDom.style.flex = `${ratio.toFixed(4)} 1 0px`;
       domKids.push(childDom);
       box.appendChild(childDom);
       if (i < vNode.children.length - 1) {
@@ -5505,6 +5700,7 @@ function renderStudioDock(forceRebuild){
         box.appendChild(sp);
       }
     }
+    applyDockFlexRatios(vNode, domKids);
     return box;
   };
 
@@ -5527,6 +5723,15 @@ function renderStudioDock(forceRebuild){
   requestAnimationFrame(() => paintSpotTime());
 }
 
+function applyDockFlexRatios(vNode, domKids){
+  if (!vNode || !domKids || !domKids.length) return;
+  const tot = vNode.sizes.reduce((a, b) => a + (+b || 0), 0) || 1;
+  for (let k = 0; k < domKids.length; k++) {
+    const grow = Math.max(0.5, ((+vNode.sizes[k] || 0.1) / tot) * 10);
+    if (domKids[k]) domKids[k].style.flex = `${grow.toFixed(4)} 1 0px`;
+  }
+}
+
 function wireDockSplitter(sp, vNode, idx, domKids){
   let drag = null;
   sp.addEventListener('pointerdown', e => {
@@ -5547,15 +5752,16 @@ function wireDockSplitter(sp, vNode, idx, domKids){
   sp.addEventListener('pointermove', e => {
     if (!drag) return;
     const delta = (drag.isRow ? e.clientX : e.clientY) - drag.startPos;
-    const minPx = Math.min(140, drag.totalPx * 0.16);
+    const minPx = Math.min(120, drag.totalPx * 0.15);
     const nextPxA = Math.max(minPx, Math.min(drag.totalPx - minPx, drag.pxA + delta));
     const fracA = nextPxA / drag.totalPx;
     const wA = +(drag.sumWeights * fracA).toFixed(4);
     const wB = +(drag.sumWeights * (1 - fracA)).toFixed(4);
+    vNode.sizes[idx] = wA;
+    vNode.sizes[idx + 1] = wB;
     vNode.srcNode.sizes[drag.origA] = wA;
     vNode.srcNode.sizes[drag.origB] = wB;
-    drag.elA.style.flex = `${wA} 1 0px`;
-    drag.elB.style.flex = `${wB} 1 0px`;
+    applyDockFlexRatios(vNode, domKids);
     paintSpotTime();
   });
   ['pointerup', 'pointercancel'].forEach(ev => sp.addEventListener(ev, () => {
@@ -5568,10 +5774,11 @@ function wireDockSplitter(sp, vNode, idx, domKids){
   sp.addEventListener('dblclick', () => {
     const origA = vNode.origIndices[idx], origB = vNode.origIndices[idx + 1];
     const half = +(((vNode.srcNode.sizes[origA] || 0.5) + (vNode.srcNode.sizes[origB] || 0.5)) / 2).toFixed(4);
+    vNode.sizes[idx] = half;
+    vNode.sizes[idx + 1] = half;
     vNode.srcNode.sizes[origA] = half;
     vNode.srcNode.sizes[origB] = half;
-    if (domKids[idx]) domKids[idx].style.flex = `${half} 1 0px`;
-    if (domKids[idx + 1]) domKids[idx + 1].style.flex = `${half} 1 0px`;
+    applyDockFlexRatios(vNode, domKids);
     saveStudioDockPrefs();
     paintSpotTime();
   });
@@ -5675,12 +5882,43 @@ function setStudioLayout(lay){
   setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 40);
 }
 
+function positionFixedPopoverBelow(anchorEl, popEl){
+  if (!anchorEl || !popEl || popEl.hidden) return;
+  const pad = 12;
+  const bRc = anchorEl.getBoundingClientRect();
+  const topPx = Math.max(pad, Math.round(bRc.bottom + 8));
+  popEl.style.top = topPx + 'px';
+  popEl.style.right = 'auto';
+  popEl.style.maxHeight = Math.max(240, Math.min(610, window.innerHeight - topPx - pad)) + 'px';
+  const pRc = popEl.getBoundingClientRect();
+  const w = pRc.width || Math.min(440, window.innerWidth - 24);
+  let leftPx = Math.round(bRc.left);
+  if (leftPx + w > window.innerWidth - pad) leftPx = Math.round(window.innerWidth - pad - w);
+  if (leftPx < pad) leftPx = pad;
+  popEl.style.left = leftPx + 'px';
+}
+
 function clampPopoverToViewport(popEl){
   if (!popEl || popEl.hidden) return;
+  const pad = 12;
+  if (popEl.classList.contains('align-left')) {
+    popEl.style.left = '0px';
+    popEl.style.right = 'auto';
+    const rc = popEl.getBoundingClientRect();
+    if (rc.right > window.innerWidth - pad) {
+      const shift = Math.round(rc.right - (window.innerWidth - pad));
+      popEl.style.left = (-shift) + 'px';
+    }
+    const rc2 = popEl.getBoundingClientRect();
+    if (rc2.left < pad) {
+      const curL = parseFloat(popEl.style.left) || 0;
+      popEl.style.left = Math.round(curL + (pad - rc2.left)) + 'px';
+    }
+    return;
+  }
   popEl.style.right = '0px';
   popEl.style.left = 'auto';
   const rc = popEl.getBoundingClientRect();
-  const pad = 12;
   if (rc.left < pad) {
     const shift = Math.round(pad - rc.left);
     popEl.style.right = (-shift) + 'px';
@@ -6013,10 +6251,12 @@ function renderSpotView(fromPoll){
   const eng = cfg.spot_engine || 'auto';
   const activeTurbo = hasGem && eng !== 'local';
   const eb = $('#spotEngineBtn');
-  eb.classList.toggle('warn', !vReady && !hasGem);
-  eb.innerHTML = activeTurbo
-    ? `${VSVG.bolt}<span>Gemini Turbo</span>`
-    : (vReady ? `${VSVG.eye}<span>Vision Ready</span>` : `${VSVG.alert}<span>Vision Setup</span>`);
+  const vNeedSetup = !vReady && !hasGem;
+  eb.classList.toggle('warn', vNeedSetup);
+  const vStateLbl = activeTurbo ? 'Gemini Turbo' : (vReady ? 'Vision Ready' : 'Setup Needed');
+  const vStateIco = activeTurbo ? VSVG.bolt : (vReady ? VSVG.eye : VSVG.alert);
+  eb.innerHTML = `<span class="sm-item-l">${vStateIco}<span>Vision AI Engine</span></span><span class="sm-meta" id="spotEngineMeta">${esc(vStateLbl)}</span>`;
+  if ($('#appSettingsDot')) $('#appSettingsDot').hidden = !vNeedSetup;
   $('#cVideo').textContent = sess && sess.cues ? `${sess.cues.length}` : '0';
 
   const viBusy = /starting|copying|downloading/.test(vi.state || '');
@@ -6059,18 +6299,28 @@ function renderSpotView(fromPoll){
   }
 
   const hasSess = !!(sess && sess.video);
+  if (hasSess) {
+    S.spotDesignStyle = (sess.design_style_mode === 'manual' && sess.design_style) ? sess.design_style : 'auto';
+  }
+  renderSpotDesignStyleDom();
+  if ($('#spotPickBtn')) $('#spotPickBtn').classList.toggle('y', !hasSess);
   $('#spotEmpty').hidden = hasSess;
   $('#spotStage').hidden = !hasSess;
   $('#spotVidMeta').hidden = !hasSess;
   $('#spotRerunBtn').hidden = !hasSess;
-  if (!hasSess) return;
+  if (!hasSess) {
+    if ($('#spotPickBtn')) $('#spotPickBtn').title = 'Pick an .mp4 or .mov cut to spot sound effects onto';
+    return;
+  }
   renderStudioDock(false);
 
   const vid = sess.video;
   const videoOnline = !!(vid.path && vid.online !== false);
   const videoCloudOff = !!(vid.path && vid.online === false);
-  $('#spotVidMeta').textContent = `${vid.name} · ${vid.fps} fps · ${vid.width && vid.height ? (vid.width + '×' + vid.height) : 'Audio Seq'}`;
+  const metaSummary = `${vid.name} · ${vid.fps} fps · ${vid.width && vid.height ? (vid.width + '×' + vid.height) : 'Audio Seq'}`;
+  $('#spotVidMeta').textContent = metaSummary;
   $('#spotVidMeta').title = vid.path || 'Studio Audio Sequence';
+  if ($('#spotPickBtn')) $('#spotPickBtn').title = `Load another video cut — Current: ${metaSummary}`;
   $('#spotRerunBtn').hidden = !vid.path;
   if (sess.density && !fromPoll) $('#spotDensity').value = sess.density;
   updateMonitorAspect(vid.width, vid.height, videoOnline, vid.name, videoCloudOff);
@@ -6526,13 +6776,14 @@ async function chooseSpotVideo(explicitPath){
     return;
   }
   let vp = explicitPath || null;
+  const wantStyle = (S.spot && S.spot.session) ? 'auto' : (S.spotDesignStyle || 'auto');
   const api = window.pywebview && window.pywebview.api;
   if (!vp) {
     if (api && api.choose_video) {
       vp = await api.choose_video();
       if (!vp) return;
     } else {
-      const d0 = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', choose: true, density: $('#spotDensity').value})})).json();
+      const d0 = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', choose: true, density: $('#spotDensity').value, design_style: wantStyle})})).json();
       if (d0.ok) { toast('Analyzing video cut…', 2500); status(true); loadSpotState(); return; }
       if (d0.cancelled) return;
       if (d0.error && !('can_choose' in d0)) { infoBox("Couldn't spot video", d0.error); return; }
@@ -6542,7 +6793,7 @@ async function chooseSpotVideo(explicitPath){
     }
   }
   pauseSpotPlayback();
-  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', path: vp, density: $('#spotDensity').value})})).json();
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', path: vp, density: $('#spotDensity').value, design_style: wantStyle})})).json();
   if (!d.ok) { infoBox("Couldn't spot video", d.error || 'Video analysis failed.'); return; }
   toast('Watching video & matching sounds…', 2500);
   status(true); loadSpotState();
@@ -6550,9 +6801,149 @@ async function chooseSpotVideo(explicitPath){
 
 async function rerunSpotVideo(){
   pauseSpotPlayback();
-  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', density: $('#spotDensity').value})})).json();
+  const styleId = S.spotDesignStyle || 'auto';
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', density: $('#spotDensity').value, design_style: styleId})})).json();
   if (!d.ok) infoBox("Couldn't re-spot video", d.error || 'Failed');
   else { toast('Re-spotting video…', 2000); status(true); loadSpotState(); }
+}
+
+function getSpotDesignStylesCatalog(){
+  return (S.spot && Array.isArray(S.spot.design_styles) && S.spot.design_styles.length)
+    ? S.spot.design_styles
+    : [];
+}
+
+function renderSpotDesignStyleDom(){
+  const valEl = $('#spotStyleVal'), heroEl = $('#spotStyleHero'), listEl = $('#spotStyleList'), autoBtn = $('#spotStyleAutoBtn'), listHdr = $('#spotStyleListTitle');
+  if (!valEl || !heroEl || !listEl) return;
+  const styles = getSpotDesignStylesCatalog();
+  const byId = {};
+  for (const st of styles) byId[st.id] = st;
+  const sess = S.spot && S.spot.session;
+  const hasSess = !!(sess && sess.video);
+  const activeId = hasSess
+    ? (sess.design_style || '')
+    : (S.spotDesignStyle !== 'auto' ? S.spotDesignStyle : '');
+  const activeSt = byId[activeId] || null;
+  const isAutoMode = hasSess ? (sess.design_style_mode !== 'manual') : (S.spotDesignStyle === 'auto');
+  const recId = hasSess ? (sess.design_style_recommended || activeId) : '';
+
+  if (activeSt) {
+    valEl.textContent = activeSt.short_name || activeSt.name;
+  } else {
+    valEl.textContent = 'Auto-Match';
+  }
+  if (autoBtn) {
+    autoBtn.hidden = isAutoMode;
+    autoBtn.textContent = 'Use Auto-Match';
+  }
+
+  const chipsHtml = st => `<div class="ds-chips">
+    <span class="ds-chip"><span>Lead</span>${esc(st.lead_layer)}</span>
+    <span class="ds-chip"><span>Mutes</span>${esc(st.restraint_rule)}</span>
+    <span class="ds-chip"><span>FX</span>${esc(st.fx_signature)}</span>
+  </div>`;
+
+  if (hasSess && activeSt) {
+    const tagTxt = isAutoMode ? 'Applied · Auto' : 'Applied';
+    const reasonTxt = sess.design_style_reason || activeSt.tagline || '';
+    const canRespot = !!(sess.video && sess.video.path);
+    heroEl.innerHTML = `
+      <div class="ds-hero-top">
+        <span class="ds-hero-name">${esc(activeSt.name)}</span>
+        <span class="ds-hero-badges">
+          <span class="ds-tag applied">${tagTxt}</span>
+          ${canRespot ? `<button type="button" class="btn xs y" id="spotStyleRespotBtn" title="Pull fresh library sounds tuned for ${esc(activeSt.name)}">Re-Spot</button>` : ''}
+        </span>
+      </div>
+      <p class="ds-reason">${esc(reasonTxt)}</p>
+      ${chipsHtml(activeSt)}`;
+    if (listHdr) listHdr.textContent = 'Switch style (10)';
+  } else if (activeSt) {
+    heroEl.innerHTML = `
+      <div class="ds-hero-top">
+        <span class="ds-hero-name">${esc(activeSt.name)}</span>
+        <span class="ds-tag applied">Next Video</span>
+      </div>
+      <p class="ds-reason">${esc(activeSt.tagline)}</p>
+      ${chipsHtml(activeSt)}`;
+    if (listHdr) listHdr.textContent = 'Switch style (10)';
+  } else {
+    heroEl.innerHTML = `
+      <div class="ds-hero-top">
+        <span class="ds-hero-name">Auto-Match on First Spot</span>
+        <span class="ds-tag applied">Auto</span>
+      </div>
+      <p class="ds-reason">Picks the best of 10 styles from your cut's aspect ratio, pacing, speech &amp; shots.</p>`;
+    if (listHdr) listHdr.textContent = 'Or pre-select a style (10)';
+  }
+
+  const opts = (hasSess && Array.isArray(sess.design_style_options) && sess.design_style_options.length)
+    ? sess.design_style_options
+    : styles.map((st, idx) => ({id: st.id, rank: idx + 1, recommended: false, why: st.tagline}));
+
+  listEl.innerHTML = opts.map(opt => {
+    const st = byId[opt.id];
+    if (!st) return '';
+    const isApplied = activeId === st.id;
+    const isRec = hasSess && (opt.recommended || recId === st.id);
+    const badges = [];
+    if (isApplied) badges.push(`<span class="ds-tag applied">${isAutoMode && isRec ? 'Applied · Auto' : 'Applied'}</span>`);
+    else if (isRec) badges.push(`<span class="ds-tag rec">Best Match</span>`);
+    return `<button type="button" class="ds-opt${isApplied ? ' on' : ''}" data-style-pick="${esc(st.id)}">
+      <div class="ds-opt-top">
+        <span class="ds-opt-name">${esc(st.name)}</span>
+        <span class="ds-opt-tags">${badges.join('')}</span>
+      </div>
+      <div class="ds-opt-why">${esc(opt.why || st.tagline)}</div>
+      <div class="ds-opt-spec">${esc(st.lead_layer)} · No ${esc(st.restraint_rule.toLowerCase())} · ${esc(st.fx_signature)}</div>
+    </button>`;
+  }).join('');
+
+  const rsBtn = $('#spotStyleRespotBtn');
+  if (rsBtn) {
+    rsBtn.onclick = e => {
+      e.stopPropagation();
+      closeSpotStyleMenu();
+      rerunSpotVideo();
+    };
+  }
+}
+
+function closeSpotStyleMenu(){
+  const sm = $('#spotStyleMenu'), sb = $('#spotStyleBtn');
+  if (sm) sm.hidden = true;
+  if (sb) { sb.classList.remove('on'); sb.setAttribute('aria-expanded', 'false'); }
+}
+
+async function applySpotDesignStyle(styleId){
+  const want = String(styleId || 'auto').trim().toLowerCase();
+  S.spotDesignStyle = want;
+  const sess = S.spot && S.spot.session;
+  const styles = getSpotDesignStylesCatalog();
+  const picked = styles.find(x => x.id === want);
+  if (!(sess && sess.video)) {
+    renderSpotDesignStyleDom();
+    toast(want === 'auto' ? 'Auto-Match enabled for next video spot' : `Selected "${(picked && picked.name) || want}" for next video spot`, 2200);
+    return;
+  }
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'apply_design_style', design_style: want})})).json();
+  if (!d || !d.ok) {
+    toast((d && d.error) || 'Could not apply design style');
+    return;
+  }
+  S.spot = d.spot;
+  if (d.spot && d.spot.studio) S.studio = d.spot.studio;
+  renderSpotView(false);
+  syncMixConsoleToAudioGraph();
+  syncTrackFxToAudioGraph();
+  if (isSpotPlaying()) scheduleSpotVoices();
+  const appliedId = (S.spot && S.spot.session && S.spot.session.design_style) || want;
+  const appliedObj = styles.find(x => x.id === appliedId);
+  const label = (appliedObj && appliedObj.name) || appliedId;
+  toast(want === 'auto'
+    ? `Auto-matched "${label}" — click Re-Spot anytime for fresh library pulls`
+    : `Applied "${label}" — click Re-Spot anytime for fresh library pulls`, 2800);
 }
 
 function auditionCue(cue){
@@ -6706,9 +7097,28 @@ $('#stConsoleBtn').onclick = () => {
   if (S.consoleOpen) sfxSpring($('#stMixDrawer'), {opacity: [0, 1], transform: ['translateY(-6px)', 'translateY(0px)']}, {stiffness: 460, damping: 34});
   paintMixConsoleDom();
 };
+function closeAppSettingsMenu(){
+  const am = $('#appSettingsMenu'), ab = $('#appSettingsBtn');
+  if (am) am.hidden = true;
+  if (ab) { ab.classList.remove('on'); ab.setAttribute('aria-expanded', 'false'); }
+}
+
+function positionFixedRightPopover(anchorEl, popEl){
+  if (!anchorEl || !popEl || popEl.hidden) return;
+  const pad = 12;
+  const bRc = anchorEl.getBoundingClientRect();
+  const topPx = Math.max(pad, Math.round(bRc.bottom + 8));
+  popEl.style.top = topPx + 'px';
+  popEl.style.left = 'auto';
+  const rightPx = Math.max(pad, Math.round(window.innerWidth - bRc.right));
+  popEl.style.right = rightPx + 'px';
+}
+
 $('#stDeliverBtn').onclick = e => {
   e.stopPropagation();
   if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  closeSpotStyleMenu();
+  closeAppSettingsMenu();
   const m = $('#stDeliverMenu');
   m.hidden = !m.hidden;
   if (!m.hidden) {
@@ -6719,6 +7129,8 @@ $('#stDeliverBtn').onclick = e => {
 if ($('#stWorkBtn')) $('#stWorkBtn').onclick = e => {
   e.stopPropagation();
   $('#stDeliverMenu').hidden = true;
+  closeSpotStyleMenu();
+  closeAppSettingsMenu();
   const wm = $('#stWorkMenu');
   wm.hidden = !wm.hidden;
   if (!wm.hidden) {
@@ -6727,6 +7139,59 @@ if ($('#stWorkBtn')) $('#stWorkBtn').onclick = e => {
     sfxSpring(wm, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
   }
 };
+if ($('#spotStyleBtn')) $('#spotStyleBtn').onclick = e => {
+  e.stopPropagation();
+  if ($('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
+  if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  closeAppSettingsMenu();
+  const sm = $('#spotStyleMenu'), sb = $('#spotStyleBtn');
+  if (!sm) return;
+  const openNow = sm.hidden;
+  sm.hidden = !openNow;
+  if (sb) {
+    sb.classList.toggle('on', openNow);
+    sb.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+  }
+  if (openNow) {
+    renderSpotDesignStyleDom();
+    positionFixedPopoverBelow(sb, sm);
+    sfxSpring(sm, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.975)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
+  }
+};
+if ($('#appSettingsBtn')) $('#appSettingsBtn').onclick = e => {
+  e.stopPropagation();
+  if ($('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
+  if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  closeSpotStyleMenu();
+  const am = $('#appSettingsMenu'), ab = $('#appSettingsBtn');
+  if (!am) return;
+  const openNow = am.hidden;
+  am.hidden = !openNow;
+  if (ab) {
+    ab.classList.toggle('on', openNow);
+    ab.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+  }
+  if (openNow) {
+    positionFixedRightPopover(ab, am);
+    sfxSpring(am, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.975)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
+  }
+};
+if ($('#appSettingsMenu')) $('#appSettingsMenu').addEventListener('click', e => {
+  if (e.target.closest('.sm-item')) closeAppSettingsMenu();
+});
+if ($('#appMenuExtBtn')) $('#appMenuExtBtn').onclick = () => {
+  if ($('#stExtBtn')) $('#stExtBtn').click();
+};
+if ($('#spotStyleAutoBtn')) $('#spotStyleAutoBtn').onclick = e => {
+  e.stopPropagation();
+  applySpotDesignStyle('auto');
+};
+if ($('#spotStyleList')) $('#spotStyleList').addEventListener('click', e => {
+  const b = e.target.closest('[data-style-pick]');
+  if (!b) return;
+  e.stopPropagation();
+  applySpotDesignStyle(b.dataset.stylePick);
+});
 if ($('#stWorkPresetList')) $('#stWorkPresetList').addEventListener('click', e => {
   const b = e.target.closest('[data-wpreset]');
   if (!b) return;
@@ -6758,10 +7223,16 @@ document.addEventListener('pointerdown', e => {
   if (m && !m.hidden && !e.target.closest('.deliver-wrap')) m.hidden = true;
   const wm = $('#stWorkMenu');
   if (wm && !wm.hidden && !e.target.closest('.work-wrap')) wm.hidden = true;
+  const sm = $('#spotStyleMenu');
+  if (sm && !sm.hidden && !e.target.closest('.style-wrap')) closeSpotStyleMenu();
+  const am = $('#appSettingsMenu');
+  if (am && !am.hidden && !e.target.closest('.settings-wrap')) closeAppSettingsMenu();
 });
 window.addEventListener('resize', () => {
   clampPopoverToViewport($('#stDeliverMenu'));
   clampPopoverToViewport($('#stWorkMenu'));
+  positionFixedPopoverBelow($('#spotStyleBtn'), $('#spotStyleMenu'));
+  positionFixedRightPopover($('#appSettingsBtn'), $('#appSettingsMenu'));
 });
 
 async function patchMixConsole(patch, pushHist){
@@ -6856,7 +7327,10 @@ if ($('#spotTheaterBtn')) $('#spotTheaterBtn').onclick = e => {
 };
 if ($('#stLayoutGrp')) $('#stLayoutGrp').addEventListener('click', e => {
   const b = e.target.closest('button[data-lay]');
-  if (b) setStudioLayout(b.dataset.lay);
+  if (b) {
+    setStudioLayout(b.dataset.lay);
+    if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  }
 });
 
 // Wire Editable & Scrubbable Premiere Pro SMPTE Timecode Controls
@@ -9117,6 +9591,8 @@ document.addEventListener('keydown', e => {
   if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
   if ($('#stWorkMenu') && !$('#stWorkMenu').hidden && e.key === 'Escape') { $('#stWorkMenu').hidden = true; return; }
+  if ($('#spotStyleMenu') && !$('#spotStyleMenu').hidden && e.key === 'Escape') { closeSpotStyleMenu(); return; }
+  if ($('#appSettingsMenu') && !$('#appSettingsMenu').hidden && e.key === 'Escape') { closeAppSettingsMenu(); return; }
 
   const activeEl = document.activeElement;
   const inText = !!(activeEl && (
