@@ -123,6 +123,11 @@ def sfxgen_dir():
     return os.environ.get("SFX_GEN_MODELS") or os.path.join(data_dir(), "models", "sfxgen")
 
 
+def clean_split_dir():
+    """Where the app looks for the offline 3-model Clean & Split ONNX pack (~241 MB, MIT)."""
+    return os.environ.get("SFX_CLEAN_MODELS") or os.path.join(data_dir(), "models", "clean_split")
+
+
 def settings_path():
     return os.path.join(data_dir(), "settings.json")
 
@@ -705,7 +710,8 @@ def _check_folder(p):
     if p in TOO_BIG or p == _norm("~") or (drv and tail in ("\\", "/", "")) or p.rstrip("\\/").lower() in TOO_BIG_WIN_LOWER:
         raise ValueError("That's a whole disk or your whole home folder. Pick the folder your sounds are in.")
     gen_sfx_root = _norm(os.path.join(data_dir(), "Generated SFX"))
-    if _inside(p, data_dir()) and not _inside(p, gen_sfx_root):
+    clean_stems_root = _norm(os.path.join(data_dir(), "Cleaned & Stems"))
+    if _inside(p, data_dir()) and not (_inside(p, gen_sfx_root) or _inside(p, clean_stems_root)):
         raise ValueError("That's Search FX's own folder. Pick the folder your sounds are in.")
     if INDEX_DIRNAME in p.split(os.sep) or L.APP_DIRNAME in p.split(os.sep):
         raise ValueError("That's an index folder, not a folder of sounds.")
@@ -1865,6 +1871,8 @@ def permissions_status():
         "storage_ok": bool(m_ready or free_gb >= 1.2),
         "model_ready": m_ready,
         "vision_ready": vision_ready(),
+        "sfxgen_ready": sfxgen_ready(),
+        "clean_split_ready": clean_split_ready(),
         "accessibility_ok": accessibility_trusted(),
         "nle_extensions": NX.extensions_status(),
         "installed_nles": editor_settings_public(s)["installed_nles"],
@@ -2428,6 +2436,95 @@ class SfxGenModelInstall(object):
                     self.state["done"] = finished
             if not FG.sfxgen_ready(dest, require_chunks=not bool(chosen or os.environ.get("SFX_GEN_URL"))):
                 raise RuntimeError("the offline SFX generator model files are incomplete")
+            self.state.update(state="done", finished=time.time())
+        except Exception as e:
+            self.state.update(state="error", error=str(e) or e.__class__.__name__)
+            return
+        if on_done:
+            try:
+                on_done()
+            except Exception:
+                pass
+
+
+def clean_split_ready(mdir=None):
+    import audio_clean as AC
+    return AC.clean_split_ready(mdir or clean_split_dir())
+
+
+def find_clean_split_in(folder):
+    import audio_clean as AC
+    return AC.find_clean_split_in(folder)
+
+
+class CleanSplitModelInstall(object):
+    """Downloads or copies the offline ~241 MB MIT-licensed 3-model Clean & Split ONNX pack on demand."""
+
+    def __init__(self):
+        self.state = {"state": "idle", "done": 0, "total": 0, "file": None, "error": None, "source": None}
+        self._t = None
+
+    def running(self):
+        return self._t is not None and self._t.is_alive()
+
+    def start(self, on_done=None, folder=None):
+        if self.running():
+            return False
+        chosen = find_clean_split_in(folder) if folder else None
+        self.state = {"state": "starting", "done": 0, "total": 0, "file": None, "error": None,
+                      "source": None, "started": time.time()}
+        self._t = threading.Thread(target=self._run, args=(on_done, chosen), daemon=True)
+        self._t.start()
+        return True
+
+    def _run(self, on_done, chosen=None):
+        import audio_clean as AC
+        dest = clean_split_dir()
+        mi = ModelInstall()
+        try:
+            os.makedirs(dest, exist_ok=True)
+            if chosen:
+                if _norm(chosen) != _norm(dest):
+                    all_fns = [r[0] for r in AC.CLEAN_SPLIT_MANIFEST]
+                    files = [fn for fn in all_fns if os.path.isfile(os.path.join(chosen, fn))]
+                    self.state.update(state="copying", source="folder",
+                                      total=sum(os.path.getsize(os.path.join(chosen, fn)) for fn in files))
+                    done = 0
+                    for fn in files:
+                        out = os.path.join(dest, fn)
+                        src_p = os.path.join(chosen, fn)
+                        self.state["file"] = fn
+                        tmp = out + ".part"
+                        shutil.copy2(src_p, tmp)
+                        os.replace(tmp, out)
+                        done += os.path.getsize(out)
+                        self.state["done"] = done
+                else:
+                    self.state.update(source="folder")
+            else:
+                override_base = (os.environ.get("SFX_CLEAN_URL") or "").strip().rstrip("/")
+                self.state.update(state="downloading", source="internet")
+                items = []
+                for local_fn, remote_fn, base_url, guess_b, is_req in AC.CLEAN_SPLIT_MANIFEST:
+                    url = (override_base + "/" + local_fn) if override_base else (base_url.rstrip("/") + "/" + remote_fn)
+                    sz = mi._remote_size(url) or guess_b
+                    items.append((local_fn, url, sz, is_req))
+                self.state["total"] = sum(x[2] for x in items)
+                finished = 0
+                for local_fn, url, sz, is_req in items:
+                    out = os.path.join(dest, local_fn)
+                    if os.path.isfile(out) and os.path.getsize(out) > 0:
+                        finished += sz
+                        self.state["done"] = finished
+                        continue
+                    self.state["file"] = local_fn
+                    ok = mi._fetch(url, out, lambda n, fin=finished: self.state.__setitem__("done", fin + n))
+                    if not ok and is_req:
+                        raise RuntimeError("couldn't download %s. Check the internet connection and try again." % local_fn)
+                    finished += sz
+                    self.state["done"] = finished
+            if not AC.clean_split_ready(dest):
+                raise RuntimeError("the Clean & Split audio model files are incomplete")
             self.state.update(state="done", finished=time.time())
         except Exception as e:
             self.state.update(state="error", error=str(e) or e.__class__.__name__)

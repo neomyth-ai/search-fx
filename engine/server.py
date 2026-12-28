@@ -43,6 +43,7 @@ import nle_extensions as NX  # noqa: E402
 import shortcuts as SC  # noqa: E402
 import agent_api as AG  # noqa: E402
 import sfx_forge as FG  # noqa: E402
+import audio_clean as AC  # noqa: E402
 
 APP_MODE = os.environ.get("SFX_APP") == "1"
 if APP_MODE:
@@ -50,6 +51,7 @@ if APP_MODE:
     os.environ.setdefault("SFX_MODELS", A.model_dir())
     os.environ.setdefault("SFX_VISION_MODELS", A.vision_dir())
     os.environ.setdefault("SFX_GEN_MODELS", A.sfxgen_dir())
+    os.environ.setdefault("SFX_CLEAN_MODELS", A.clean_split_dir())
 
 PORT = int(os.environ.get("SFX_PORT", "0" if APP_MODE else "8765"))
 UI = os.path.join(HERE, "ui", "index.html")
@@ -77,7 +79,7 @@ SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
 CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
 FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
 
-ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "sfx_forge.py", "build_index.py", "ui/index.html", "ui/vendor/icon_packs.js")
+ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "sfx_forge.py", "audio_clean.py", "build_index.py", "ui/index.html", "ui/vendor/icon_packs.js")
 STUDIO = ST.StudioManager(SUPPORT)
 EXT_TOKEN = uuid.uuid4().hex
 
@@ -122,15 +124,22 @@ STATE = {
         "proc": None,
         "takes": [],
     },
+    "clean_split": {
+        "job": {"running": False, "phase": None, "done": 0, "total": 0, "error": None, "title": "", "preset": "", "job_id": "", "started": None, "finished": None},
+        "proc": None,
+        "jobs": [],
+    },
 }
 MODEL = A.ModelInstall() if APP_MODE else None
 VISION = A.VisionModelInstall() if APP_MODE else None
 SFXGEN = A.SfxGenModelInstall() if APP_MODE else None
+CLEAN_SPLIT = A.CleanSplitModelInstall() if APP_MODE else None
 OTA = A.AppUpdater() if APP_MODE else None
 MODEL_UPD = A.ModelUpdater() if APP_MODE else None
 _BATT_CACHE = {"at": 0.0, "val": False}
 _SPOT_LOCK = threading.RLock()
 _CREATE_SFX_LOCK = threading.RLock()
+_CLEAN_SPLIT_LOCK = threading.RLock()
 
 
 def touch_active():
@@ -819,6 +828,33 @@ def choose_audio_file(prompt="Choose a Voice-Over or ADR audio file (.wav, .mp3,
     return r.stdout.strip(), None
 
 
+def choose_media_file(prompt="Choose any audio or video file to clean or split into layers"):
+    """OS-native file picker for selecting an external audio or video file for Clean & Split."""
+    if DIALOG_BRIDGE is not None and getattr(DIALOG_BRIDGE, "window", None) is not None and hasattr(DIALOG_BRIDGE, "choose_media"):
+        try:
+            res = DIALOG_BRIDGE.choose_media()
+            return (res or None), None
+        except Exception:
+            pass
+    if sys.platform == "win32":
+        ps = (
+            "Add-Type -AssemblyName System.Windows.Forms; "
+            "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+            "$d.Title = '%s'; "
+            "$d.Filter = 'Audio & Video (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.flac;*.ogg;*.mp4;*.mov;*.m4v;*.webm;*.mkv)|*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.flac;*.ogg;*.mp4;*.mov;*.m4v;*.webm;*.mkv|All Files (*.*)|*.*'; "
+            "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }"
+        ) % prompt.replace("'", "''")
+        return _win_ps_dialog(ps)
+    script = 'POSIX path of (choose file with prompt "%s" of type {"public.audio", "public.movie", "wav", "mp3", "m4a", "aiff", "flac", "mp4", "mov"})' % prompt.replace('"', "'")
+    try:
+        r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
+    except Exception as e:
+        return None, str(e)
+    if r.returncode != 0:
+        return None, (None if "-128" in (r.stderr or "") else (r.stderr or "").strip() or "the file picker didn't open")
+    return r.stdout.strip(), None
+
+
 # ------------------------------------------------------------------ Video Spotter orchestration
 VIDEO_MIME = {
     ".mp4": "video/mp4",
@@ -1301,6 +1337,190 @@ def _ensure_generated_sfx_location_synced():
         return True
 
 
+def _ensure_cleaned_stems_location_synced():
+    """Register `<data_dir>/Cleaned & Stems` as a Search FX library location and trigger incremental sync."""
+    if not APP_MODE:
+        return False
+    clean_root = AC.cleaned_library_dir(SUPPORT)
+    cfg_now = A.load_settings()
+    norm_cl = os.path.realpath(clean_root)
+    existing = next((x for x in (cfg_now.get("locations") or [])
+                     if os.path.realpath(os.path.expanduser(str(x.get("path") or ""))) == norm_cl), None)
+    if existing:
+        start_sync(True, [existing["id"]])
+        return True
+    try:
+        added_loc = A.add_location(clean_root, "Cleaned & Stems")
+        locations_changed([added_loc["id"]])
+        return True
+    except ValueError:
+        start_sync(True)
+        return True
+
+
+def _public_clean_job(jm):
+    """Strip raw host file paths from a Clean & Split job payload while keeping all waveforms, dB levels & flags."""
+    if not isinstance(jm, dict):
+        return None
+    layers_pub = {}
+    for lk, lv in (jm.get("layers") or {}).items():
+        if isinstance(lv, dict) and os.path.isfile(lv.get("path") or ""):
+            layers_pub[lk] = {k: v for k, v in lv.items() if k != "path"}
+    return {
+        "id": jm.get("id"),
+        "title": jm.get("title"),
+        "source_kind": jm.get("source_kind") or "file",
+        "source_cue_id": jm.get("source_cue_id") or "",
+        "start_s": jm.get("start_s", 0.0),
+        "dur": jm.get("dur", 0.0),
+        "sr": jm.get("sr", 48000),
+        "original_peaks": jm.get("original_peaks") or [],
+        "original_rms_db": jm.get("original_rms_db", -70.0),
+        "clean_mix_peaks": jm.get("clean_mix_peaks") or [],
+        "clean_mix_rms_db": jm.get("clean_mix_rms_db", -70.0),
+        "has_stems": bool(jm.get("has_stems")),
+        "has_reverb_layer": bool(jm.get("has_reverb_layer")),
+        "has_noise_layer": bool(jm.get("has_noise_layer")),
+        "keep_stems": list(jm.get("keep_stems") or AC.STEM_KEYS),
+        "stem_gains_db": dict(jm.get("stem_gains_db") or {}),
+        "denoise": float(jm.get("denoise") or 0.0),
+        "dereverb": float(jm.get("dereverb") or 0.0),
+        "mix_rev": int(jm.get("mix_rev") or 1),
+        "layers": layers_pub,
+        "created_at": jm.get("created_at") or 0,
+    }
+
+
+def clean_split_payload():
+    with _CLEAN_SPLIT_LOCK:
+        job_st = dict(STATE["clean_split"]["job"])
+        jobs_pub = []
+        for jm in STATE["clean_split"]["jobs"]:
+            if isinstance(jm, dict) and os.path.isfile(jm.get("clean_mix_wav") or ""):
+                jobs_pub.append(_public_clean_job(jm))
+    cs_ready = A.clean_split_ready() if APP_MODE else AC.clean_split_ready(AC.clean_split_model_dir(SUPPORT))
+    return {
+        "ready": cs_ready,
+        "total_mb": AC.CLEAN_SPLIT_TOTAL_MB,
+        "install": dict(CLEAN_SPLIT.state) if CLEAN_SPLIT else None,
+        "presets": list(AC.CLEAN_PRESETS.values()),
+        "job": job_st,
+        "jobs": jobs_pub,
+    }
+
+
+def _prepend_clean_job(jm):
+    with _CLEAN_SPLIT_LOCK:
+        cur = [x for x in STATE["clean_split"]["jobs"]
+               if isinstance(x, dict) and x.get("id") != jm.get("id") and os.path.isfile(x.get("clean_mix_wav") or "")]
+        STATE["clean_split"]["jobs"] = [jm] + cur[:11]
+
+
+def start_clean_split_job(source_path, title="", source_kind="file", source_cue_id="",
+                          start_s=0.0, max_dur_s=180.0, preset_id="dialogue_only",
+                          split_stems=True, keep_stems=None, denoise=0.72, dereverb=0.45):
+    sp = os.path.realpath(os.path.abspath(os.path.expanduser(str(source_path or "").strip())))
+    if not os.path.isfile(sp):
+        raise ValueError("Source audio or video file not found.")
+    stg = AC.cleaned_staging_dir(SUPPORT)
+    mdir = A.clean_split_dir() if APP_MODE else AC.clean_split_model_dir(SUPPORT)
+    if not AC.clean_split_ready(mdir):
+        raise RuntimeError("Install the offline Clean & Split AI models (~%d MB, one-time) first." % AC.CLEAN_SPLIT_TOTAL_MB)
+
+    kept = [k for k in (keep_stems if keep_stems is not None else AC.STEM_KEYS) if k in AC.STEM_KEYS]
+    with _CLEAN_SPLIT_LOCK:
+        old_p = STATE["clean_split"].get("proc")
+        if old_p is not None and old_p.poll() is None:
+            try:
+                old_p.terminate()
+            except Exception:
+                pass
+        STATE["clean_split"]["job"] = {
+            "running": True, "phase": "starting", "done": 0, "total": 1,
+            "error": None, "title": title or os.path.basename(sp),
+            "preset": preset_id, "job_id": "",
+            "started": time.time(), "finished": None,
+        }
+
+    def _worker():
+        out_json = os.path.join(A.cache_dir() if APP_MODE else CACHE, "clean-split-%d.json" % int(time.time() * 1000))
+        os.makedirs(os.path.dirname(out_json), exist_ok=True)
+        cmd = worker_cmd("audio_clean", [
+            "--source", sp,
+            "--out-dir", stg,
+            "--out-json", out_json,
+            "--model-dir", mdir,
+            "--start", "%.4f" % float(start_s or 0.0),
+            "--max-dur", "%.4f" % float(max_dur_s or 180.0),
+            "--split-stems", "1" if split_stems else "0",
+            "--keep-stems", ",".join(kept),
+            "--denoise", "%.3f" % float(denoise or 0.0),
+            "--dereverb", "%.3f" % float(dereverb or 0.0),
+            "--title", str(title or os.path.splitext(os.path.basename(sp))[0]),
+        ])
+        if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
+            cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
+        env = dict(os.environ)
+        if APP_MODE:
+            env["SFX_APP"] = "1"
+            env["SFX_CLEAN_MODELS"] = mdir
+        err_lines = []
+        try:
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                                 env=env, **L.subproc_kw(background=True))
+            with _CLEAN_SPLIT_LOCK:
+                STATE["clean_split"]["proc"] = p
+            for line in p.stdout:
+                line = line.rstrip()
+                if line.startswith("@@"):
+                    try:
+                        d = json.loads(line[2:])
+                    except ValueError:
+                        continue
+                    with _CLEAN_SPLIT_LOCK:
+                        STATE["clean_split"]["job"].update(
+                            phase=d.get("phase"), done=d.get("done") or 0, total=max(1, int(d.get("total") or 1))
+                        )
+                elif line:
+                    err_lines.append(line)
+            rc = p.wait()
+            if rc == 0 and os.path.isfile(out_json):
+                res = L.read_json(out_json) or {}
+                try:
+                    os.remove(out_json)
+                except OSError:
+                    pass
+                jm = res.get("job")
+                if isinstance(jm, dict):
+                    jm["source_kind"] = source_kind
+                    jm["source_cue_id"] = source_cue_id
+                    _prepend_clean_job(jm)
+                    with _CLEAN_SPLIT_LOCK:
+                        STATE["clean_split"]["job"].update(
+                            running=False, phase="done", error=None,
+                            job_id=jm.get("id") or "", finished=time.time(),
+                        )
+                else:
+                    with _CLEAN_SPLIT_LOCK:
+                        STATE["clean_split"]["job"].update(
+                            running=False, phase="error", error="Clean & Split returned an empty job.", finished=time.time(),
+                        )
+            else:
+                msg = (err_lines[-1] if err_lines else "Audio cleaning stopped (code %d)." % rc)
+                msg = re.sub(r"^RuntimeError:\s*|^ValueError:\s*", "", msg)
+                with _CLEAN_SPLIT_LOCK:
+                    STATE["clean_split"]["job"].update(running=False, phase="error", error=msg, finished=time.time())
+        except Exception as e:
+            with _CLEAN_SPLIT_LOCK:
+                STATE["clean_split"]["job"].update(running=False, phase="error", error=str(e), finished=time.time())
+        finally:
+            with _CLEAN_SPLIT_LOCK:
+                STATE["clean_split"]["proc"] = None
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
+
+
 def _validate_spot_sound_source(index, req_source):
     """Validate requested video sound_source against connected library + Local AI + Cloud BYOK availability.
     Returns (resolved_source, err_payload_or_None)."""
@@ -1496,6 +1716,9 @@ def status_payload(index):
         s["sfxgen_model"] = A.sfxgen_ready()
         s["sfxgen_install"] = dict(SFXGEN.state) if SFXGEN else None
         s["create_sfx_running"] = bool(STATE["create_sfx"]["job"].get("running"))
+        s["clean_split_model"] = A.clean_split_ready()
+        s["clean_split_install"] = dict(CLEAN_SPLIT.state) if CLEAN_SPLIT else None
+        s["clean_split_running"] = bool(STATE["clean_split"]["job"].get("running"))
         s["editor"] = A.editor_settings_public(cfg)
         s["theme"] = A.theme_settings_public(cfg)
         s["workspace"] = A.workspace_settings_public(cfg)
@@ -1717,6 +1940,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/create_sfx":
             touch_active()
             return self._send(200, dict(ok=True, **create_sfx_payload()))
+        if u.path == "/api/clean_split":
+            touch_active()
+            return self._send(200, dict(ok=True, **clean_split_payload()))
+        if u.path == "/clean_split_audio":
+            touch_active()
+            jid = (q.get("job", [""])[0] or "").strip()
+            layer = (q.get("layer", ["clean_mix"])[0] or "clean_mix").strip().lower()
+            with _CLEAN_SPLIT_LOCK:
+                jm = next((x for x in STATE["clean_split"]["jobs"] if x.get("id") == jid), None)
+            if not jm:
+                return self._send(404, {"error": "clean job not found"})
+            if layer == "original":
+                tp = jm.get("original_wav") or ""
+            elif layer == "clean_mix":
+                tp = jm.get("clean_mix_wav") or ""
+            else:
+                tp = ((jm.get("layers") or {}).get(layer) or {}).get("path") or ""
+            if tp and os.path.isfile(tp):
+                return self._file(tp, "audio/wav")
+            return self._send(404, {"error": "layer audio not found"})
+        if u.path == "/guide_override_audio":
+            touch_active()
+            sess = _peek_spot_session()
+            gp = str((sess or {}).get("guide_override_path") or "").strip()
+            if gp and os.path.isfile(gp):
+                return self._file(gp, "audio/wav")
+            return self._send(404, {"error": "no guide override"})
         if u.path == "/created_sfx_audio":
             touch_active()
             tid = (q.get("id", [""])[0] or "").strip()
@@ -1729,13 +1979,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/guide_peaks":
             touch_active()
             sess = _peek_spot_session()
-            vp = ((sess or {}).get("video") or {}).get("path") or ""
+            gp = str((sess or {}).get("guide_override_path") or "").strip()
+            vp = gp if (gp and os.path.isfile(gp)) else (((sess or {}).get("video") or {}).get("path") or "")
             try:
                 bins = int(q.get("bins", ["240"])[0] or 240)
             except ValueError:
                 bins = 240
             cdir = os.path.join(A.cache_dir() if APP_MODE else CACHE, "guide_peaks")
-            return self._send(200, dict(ok=True, **ST.extract_guide_peaks(vp, bins=bins, cache_dir=cdir)))
+            pk_data = ST.extract_guide_peaks(vp, bins=bins, cache_dir=cdir)
+            return self._send(200, dict(
+                ok=True,
+                overridden=bool(gp and os.path.isfile(gp)),
+                override_label=str((sess or {}).get("guide_override_label") or ""),
+                guide_muted=bool((sess or {}).get("guide_muted")),
+                **pk_data,
+            ))
         if u.path == "/spot_video":
             touch_active()
             sess = _peek_spot_session()
@@ -1938,6 +2196,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, {"ok": False, "error": str(e)})
             return self._send(200, {"ok": True, "started": started, "state": SFXGEN.state})
+        if u.path == "/api/clean_split_model" and APP_MODE:
+            folder = body.get("folder")
+            if body.get("choose"):
+                if not _can_choose_dialog():
+                    return self._send(200, {"ok": False, "can_choose": False})
+                folder, err = choose_folder(None, "Choose the folder holding the Clean & Split ONNX audio models")
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not folder:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if A.clean_split_ready() and not folder:
+                return self._send(200, {"ok": True, "ready": True, "state": CLEAN_SPLIT.state})
+            try:
+                started = CLEAN_SPLIT.start(folder=folder)
+            except ValueError as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "started": started, "state": CLEAN_SPLIT.state})
         if u.path == "/api/editor" and APP_MODE:
             act = body.get("action") or "status"
             if act == "status":
@@ -2039,6 +2314,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.spot_action(body, index)
         if u.path == "/api/create_sfx":
             return self.create_sfx_action(body, index)
+        if u.path == "/api/clean_split":
+            return self.clean_split_action(body, index)
         if u.path == "/api/studio":
             return self.studio_action(body, index)
         if u.path == "/api/agent":
@@ -2926,6 +3203,59 @@ class Handler(http.server.BaseHTTPRequestHandler):
             _save_spot_session(sess)
             return self._send(200, {"ok": True, "spot": spot_payload()})
 
+        if act == "regenerate_cue_ai":
+            cid = str(body.get("id") or "")
+            target = next((c for c in (sess.get("cues") or []) if c.get("id") == cid), None)
+            if not target:
+                return self._send(404, {"ok": False, "error": "Clip not found on timeline."})
+            prev_sess = copy.deepcopy(sess)
+            vdur = max(1.0, float((sess.get("video") or {}).get("duration") or 30.0))
+            t_in = float(target.get("timeline_in") if target.get("timeline_in") is not None else (target.get("start") or 0.0))
+            t_out = float(target.get("timeline_out") if target.get("timeline_out") is not None else (target.get("end") or (t_in + 1.8)))
+            dur_s = round(max(0.8, min(14.0, t_out - t_in)), 2)
+            ln = str(target.get("lane") or "hits").lower()
+            style_id = str(sess.get("design_style") or "vertical_ott")
+            style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id)
+            custom_p = str(body.get("prompt") or "").strip()
+            if custom_p:
+                ai_prompt = FG.apply_style_to_sfx_prompt(custom_p, lane=ln, style_profile=style_prof)
+            elif hasattr(SP, "build_hollywood_ai_prompt"):
+                shot_ctx = next((sh for sh in (sess.get("shots") or [])
+                                 if float(sh.get("start") or 0.0) - 0.1 <= t_in <= float(sh.get("end") or vdur) + 0.1), None)
+                ai_prompt = SP.build_hollywood_ai_prompt(target, shot=shot_ctx, style_profile=style_prof)
+            else:
+                ai_prompt = FG.apply_style_to_sfx_prompt(str(target.get("query") or target.get("label") or "cinematic sound effect"), lane=ln, style_profile=style_prof)
+
+            ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(FG.sfxgen_model_dir(SUPPORT))
+            stg = FG.staging_dir(SUPPORT)
+            try:
+                if ai_ready and body.get("engine") != "forge":
+                    mdir = A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT)
+                    takes = FG.generate_local_ai_sfx(prompt=ai_prompt, duration_s=dur_s, variations=1, model_dir=mdir, out_dir=stg, steps=10)
+                elif index is not None and len(index.recs) > 0:
+                    takes = FG.forge_hybrid_sfx(index=index, prompt=ai_prompt, duration_s=dur_s, variations=1, out_dir=stg)
+                else:
+                    return self._send(400, {"ok": False, "needs_local_ai": True, "error": "Install Offline Local AI (~%d MB) or connect a sound folder first." % FG.SFXGEN_TOTAL_MB})
+                tk = takes[0]
+                _prepend_created_takes(takes)
+                saved_p = FG.persist_take_to_generated_library(tk, SUPPORT, str(custom_p or target.get("label") or "AI Sound")[:54])
+                _ensure_generated_sfx_location_synced()
+                cand_entry = FG.take_to_spot_candidate(tk, saved_p)
+                cands = list(target.get("candidates") or [])
+                cands.insert(0, cand_entry)
+                target["candidates"] = cands
+                target["selected"] = 0
+                target["muted"] = False
+                target["created_by"] = tk.get("engine") or "local_ai"
+                if custom_p:
+                    target["label"] = custom_p[:54]
+                if not target.get("custom_trim"):
+                    SP._recompute_cue_placement(target, video_dur=vdur)
+                _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "cue": target, "spot": spot_payload()})
+
         if act == "export":
             dest = body.get("dest")
             if body.get("choose") and not dest:
@@ -3275,6 +3605,323 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         return self._send(400, {"ok": False, "error": "Unknown create_sfx action: %s" % act})
 
+    # --- Offline 3-Model AI Audio Cleaning & 6-Layer Stem Separation (`Clean & Split`)
+    def clean_split_action(self, body, index):
+        act = str(body.get("action") or "status").strip()
+        if act == "status":
+            return self._send(200, dict(ok=True, **clean_split_payload()))
+
+        if act == "cancel":
+            with _CLEAN_SPLIT_LOCK:
+                p = STATE["clean_split"].get("proc")
+                if p is not None and p.poll() is None:
+                    try:
+                        p.terminate()
+                    except Exception:
+                        pass
+                STATE["clean_split"]["job"].update(running=False, phase="cancelled", finished=time.time())
+            return self._send(200, dict(ok=True, **clean_split_payload()))
+
+        if act == "run":
+            cs_ready = A.clean_split_ready() if APP_MODE else AC.clean_split_ready(AC.clean_split_model_dir(SUPPORT))
+            if not cs_ready:
+                return self._send(400, {
+                    "ok": False,
+                    "needs_clean_model": True,
+                    "error": "Install the offline Clean & Split AI models (~%d MB, one-time) first." % AC.CLEAN_SPLIT_TOTAL_MB,
+                })
+            src_kind = str(body.get("source_kind") or "guide").strip().lower()
+            src_path = ""
+            start_s = max(0.0, float(body.get("start_s") or 0.0))
+            max_dur_s = max(0.25, min(300.0, float(body.get("max_dur_s") or 180.0)))
+            title_lbl = str(body.get("title") or "").strip()
+            src_cue_id = ""
+
+            if src_kind in ("guide", "inout"):
+                sess = _load_spot_session()
+                if not sess or not isinstance(sess.get("video"), dict):
+                    return self._send(400, {"ok": False, "error": "Open a video episode in SearchFX Studio first, or choose an external file."})
+                vp = str(sess["video"].get("path") or "").strip()
+                if not vp or not os.path.isfile(vp):
+                    return self._send(400, {"ok": False, "error": "Active Studio episode has no online video file."})
+                src_path = vp
+                vdur = max(0.5, float(sess["video"].get("duration") or 30.0))
+                if src_kind == "inout":
+                    r_in = body.get("in_time", sess.get("in_point"))
+                    r_out = body.get("out_time", sess.get("out_point"))
+                    if r_in is None or r_out is None:
+                        return self._send(400, {"ok": False, "error": "Mark both In (I) and Out (O) on the timeline first."})
+                    start_s = max(0.0, min(vdur - 0.2, float(r_in)))
+                    max_dur_s = max(0.25, min(vdur - start_s, float(r_out) - start_s))
+                    title_lbl = title_lbl or ("%s [In-Out]" % (sess["video"].get("stem") or "Guide"))
+                else:
+                    start_s = 0.0
+                    max_dur_s = min(300.0, vdur)
+                    title_lbl = title_lbl or ("%s Guide" % (sess["video"].get("stem") or "Video"))
+            elif src_kind == "library":
+                if index is None:
+                    return self._send(503, {"ok": False, "error": "Sound library index is still loading."})
+                try:
+                    rec_i = int(body.get("i"))
+                    r = index.recs[rec_i]
+                except Exception:
+                    return self._send(404, {"ok": False, "error": "Sound not found in library."})
+                src_path = index.path(r)
+                if "start_s" in body or "end_s" in body:
+                    start_s = max(0.0, float(body.get("start_s") or 0.0))
+                    if body.get("end_s") is not None:
+                        max_dur_s = max(0.2, float(body["end_s"]) - start_s)
+                title_lbl = title_lbl or str(r.get("name") or os.path.splitext(os.path.basename(src_path))[0])
+            elif src_kind == "cue":
+                sess = _load_spot_session()
+                cid = str(body.get("cue_id") or body.get("id") or "").strip()
+                cue = next((c for c in ((sess or {}).get("cues") or []) if c.get("id") == cid), None)
+                if not cue:
+                    return self._send(404, {"ok": False, "error": "Timeline clip not found."})
+                cands = cue.get("candidates") or []
+                cand = cands[min(max(0, int(cue.get("selected") or 0)), len(cands) - 1)] if cands else None
+                src_path = (cand or {}).get("path") or ""
+                if not src_path and cand and index is not None and isinstance(cand.get("i"), int) and 0 <= cand["i"] < len(index.recs):
+                    src_path = index.path(index.recs[cand["i"]])
+                t_in = float(cue.get("timeline_in") if cue.get("timeline_in") is not None else (cue.get("start") or 0.0))
+                t_out = float(cue.get("timeline_out") if cue.get("timeline_out") is not None else (cue.get("end") or (t_in + 2.0)))
+                start_s = max(0.0, float(cue.get("source_in") or 0.0))
+                max_dur_s = max(0.25, min(120.0, t_out - t_in))
+                src_cue_id = cid
+                title_lbl = title_lbl or str(cue.get("label") or (cand or {}).get("name") or "Clip")
+            else:
+                src_path = str(body.get("path") or "").strip()
+                if body.get("choose_file") and not src_path:
+                    if not _can_choose_dialog():
+                        return self._send(200, {"ok": False, "can_choose": False})
+                    chosen, err = choose_media_file()
+                    if err:
+                        return self._send(400, {"ok": False, "error": err})
+                    if not chosen:
+                        return self._send(200, {"ok": False, "cancelled": True})
+                    src_path = chosen
+                if src_path:
+                    title_lbl = title_lbl or os.path.splitext(os.path.basename(src_path))[0]
+
+            if not src_path or not os.path.isfile(os.path.expanduser(src_path)):
+                return self._send(400, {"ok": False, "error": "Choose an audio or video file to clean or split."})
+
+            preset_id = str(body.get("preset") or "dialogue_only").strip().lower()
+            p_cfg = AC.CLEAN_PRESETS.get(preset_id, AC.CLEAN_PRESETS["dialogue_only"])
+            split_stems = bool(body["split_stems"]) if "split_stems" in body else bool(p_cfg["split_stems"])
+            keep_stems = body.get("keep_stems") if isinstance(body.get("keep_stems"), list) else list(p_cfg["keep_stems"])
+            denoise = float(body["denoise"]) if "denoise" in body else float(p_cfg["denoise"])
+            dereverb = float(body["dereverb"]) if "dereverb" in body else float(p_cfg["dereverb"])
+
+            try:
+                start_clean_split_job(
+                    source_path=src_path, title=title_lbl, source_kind=src_kind, source_cue_id=src_cue_id,
+                    start_s=start_s, max_dur_s=max_dur_s, preset_id=preset_id,
+                    split_stems=split_stems, keep_stems=keep_stems, denoise=denoise, dereverb=dereverb,
+                )
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(ok=True, **clean_split_payload()))
+
+        jid = str(body.get("job_id") or body.get("id") or "").strip()
+        with _CLEAN_SPLIT_LOCK:
+            jm = next((x for x in STATE["clean_split"]["jobs"] if x.get("id") == jid), None) if jid else (
+                STATE["clean_split"]["jobs"][0] if STATE["clean_split"]["jobs"] else None
+            )
+        if not jm or not os.path.isfile(jm.get("original_wav") or ""):
+            return self._send(404, {"ok": False, "error": "Run Clean & Split on a sound or video track first."})
+
+        if act == "remix":
+            mdir = A.clean_split_dir() if APP_MODE else AC.clean_split_model_dir(SUPPORT)
+            try:
+                with _CLEAN_SPLIT_LOCK:
+                    AC.remix_clean_split_output(
+                        jm,
+                        keep_stems=body.get("keep_stems") if isinstance(body.get("keep_stems"), list) else jm.get("keep_stems"),
+                        stem_gains_db=body.get("stem_gains_db") if isinstance(body.get("stem_gains_db"), dict) else jm.get("stem_gains_db"),
+                        denoise=body.get("denoise", jm.get("denoise", 0.0)),
+                        dereverb=body.get("dereverb", jm.get("dereverb", 0.0)),
+                        model_dir=mdir,
+                    )
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(ok=True, active_job=_public_clean_job(jm), **clean_split_payload()))
+
+        def _layer_wav_and_cat(layer_key):
+            lk = str(layer_key or "clean_mix").strip().lower()
+            if lk == "clean_mix":
+                return jm.get("clean_mix_wav"), "Cleaned Audio", "%s Clean" % (jm.get("title") or "Track")
+            if lk == "original":
+                return jm.get("original_wav"), "Cleaned Audio", "%s Original" % (jm.get("title") or "Track")
+            lv = (jm.get("layers") or {}).get(lk)
+            if not lv:
+                return "", "Cleaned Audio", ""
+            return lv.get("path"), lv.get("category") or "Separated Stems", "%s %s" % (jm.get("title") or "Track", lv.get("label") or lk)
+
+        if act == "save_to_library":
+            wav_p, cat, def_title = _layer_wav_and_cat(body.get("layer") or "clean_mix")
+            if not wav_p or not os.path.isfile(wav_p):
+                return self._send(404, {"ok": False, "error": "Requested stem WAV not found."})
+            saved_p = AC.persist_cleaned_file_to_library(wav_p, SUPPORT, category=cat, custom_title=str(body.get("title") or def_title))
+            _ensure_cleaned_stems_location_synced()
+            return self._send(200, dict(ok=True, saved_path=saved_p, filename=os.path.basename(saved_p), **clean_split_payload()))
+
+        if act == "copy_file":
+            wav_p, _, _ = _layer_wav_and_cat(body.get("layer") or "clean_mix")
+            if not wav_p or not os.path.isfile(wav_p):
+                return self._send(404, {"ok": False, "error": "Audio file not found."})
+            if sys.platform in ("darwin", "win32") and L.copy_file_to_clipboard(wav_p):
+                return self._send(200, {"ok": True, "path": wav_p})
+            return self._send(200, {"ok": False, "can_copy_file": False, "path": wav_p})
+
+        if act == "reveal":
+            wav_p, _, _ = _layer_wav_and_cat(body.get("layer") or "clean_mix")
+            if not wav_p or not os.path.isfile(wav_p):
+                return self._send(404, {"ok": False, "error": "Audio file not found."})
+            L.reveal_in_file_manager(wav_p)
+            return self._send(200, {"ok": True, "path": wav_p})
+
+        if act == "apply_to_guide":
+            sess = _load_spot_session()
+            if not sess or not isinstance(sess.get("video"), dict):
+                return self._send(400, {"ok": False, "error": "Open an episode timeline in SearchFX Studio first."})
+            wav_p, cat, def_title = _layer_wav_and_cat(body.get("layer") or "clean_mix")
+            saved_p = AC.persist_cleaned_file_to_library(wav_p, SUPPORT, category="Cleaned Dialogue & VO", custom_title=str(body.get("title") or def_title))
+            _ensure_cleaned_stems_location_synced()
+            res = STUDIO.apply_timeline_action(
+                sess, {"sub_action": "set_guide_override", "path": saved_p, "label": str(body.get("label") or def_title)[:64]},
+                index, peaks_fn=peaks_for,
+            )
+            _sync_spot_mirror(res["session"])
+            return self._send(200, dict(ok=True, saved_path=saved_p, spot=spot_payload(), **clean_split_payload()))
+
+        if act == "extract_to_vo":
+            sess = _load_spot_session()
+            if not sess or not isinstance(sess.get("video"), dict):
+                return self._send(400, {"ok": False, "error": "Open an episode timeline in SearchFX Studio first."})
+            lk_use = "voice" if ("voice" in (jm.get("layers") or {}) and len(jm.get("keep_stems") or []) > 1 and not body.get("use_mix")) else "clean_mix"
+            wav_p, _, def_title = _layer_wav_and_cat(body.get("layer") or lk_use)
+            saved_p = AC.persist_cleaned_file_to_library(wav_p, SUPPORT, category="Cleaned Dialogue & VO", custom_title=str(body.get("title") or def_title))
+            _ensure_cleaned_stems_location_synced()
+            prev_sess = copy.deepcopy(sess)
+            if body.get("mute_guide", True):
+                sess["guide_muted"] = True
+            res = STUDIO.apply_timeline_action(
+                sess,
+                {"sub_action": "add_vo_clip", "path": saved_p, "time": float(body.get("time") if body.get("time") is not None else (jm.get("start_s") or 0.0)),
+                 "label": str(body.get("label") or "Cleaned Dialogue")[:64], "source": "ai_clean_vo"},
+                index, peaks_fn=peaks_for,
+            )
+            # Ensure undo restores mute_guide + vo clip in a single Cmd+Z step
+            if STUDIO._undo.get(STUDIO.snapshot().get("active_episode_id") or ""):
+                STUDIO._undo[STUDIO.snapshot()["active_episode_id"]][-1] = STUDIO._clone_for_history(prev_sess)
+            _sync_spot_mirror(res["session"])
+            return self._send(200, dict(ok=True, cue=res["cue"], saved_path=saved_p, spot=spot_payload(), **clean_split_payload()))
+
+        if act == "explode_to_timeline":
+            sess = _load_spot_session()
+            if not sess or not isinstance(sess.get("video"), dict):
+                return self._send(400, {"ok": False, "error": "Open an episode timeline in SearchFX Studio first."})
+            if not jm.get("has_stems"):
+                return self._send(400, {"ok": False, "error": "Run a stem-splitting preset (such as Split All 4 Layers) first."})
+            prev_sess = copy.deepcopy(sess)
+            vdur = max(1.0, float(sess["video"].get("duration") or 30.0))
+            fps = max(1.0, float(sess["video"].get("fps") or 24.0))
+            snap_f = lambda t: round(round(max(0.0, float(t)) * fps) / fps, 4)
+            t0 = snap_f(min(vdur - 0.15, max(0.0, float(body.get("time") if body.get("time") is not None else (jm.get("start_s") or 0.0)))))
+            kept = [k for k in (body.get("keep_stems") or jm.get("keep_stems") or AC.STEM_KEYS) if k in (jm.get("layers") or {})]
+            locked_lns = set(sess.get("locked_lanes") or [])
+            placed = []
+            for sk in kept:
+                lv = jm["layers"][sk]
+                if not lv.get("audible", True) and not body.get("include_silent"):
+                    continue
+                ln = AC.STEM_META[sk]["lane"]
+                if ln in locked_lns:
+                    continue
+                saved_p = AC.persist_cleaned_file_to_library(lv["path"], SUPPORT, category=AC.STEM_META[sk]["category"],
+                                                              custom_title="%s %s" % (jm.get("title") or "Track", AC.STEM_META[sk]["label"]))
+                sdur = max(0.15, float(jm.get("dur") or 2.0))
+                clen = min(sdur, max(0.15, vdur - t0))
+                g_trim = float((jm.get("stem_gains_db") or {}).get(sk, 0.0) or 0.0)
+                base_g = -1.5 if ln == "vo" else (-11.0 if ln == "music" else -5.5)
+                stem_cue = {
+                    "id": "cue_stm_%s_%s" % (sk[:3], uuid.uuid4().hex[:6]),
+                    "lane": ln,
+                    "start": t0,
+                    "hit": t0,
+                    "end": snap_f(t0 + clen),
+                    "timeline_in": t0,
+                    "timeline_out": snap_f(t0 + clen),
+                    "source_in": 0.0,
+                    "custom_trim": True,
+                    "fade_in": 0.02,
+                    "fade_out": 0.06,
+                    "space": "dry",
+                    "pan": 0.0,
+                    "distance": 0.0,
+                    "vol_points": [],
+                    "label": ("%s · %s" % (AC.STEM_META[sk]["label"], jm.get("title") or "Stem"))[:64],
+                    "query": AC.STEM_META[sk]["label"].lower(),
+                    "shape": "steady" if ln in ("vo", "music") else "one-shot",
+                    "gain_db": round(base_g + g_trim, 1),
+                    "confidence": 1.0,
+                    "source": "clean_split_stem",
+                    "created_by": "clean_split",
+                    "selected": 0,
+                    "muted": False,
+                    "marked": False,
+                    "approved": True,
+                    "nudge_sec": 0.0,
+                    "candidates": [{
+                        "i": None, "name": os.path.splitext(os.path.basename(saved_p))[0],
+                        "path": saved_p, "dur": sdur, "sr": 48000, "ch": 2, "bits": 24,
+                        "peak_offset": 0.0, "peak_ready": True, "peaks": lv.get("peaks") or [],
+                        "created_by": "clean_split", "created_badge": "AI Stem",
+                    }],
+                }
+                SP._recompute_cue_placement(stem_cue, video_dur=vdur)
+                sess.setdefault("cues", []).append(stem_cue)
+                placed.append(stem_cue)
+            if jm.get("source_kind") == "guide" and body.get("mute_guide", True) and placed:
+                sess["guide_muted"] = True
+            sess.setdefault("cues", []).sort(key=lambda x: (float(x.get("timeline_in") or 0.0), x.get("lane") or ""))
+            _ensure_cleaned_stems_location_synced()
+            _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+            return self._send(200, dict(ok=True, placed_count=len(placed), spot=spot_payload(), **clean_split_payload()))
+
+        if act == "replace_cue":
+            sess = _load_spot_session()
+            cid = str(body.get("cue_id") or jm.get("source_cue_id") or "").strip()
+            target = next((c for c in ((sess or {}).get("cues") or []) if c.get("id") == cid), None)
+            if not target:
+                return self._send(404, {"ok": False, "error": "Select a timeline clip to replace."})
+            prev_sess = copy.deepcopy(sess)
+            wav_p, cat, def_title = _layer_wav_and_cat(body.get("layer") or "clean_mix")
+            saved_p = AC.persist_cleaned_file_to_library(wav_p, SUPPORT, category=cat, custom_title=def_title)
+            _ensure_cleaned_stems_location_synced()
+            sdur = max(0.15, float(jm.get("dur") or 2.0))
+            pks = jm.get("clean_mix_peaks") if (body.get("layer") or "clean_mix") == "clean_mix" else (((jm.get("layers") or {}).get(body.get("layer")) or {}).get("peaks") or [])
+            ln = target.get("lane") or "hits"
+            pk_off = 0.0 if ln in ("music", "ambience", "vo") else SP._transient_offset_sec(pks, sdur, ln)
+            new_cand = {
+                "i": None, "name": os.path.splitext(os.path.basename(saved_p))[0],
+                "path": saved_p, "dur": sdur, "sr": 48000, "ch": 2, "bits": 24,
+                "peak_offset": pk_off, "peak_ready": True, "peaks": pks,
+                "created_by": "clean_split", "created_badge": "AI Cleaned",
+            }
+            cands = list(target.get("candidates") or [])
+            cands.insert(0, new_cand)
+            target["candidates"] = cands
+            target["selected"] = 0
+            target["source_in"] = 0.0
+            target["muted"] = False
+            SP._recompute_cue_placement(target, video_dur=float(sess["video"]["duration"]))
+            _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+            return self._send(200, dict(ok=True, cue=target, spot=spot_payload(), **clean_split_payload()))
+
+        return self._send(400, {"ok": False, "error": "Unknown clean_split action: %s" % act})
+
     # --- SearchFX Studio Project Management, 6-Track Timeline & Master Mixdown
     def studio_action(self, body, index):
         cfg = A.load_settings() if APP_MODE else {}
@@ -3488,7 +4135,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if act in ("drop_library_item", "add_vo_clip", "auto_score_music", "trim_clip", "split_clip",
                        "duplicate_clip", "add_marker", "update_marker", "delete_marker", "toggle_lane_lock",
                        "set_auto_duck", "set_mix_console", "set_clip_fx", "set_track_fx",
-                       "set_inout", "lift_range", "ripple_extract_range"):
+                       "set_inout", "lift_range", "ripple_extract_range",
+                       "set_guide_override", "restore_guide_audio", "set_guide_mute",
+                       "reverse_clip", "pitch_clip", "normalize_clip", "paste_clip",
+                       "fill_room_tone_gaps", "track_bulk"):
                 if act in ("drop_library_item", "auto_score_music") and index is None:
                     return self._send(503, {"ok": False, "error": "Sound library index is still loading — try again in a moment."})
                 sess = _load_spot_session()
@@ -3498,10 +4148,27 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 out = {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()}
                 for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music", "mix_console",
                           "fx", "track_fx", "cues_updated", "lane",
-                          "in_point", "out_point", "lifted_count", "rippled_count"):
+                          "in_point", "out_point", "lifted_count", "rippled_count",
+                          "guide_override_path", "guide_override_label", "guide_muted",
+                          "filled", "changed"):
                     if k in res:
                         out[k] = res[k]
                 return self._send(200, out)
+
+            if act == "preflight_mix":
+                sess = _load_spot_session()
+                if not sess:
+                    return self._send(400, {"ok": False, "error": "Open an episode timeline first."})
+                audit = ST.audit_studio_mix_preflight(sess, index)
+                return self._send(200, {"ok": True, "preflight": audit, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg)})
+
+            if act == "auto_balance_mix":
+                sess = _load_spot_session()
+                if not sess:
+                    return self._send(400, {"ok": False, "error": "Open an episode timeline first."})
+                audit = ST.auto_balance_studio_mix(STUDIO, sess, index)
+                _sync_spot_mirror(sess)
+                return self._send(200, {"ok": True, "preflight": audit, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
 
             if act == "export_mixdown":
                 if index is None:
@@ -3838,6 +4505,17 @@ def shutdown():
                 sp.kill()
             except Exception:
                 pass
+    for sub_k in ("create_sfx", "clean_split"):
+        cp = (STATE.get(sub_k) or {}).get("proc")
+        if cp is not None and cp.poll() is None:
+            try:
+                cp.terminate()
+                cp.wait(timeout=3)
+            except Exception:
+                try:
+                    cp.kill()
+                except Exception:
+                    pass
     if SRV is not None:
         try:
             SRV.shutdown()

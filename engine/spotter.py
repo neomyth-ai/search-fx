@@ -2746,6 +2746,35 @@ def export_spot_package(plan, index, dest_parent, include_alternates=True):
     track_fx_map = plan.get("track_fx") if isinstance(plan.get("track_fx"), dict) else {}
     wet_rendered_count = [0]
 
+    # Include non-destructively AI-cleaned Video Guide audio stem on VO lane when present & unmuted
+    guide_ov_p = str(plan.get("guide_override_path") or "").strip()
+    if guide_ov_p and os.path.isfile(guide_ov_p) and not plan.get("guide_muted"):
+        g_copied, g_fid = stage_audio_copy(guide_ov_p)
+        if g_copied:
+            g_lbl = str(plan.get("guide_override_label") or "AI Cleaned Guide Dialogue").strip()
+            exported_cues.append({
+                "lane": "vo",
+                "is_alt": False,
+                "is_dry_backup": False,
+                "is_wet_fx": False,
+                "cue_label": g_lbl,
+                "query": "cleaned dialogue guide",
+                "sound_name": os.path.basename(g_copied),
+                "clip_label": "[CLEAN GUIDE] %s" % g_lbl,
+                "copied_path": g_copied,
+                "file_id": g_fid,
+                "file_frames": total_frames,
+                "start_f": 0,
+                "end_f": total_frames,
+                "in_f": 0,
+                "out_f": total_frames,
+                "hit_f": 0,
+                "gain_db": 0.0,
+                "sr": 48000,
+                "ch": 2,
+                "bits": 24,
+            })
+
     for cue in (plan.get("cues") or []):
         if cue.get("muted"):
             continue

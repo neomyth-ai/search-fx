@@ -115,6 +115,9 @@ def run_worker(argv):
     elif name in ("sfx_forge", "sfxgen"):
         import sfx_forge
         sfx_forge.main(args)
+    elif name in ("audio_clean", "clean_split"):
+        import audio_clean
+        audio_clean.main(args)
     elif name == "mcp":
         import mcp_server
         mcp_server.main(args)
@@ -171,6 +174,26 @@ class Bridge(object):
             kind,
             allow_multiple=False,
             file_types=("Audio Files (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.aif;*.flac;*.ogg)", "All files (*.*)"),
+        )
+        if isinstance(res, str):
+            return res
+        return str(res[0]) if res else ""
+
+    def choose_media(self):
+        """The OS file picker for selecting any audio or video file to clean or split into stems."""
+        import webview
+        kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if kind is None:
+            kind = webview.OPEN_DIALOG
+        res = self.window.create_file_dialog(
+            kind,
+            allow_multiple=False,
+            file_types=(
+                "Audio & Video Files (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.aif;*.flac;*.ogg;*.mp4;*.mov;*.m4v;*.webm;*.mkv;*.avi)",
+                "Audio Files (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.aif;*.flac;*.ogg)",
+                "Video Files (*.mp4;*.mov;*.m4v;*.webm;*.mkv;*.avi)",
+                "All files (*.*)",
+            ),
         )
         if isinstance(res, str):
             return res

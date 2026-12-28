@@ -71,10 +71,11 @@ if m_defs:
         ui_defs.append(row)
 
 ui_ids = {d["id"] for d in ui_defs}
-check("84 shortcut actions defined across global, search, and studio scopes (including Premiere/Resolve In-Out, Razor, Lift, Ripple & AI In-Out)",
-      len(ui_defs) == 84 and len(ui_ids) == len(ui_defs)
-      and {"global.create_sfx", "studio.mark_in", "studio.mark_out", "studio.tool_razor",
-           "studio.lift_range", "studio.extract_range", "studio.ai_range_sfx"}.issubset(ui_ids)
+check("89 shortcut actions defined across global, search, and studio scopes (including Clean & Split, Copy/Paste Clip, Reverse Clip & Mono Check)",
+      len(ui_defs) == 89 and len(ui_ids) == len(ui_defs)
+      and {"global.create_sfx", "global.clean_split", "studio.mark_in", "studio.mark_out", "studio.tool_razor",
+           "studio.lift_range", "studio.extract_range", "studio.ai_range_sfx",
+           "studio.copy_clip", "studio.paste_clip", "studio.reverse_clip", "studio.mono_check"}.issubset(ui_ids)
       and {"global", "search", "studio"}.issubset({d["scope"] for d in ui_defs}),
       "count=%d" % len(ui_defs))
 
