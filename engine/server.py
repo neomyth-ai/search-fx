@@ -1104,7 +1104,63 @@ def _prepend_created_takes(new_takes):
         STATE["create_sfx"]["takes"] = list(new_takes) + cur[:24]
 
 
-def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1):
+def _place_created_take_at_range(take, range_spec):
+    """Persist a generated 48 kHz 24-bit WAV take into `Generated SFX` and place it frame-exact onto `[in_time, out_time]`."""
+    sess = _load_spot_session()
+    if not sess or not isinstance(sess.get("video"), dict):
+        return None
+    prev_sess = copy.deepcopy(sess)
+    title_lbl = str(range_spec.get("label") or take.get("title") or "AI Range Sound").strip()[:54]
+    saved_p = FG.persist_take_to_generated_library(take, SUPPORT, title_lbl)
+    _ensure_generated_sfx_location_synced()
+    vdur = max(1.0, float(sess["video"].get("duration") or 30.0))
+    fps = max(1.0, float(sess["video"].get("fps") or 24.0))
+    snap_f = lambda t: round(round(max(0.0, float(t)) * fps) / fps, 4)
+
+    t_in = snap_f(min(vdur - (2.0 / fps), max(0.0, float(range_spec.get("in_time") or 0.0))))
+    t_out = snap_f(min(vdur, max(t_in + (2.0 / fps), float(range_spec.get("out_time") or (t_in + float(take.get("dur") or 2.0))))))
+    want_lane = str(range_spec.get("lane") or take.get("lane") or "foley").strip().lower()
+    if want_lane not in SP.LANE_META:
+        want_lane = "foley"
+    hit_t = snap_f(min(t_out, max(t_in, float(range_spec.get("hit_time") if range_spec.get("hit_time") is not None else t_in))))
+    cand_entry = FG.take_to_spot_candidate(take, saved_p)
+
+    placed_cue = {
+        "id": "cue_io_" + uuid.uuid4().hex[:8],
+        "lane": want_lane,
+        "start": t_in,
+        "hit": hit_t,
+        "end": t_out,
+        "timeline_in": t_in,
+        "timeline_out": t_out,
+        "source_in": 0.0,
+        "nudge_sec": 0.0,
+        "custom_trim": True,
+        "label": title_lbl,
+        "query": take.get("prompt") or "",
+        "shape": "evolving" if want_lane == "ambience" else "one-shot",
+        "gain_db": float(SP.LANE_META.get(want_lane, {}).get("default_gain", -6.0)),
+        "fade_in": 0.08 if want_lane == "ambience" else 0.02,
+        "fade_out": 0.18 if want_lane == "ambience" else 0.06,
+        "space": "dry",
+        "pan": 0.0,
+        "distance": 0.0,
+        "vol_points": [],
+        "selected": 0,
+        "candidates": [cand_entry],
+        "muted": False,
+        "marked": False,
+        "approved": False,
+        "source": "inout_ai",
+        "created_by": take.get("engine") or "local_ai",
+    }
+    sess.setdefault("cues", []).append(placed_cue)
+    sess["cues"].sort(key=lambda x: (float(x.get("timeline_in") or x.get("start") or 0.0), x.get("lane") or ""))
+    _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+    return placed_cue
+
+
+def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1, range_spec=None):
     p_clean = str(prompt or "").strip()
     if not p_clean:
         raise ValueError("Describe the sound effect you want to create.")
@@ -1122,6 +1178,7 @@ def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1):
         STATE["create_sfx"]["job"] = {
             "running": True, "phase": "starting", "done": 0, "total": 8,
             "error": None, "engine": engine, "prompt": p_clean,
+            "range_mode": bool(range_spec), "placed_cue_id": "",
             "started": time.time(), "finished": None,
         }
 
@@ -1166,9 +1223,17 @@ def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1):
                         os.remove(out_json)
                     except OSError:
                         pass
-                    _prepend_created_takes(res.get("takes") or [])
+                    new_takes = res.get("takes") or []
+                    _prepend_created_takes(new_takes)
+                    placed_cid = ""
+                    if range_spec and new_takes:
+                        pc = _place_created_take_at_range(new_takes[0], range_spec)
+                        placed_cid = pc["id"] if pc else ""
                     with _CREATE_SFX_LOCK:
-                        STATE["create_sfx"]["job"].update(running=False, phase="done", error=None, finished=time.time())
+                        STATE["create_sfx"]["job"].update(
+                            running=False, phase="done", error=None,
+                            placed_cue_id=placed_cid, finished=time.time(),
+                        )
                 else:
                     msg = (err_lines[-1] if err_lines else "Local AI sound generation stopped (code %d)." % rc)
                     msg = re.sub(r"^RuntimeError:\s*|^ValueError:\s*", "", msg)
@@ -1198,8 +1263,15 @@ def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1):
                 out_dir=stg, progress=_prog,
             )
             _prepend_created_takes(takes)
+            placed_cid = ""
+            if range_spec and takes:
+                pc = _place_created_take_at_range(takes[0], range_spec)
+                placed_cid = pc["id"] if pc else ""
             with _CREATE_SFX_LOCK:
-                STATE["create_sfx"]["job"].update(running=False, phase="done", error=None, finished=time.time())
+                STATE["create_sfx"]["job"].update(
+                    running=False, phase="done", error=None,
+                    placed_cue_id=placed_cid, finished=time.time(),
+                )
         except Exception as e:
             with _CREATE_SFX_LOCK:
                 STATE["create_sfx"]["job"].update(running=False, phase="error", error=str(e), finished=time.time())
@@ -2523,6 +2595,78 @@ class Handler(http.server.BaseHTTPRequestHandler):
             _save_spot_session(sess)
             return self._send(200, {"ok": True, "design_style": sess.get("design_style"), "spot": spot_payload()})
 
+        if act == "respot_range":
+            vp = ((sess.get("video") or {}).get("path") or "").strip()
+            if not vp or not os.path.isfile(vp):
+                return self._send(400, {"ok": False, "error": "Video file is offline or missing for range re-spotting."})
+            raw_in = body.get("in_time", sess.get("in_point"))
+            raw_out = body.get("out_time", sess.get("out_point"))
+            if raw_in is None or raw_out is None:
+                return self._send(400, {"ok": False, "error": "Mark both In (I) and Out (O) on the timeline first."})
+            vdur = max(0.5, float((sess.get("video") or {}).get("duration") or 30.0))
+            t_in = max(0.0, min(vdur - 0.1, float(raw_in)))
+            t_out = max(t_in + 0.15, min(vdur, float(raw_out)))
+            cfg = A.load_settings() if APP_MODE else {}
+            req_src = body.get("sound_source") or sess.get("sound_source") or cfg.get("spot_sound_source") or "smart"
+            resolved_src, src_err = _validate_spot_sound_source(index, req_src)
+            if src_err:
+                return self._send(400, src_err)
+            prev_sess = copy.deepcopy(sess)
+            try:
+                sub_sess = SP.spot_video_to_cues(
+                    vp, index,
+                    mode=cfg.get("spot_engine") or "auto",
+                    gemini_key=str(cfg.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip(),
+                    density=str(body.get("density") or sess.get("density") or "balanced"),
+                    design_style=str(sess.get("design_style") or "auto"),
+                    sound_source=resolved_src,
+                    data_root=SUPPORT,
+                    sfxgen_dir=A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT),
+                    elevenlabs_key=str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip(),
+                    preferred_create_engine=str(cfg.get("create_sfx_engine") or "forge"),
+                    vdir=A.vision_dir() if APP_MODE else SP.vision_model_dir(),
+                    peaks_fn=peaks_for,
+                )
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            locked_set = set(sess.get("locked_lanes") or ())
+            kept_cues = []
+            for old_c in (sess.get("cues") or []):
+                if old_c.get("lane") in locked_set or old_c.get("lane") == "vo":
+                    kept_cues.append(old_c)
+                    continue
+                h_t = float(old_c.get("hit") if old_c.get("hit") is not None else (old_c.get("timeline_in") or 0.0))
+                if h_t < t_in - 0.02 or h_t > t_out + 0.02:
+                    kept_cues.append(old_c)
+            added_range_cues = []
+            for idx_rc, rc in enumerate(sub_sess.get("cues") or []):
+                if rc.get("lane") in locked_set:
+                    continue
+                h_t = float(rc.get("hit") if rc.get("hit") is not None else (rc.get("timeline_in") or 0.0))
+                c_in = float(rc.get("timeline_in") if rc.get("timeline_in") is not None else (rc.get("start") or 0.0))
+                c_out = float(rc.get("timeline_out") if rc.get("timeline_out") is not None else (rc.get("end") or c_in))
+                if (t_in - 0.04 <= h_t <= t_out + 0.04) or (rc.get("lane") == "ambience" and c_in < t_out and c_out > t_in):
+                    rc_copy = copy.deepcopy(rc)
+                    rc_copy["id"] = "cue_rng_%s_%d" % (uuid.uuid4().hex[:6], idx_rc + 1)
+                    if rc_copy.get("lane") == "ambience":
+                        rc_copy["timeline_in"] = round(max(t_in, c_in), 4)
+                        rc_copy["timeline_out"] = round(min(t_out, c_out), 4)
+                        rc_copy["start"] = rc_copy["timeline_in"]
+                        rc_copy["end"] = rc_copy["timeline_out"]
+                        rc_copy["custom_trim"] = True
+                    added_range_cues.append(rc_copy)
+            sess["cues"] = kept_cues + added_range_cues
+            sess["cues"].sort(key=lambda x: (float(x.get("timeline_in") or x.get("start") or 0.0), x.get("lane") or ""))
+            _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+            if int(sub_sess.get("created_sfx_stems") or 0) > 0:
+                _ensure_generated_sfx_location_synced()
+            return self._send(200, {
+                "ok": True,
+                "replaced_in_range": len(added_range_cues),
+                "created_stems": int(sub_sess.get("created_sfx_stems") or 0),
+                "spot": spot_payload(),
+            })
+
         if act == "update_cue":
             cid = str(body.get("id") or "")
             cues = sess.get("cues") or []
@@ -2816,6 +2960,131 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         pass
                 STATE["create_sfx"]["job"].update(running=False, phase="cancelled", finished=time.time())
             return self._send(200, dict(ok=True, **create_sfx_payload()))
+
+        if act == "analyze_range":
+            sess = _load_spot_session()
+            if not sess or not isinstance(sess.get("video"), dict):
+                return self._send(400, {"ok": False, "error": "Load a video cut in SearchFX Studio first."})
+            vp = str(sess["video"].get("path") or "").strip()
+            if not vp or not os.path.isfile(vp):
+                return self._send(400, {"ok": False, "error": "Active episode has no online video file to analyze."})
+            raw_in = body.get("in_time", sess.get("in_point"))
+            raw_out = body.get("out_time", sess.get("out_point"))
+            if raw_in is None or raw_out is None:
+                return self._send(400, {"ok": False, "error": "Mark In (I) and Out (O) on the timeline first."})
+            try:
+                seg = SP.analyze_video_inout_segment(
+                    vp, raw_in, raw_out,
+                    design_style=str(sess.get("design_style") or "auto"),
+                    vdir=A.vision_dir() if APP_MODE else SP.vision_model_dir(),
+                )
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(ok=True, analysis=seg, **create_sfx_payload()))
+
+        if act == "generate_for_range":
+            sess = _load_spot_session()
+            if not sess or not isinstance(sess.get("video"), dict):
+                return self._send(400, {"ok": False, "error": "Open a video episode in SearchFX Studio first."})
+            vdur = max(0.5, float(sess["video"].get("duration") or 30.0))
+            raw_in = body.get("in_time", sess.get("in_point"))
+            raw_out = body.get("out_time", sess.get("out_point"))
+            if raw_in is None or raw_out is None:
+                return self._send(400, {"ok": False, "error": "Mark In (I) and Out (O) on the timeline first."})
+            t_in = max(0.0, min(vdur - 0.1, float(raw_in)))
+            t_out = max(t_in + 0.15, min(vdur, float(raw_out)))
+            dur_s = round(min(20.0, max(0.6, t_out - t_in)), 2)
+
+            vp = str(sess["video"].get("path") or "").strip()
+            user_prompt = str(body.get("prompt") or "").strip()
+            want_lane = str(body.get("lane") or "auto").strip().lower()
+            seg_info = None
+            if (not user_prompt or want_lane == "auto") and vp and os.path.isfile(vp):
+                try:
+                    seg_info = SP.analyze_video_inout_segment(
+                        vp, t_in, t_out,
+                        design_style=str(sess.get("design_style") or "auto"),
+                        vdir=A.vision_dir() if APP_MODE else SP.vision_model_dir(),
+                    )
+                except Exception:
+                    seg_info = None
+
+            if want_lane not in SP.LANE_META:
+                want_lane = (seg_info or {}).get("recommended_lane") or ("ambience" if dur_s >= 6.0 else "foley")
+            style_id = str(sess.get("design_style") or (seg_info or {}).get("style_id") or "vertical_ott")
+            style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id)
+
+            raw_prompt = user_prompt or (seg_info or {}).get("suggested_prompt") or "close realistic foley and sound effect"
+            final_prompt = FG.apply_style_to_sfx_prompt(raw_prompt, lane=want_lane, style_profile=style_prof)
+            vis_label = (user_prompt[:54] if user_prompt else ((seg_info or {}).get("visual_label") or raw_prompt[:54]))
+
+            ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(FG.sfxgen_model_dir(SUPPORT))
+            cfg = A.load_settings() if APP_MODE else {}
+            cloud_ready = bool(str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip())
+            req_eng = str(body.get("engine") or "auto").strip().lower()
+            if req_eng not in ("forge", "local_ai", "cloud_byok"):
+                if ai_ready:
+                    req_eng = "local_ai"
+                elif cloud_ready and cfg.get("create_sfx_engine") == "cloud_byok":
+                    req_eng = "cloud_byok"
+                elif index is not None and len(index.recs) > 0:
+                    req_eng = "forge"
+                elif cloud_ready:
+                    req_eng = "cloud_byok"
+                else:
+                    return self._send(400, {
+                        "ok": False,
+                        "needs_local_ai": True,
+                        "error": "Install Offline Local AI (~%d MB) or connect a sound library to create sounds for In–Out." % FG.SFXGEN_TOTAL_MB,
+                    })
+
+            range_spec = {
+                "in_time": t_in,
+                "out_time": t_out,
+                "hit_time": (seg_info or {}).get("hit_time", t_in),
+                "lane": want_lane,
+                "label": vis_label,
+            }
+
+            if req_eng == "forge":
+                if index is None or len(index.recs) == 0:
+                    return self._send(400, {"ok": False, "error": "Hybrid Forger needs a connected library folder (or switch Engine to Local AI)."})
+                try:
+                    takes = FG.forge_hybrid_sfx(
+                        index=index, prompt=final_prompt, duration_s=dur_s, variations=1,
+                        out_dir=FG.staging_dir(SUPPORT),
+                    )
+                    _prepend_created_takes(takes)
+                    placed_cue = _place_created_take_at_range(takes[0], range_spec)
+                    with _CREATE_SFX_LOCK:
+                        STATE["create_sfx"]["job"].update(
+                            running=False, phase="done", done=1, total=1,
+                            error=None, engine="forge", prompt=final_prompt,
+                            range_mode=True, placed_cue_id=(placed_cue or {}).get("id") or "",
+                            finished=time.time(),
+                        )
+                except Exception as e:
+                    return self._send(400, {"ok": False, "error": str(e)})
+                return self._send(200, dict(
+                    ok=True, synchronous=True, cue=placed_cue, analysis=seg_info,
+                    spot=spot_payload(), **create_sfx_payload(),
+                ))
+
+            if req_eng == "local_ai" and not ai_ready:
+                return self._send(400, {
+                    "ok": False, "needs_local_ai": True,
+                    "error": "Install Offline Local AI (~%d MB) first, or switch Engine to Hybrid Forger." % FG.SFXGEN_TOTAL_MB,
+                })
+            if req_eng == "cloud_byok" and not cloud_ready:
+                return self._send(400, {
+                    "ok": False, "needs_cloud_key": True,
+                    "error": "Add your ElevenLabs API key in Create -> Cloud Studio first.",
+                })
+            try:
+                start_create_sfx_job(req_eng, final_prompt, duration_s=dur_s, variations=1, range_spec=range_spec)
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, dict(ok=True, synchronous=False, analysis=seg_info, **create_sfx_payload()))
 
         if act == "generate":
             eng = str(body.get("engine") or "forge").strip().lower()
@@ -3179,7 +3448,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
             if act in ("drop_library_item", "add_vo_clip", "auto_score_music", "trim_clip", "split_clip",
                        "duplicate_clip", "add_marker", "update_marker", "delete_marker", "toggle_lane_lock",
-                       "set_auto_duck", "set_mix_console", "set_clip_fx", "set_track_fx"):
+                       "set_auto_duck", "set_mix_console", "set_clip_fx", "set_track_fx",
+                       "set_inout", "lift_range", "ripple_extract_range"):
                 if act in ("drop_library_item", "auto_score_music") and index is None:
                     return self._send(503, {"ok": False, "error": "Sound library index is still loading — try again in a moment."})
                 sess = _load_spot_session()
@@ -3188,7 +3458,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 _sync_spot_mirror(res["session"])
                 out = {"ok": True, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()}
                 for k in ("cue", "left", "marker", "locked_lanes", "auto_duck_music", "mix_console",
-                          "fx", "track_fx", "cues_updated", "lane"):
+                          "fx", "track_fx", "cues_updated", "lane",
+                          "in_point", "out_point", "lifted_count", "rippled_count"):
                     if k in res:
                         out[k] = res[k]
                 return self._send(200, out)

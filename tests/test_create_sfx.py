@@ -656,6 +656,117 @@ check("Option A (`smart` / Smart Fill with ZERO sound library folders connected)
       and all(bool(c.get("candidates")) for c in cues_zero),
       {"zero_lib_before": st_zero.get("files"), "generated_cues": len(cues_zero), "stems": sess_zero.get("created_sfx_stems")})
 
+# ------------------------------------------------------------------ 6. Sound Design Skill Steering, Inappropriate Offline Auto-Replacement & Timeline In/Out AI
+# Create a narrow mismatched offline library (only modern cyber/computer sounds!) and spot with `mythic_epic` + `smart`
+MISMATCH_LIB = os.path.join(W, "Mismatched_Modern_Vault")
+make_stereo_wav(os.path.join(MISMATCH_LIB, "SciFi", "Modern_Cyber_Computer_Laser_Interface.wav"), 880.0, dur=0.35)
+for _ in range(50):
+    st_s = api("api/status")
+    if not (st_s.get("sync") or {}).get("running") and not (st_s.get("sync") or {}).get("queue"):
+        break
+    time.sleep(0.1)
+for loc_item in list((api("api/status").get("locations") or [])):
+    api("api/locations", {"action": "remove", "id": loc_item["id"]})
+api("api/locations", {"action": "add", "path": MISMATCH_LIB, "name": "Mismatched Modern Vault"})
+for _ in range(60):
+    st_mm = api("api/status")
+    if st_mm.get("files") == 1 and not (st_mm.get("sync") or {}).get("running"):
+        break
+    time.sleep(0.1)
+
+mm_spot = api("api/spot", {
+    "action": "analyze",
+    "path": VID_MP4,
+    "mode": "local",
+    "density": "balanced",
+    "design_style": "mythic_epic",
+    "sound_source": "smart",
+})
+for _ in range(100):
+    sp_mm = api("api/spot")
+    if not (sp_mm.get("job") or {}).get("running"):
+        break
+    time.sleep(0.15)
+sess_mm = sp_mm.get("session") or {}
+cues_mm = sess_mm.get("cues") or []
+check("Smart Fill + Mythic Epic Sound Design Skill rejects inappropriate modern cyber offline file and auto-generates clean 48 kHz replacements via onboarded Local AI",
+      mm_spot.get("ok") is True and sess_mm.get("design_style") == "mythic_epic"
+      and sess_mm.get("created_sfx_engine") == "local_ai"
+      and int(sess_mm.get("created_sfx_cues") or 0) >= 2
+      and all("cyber" not in ((c.get("candidates") or [{}])[0].get("name") or "").lower() for c in cues_mm),
+      {"design_style": sess_mm.get("design_style"), "ai_replaced": sess_mm.get("created_sfx_cues")})
+
+# Timeline In & Out Range (`set_inout`), Video Range Vision AI Analysis (`analyze_range`), 1-Click & Custom-Prompt In-Out AI Creation (`generate_for_range`), Lift & Ripple Extract
+io_set = api("api/studio", {"action": "set_inout", "in_point": 1.0, "out_point": 2.5})
+an_res = api("api/create_sfx", {"action": "analyze_range", "in_time": 1.0, "out_time": 2.5})
+an_seg = an_res.get("analysis") or {}
+check("Timeline In/Out (`set_inout`) persists 1.0s->2.5s work area and `analyze_range` inspects those video frames with Vision AI + Mythic Epic skill directive",
+      io_set.get("ok") is True and abs(float(io_set.get("in_point") or 0) - 1.0) < 0.05
+      and abs(float(io_set.get("out_point") or 0) - 2.5) < 0.05
+      and an_res.get("ok") is True and bool(an_seg.get("visual_label"))
+      and "stone temple" in (an_seg.get("suggested_prompt") or "").lower()
+      and len(an_seg.get("alternatives") or []) == 4,
+      {"visual": an_seg.get("visual_label"), "lane": an_seg.get("recommended_lane"), "style": an_seg.get("style_name")})
+
+# 1-Click pure video-to-sound (`prompt=""` -> uses Vision AI + Sound Design Skill automatically!)
+io_gen1 = api("api/create_sfx", {"action": "generate_for_range", "in_time": 1.0, "out_time": 2.5, "prompt": "", "lane": "auto", "engine": "auto"})
+for _ in range(80):
+    cs_io1 = api("api/create_sfx")
+    if not (cs_io1.get("job") or {}).get("running"):
+        break
+    time.sleep(0.15)
+placed_io1_id = (cs_io1.get("job") or {}).get("placed_cue_id") or ""
+sp_after_io1 = api("api/spot")
+cue_io1 = next((c for c in ((sp_after_io1.get("session") or {}).get("cues") or []) if c.get("id") == placed_io1_id), None)
+check("1-click `generate_for_range` (empty prompt) analyzes In->Out video frames, synthesizes via onboarded Local AI, and places clip frame-exact at [1.0s, 2.5s]",
+      io_gen1.get("ok") is True and cue_io1 is not None
+      and abs(float(cue_io1.get("timeline_in") or 0) - 1.0) < 0.05
+      and abs(float(cue_io1.get("timeline_out") or 0) - 2.5) < 0.05
+      and ((cue_io1.get("candidates") or [{}])[0].get("created_by") == "local_ai"),
+      {"cue_id": placed_io1_id, "in": (cue_io1 or {}).get("timeline_in"), "out": (cue_io1 or {}).get("timeline_out")})
+
+# Custom user-edited text prompt for In->Out (`"heavy leather boots stepping across wet temple stone"`)
+io_gen2 = api("api/create_sfx", {
+    "action": "generate_for_range",
+    "in_time": 2.6,
+    "out_time": 4.1,
+    "prompt": "heavy leather boots stepping across wet temple stone",
+    "lane": "foley",
+    "engine": "local_ai",
+})
+for _ in range(80):
+    cs_io2 = api("api/create_sfx")
+    if not (cs_io2.get("job") or {}).get("running"):
+        break
+    time.sleep(0.15)
+placed_io2_id = (cs_io2.get("job") or {}).get("placed_cue_id") or ""
+sp_after_io2 = api("api/spot")
+cue_io2 = next((c for c in ((sp_after_io2.get("session") or {}).get("cues") or []) if c.get("id") == placed_io2_id), None)
+check("custom text prompt `generate_for_range` places user-directed foley clip frame-exact at [2.6s, 4.1s] on Foley track",
+      io_gen2.get("ok") is True and cue_io2 is not None
+      and cue_io2.get("lane") == "foley"
+      and "leather boots" in (cue_io2.get("label") or "").lower()
+      and abs(float(cue_io2.get("timeline_in") or 0) - 2.6) < 0.05
+      and abs(float(cue_io2.get("timeline_out") or 0) - 4.1) < 0.05,
+      {"label": (cue_io2 or {}).get("label"), "lane": (cue_io2 or {}).get("lane")})
+
+# Premiere/Resolve `lift_range` (`;`) and `ripple_extract_range` (`'`) with Undo
+api("api/studio", {"action": "set_inout", "in_point": 1.0, "out_point": 2.5})
+lift_res = api("api/studio", {"action": "lift_range"})
+after_lift_cues = ((lift_res.get("spot") or {}).get("session") or {}).get("cues") or []
+io1_gone = all(c.get("id") != placed_io1_id for c in after_lift_cues)
+io2_still_at_26 = any(c.get("id") == placed_io2_id and abs(float(c.get("timeline_in") or 0) - 2.6) < 0.05 for c in after_lift_cues)
+api("api/studio", {"action": "undo"})  # restore before testing ripple extract!
+api("api/studio", {"action": "set_inout", "in_point": 1.0, "out_point": 2.5})
+rip_res = api("api/studio", {"action": "ripple_extract_range"})
+after_rip_cues = ((rip_res.get("spot") or {}).get("session") or {}).get("cues") or []
+io2_shifted = next((c for c in after_rip_cues if c.get("id") == placed_io2_id), None)
+check("Premiere/Resolve `lift_range` clears In->Out without shifting downstream clips, and `ripple_extract_range` shifts downstream clips earlier by (Out - In) with Undo",
+      lift_res.get("ok") is True and io1_gone is True and io2_still_at_26 is True
+      and rip_res.get("ok") is True and io2_shifted is not None
+      and abs(float(io2_shifted.get("timeline_in") or 0) - 1.1) < 0.08,
+      {"lifted": lift_res.get("lifted_count"), "rippled": rip_res.get("rippled_count"), "io2_new_in": (io2_shifted or {}).get("timeline_in")})
+
 # Verify zero original user sound files were touched
 after_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (WAV_SWORD, WAV_STONE, WAV_HALL, WAV_WHOOSH)}
 check("original user sound library WAVs remain 100% untouched", orig_stats == after_stats, orig_stats == after_stats)

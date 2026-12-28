@@ -388,6 +388,75 @@ SOUND_DESIGN_STYLES = [
         "mix_console": {"dialogue_polish": True, "room_tone_glue": False, "voice_pocket": True},
     },
 ]
+STYLE_SONIC_DIRECTIVES = {
+    "mythic_epic": {
+        "ai_directive": "organic iron, bronze, heavy timber, natural fire and stone temple resonance, realistic physical acoustics",
+        "prefer_terms": ("stone", "iron", "metal", "sword", "blade", "wood", "fire", "flame", "torch", "wind", "temple", "hall", "cave", "cloth", "leather", "horse", "thunder", "bell", "drum"),
+        "inappropriate_terms": ("modem", "computer", "laser", "cyber", "interface", "smartphone", "synth", "arcade", "8bit", "cartoon", "car_horn", "siren", "police", "robot", "spaceship", "typing", "keyboard"),
+        "forge_profile": "heavy",
+    },
+    "vertical_ott": {
+        "ai_directive": "tight focused 60-120 Hz punch and crisp close-mic transient detail, short clean decay with clear mid-range dialogue pocket",
+        "prefer_terms": ("punch", "impact", "hit", "slap", "whoosh", "swish", "door", "cloth", "step", "thud", "riser", "room"),
+        "inappropriate_terms": ("8bit", "arcade", "modem", "static_noise"),
+        "forge_profile": "crisp",
+    },
+    "horror_dread": {
+        "ai_directive": "ominous dark sub-bass dread, eerie cavernous room air and sharp organic shock transient, dark atmospheric tail",
+        "prefer_terms": ("dark", "dread", "drone", "creak", "scrape", "cave", "wind", "breath", "whisper", "chain", "glass", "boom", "riser", "thunder", "rain"),
+        "inappropriate_terms": ("upbeat", "cartoon", "comedy", "cheerful", "applause", "laugh", "arcade", "boing", "chirp"),
+        "forge_profile": "heavy",
+    },
+    "action_kinetic": {
+        "ai_directive": "hard physical impact snap, kinetic combat and velocity weight, tight punchy decay without muddy tail",
+        "prefer_terms": ("punch", "hit", "impact", "crash", "metal", "blade", "glass", "gun", "explosion", "whoosh", "whip", "engine", "run", "chase", "slam"),
+        "inappropriate_terms": ("cartoon", "boing", " lullaby", "office_hum", "typing"),
+        "forge_profile": "heavy",
+    },
+    "thriller_noir": {
+        "ai_directive": "close dry tactile foley, damp night street and tense quiet interior air, natural physical detail",
+        "prefer_terms": ("rain", "step", "footstep", "cloth", "leather", "door", "lock", "key", "glass", "pour", "night", "room", "street", "breath", "pulse"),
+        "inappropriate_terms": ("sci-fi", "laser", "fantasy", "magic", "cartoon", "boing", "cheerful", "spaceship"),
+        "forge_profile": "crisp",
+    },
+    "cinema_drama": {
+        "ai_directive": "naturalistic close-mic human foley and authentic quiet room air, subtle organic dynamics without hype",
+        "prefer_terms": ("room", "air", "tone", "cloth", "rustle", "footstep", "walk", "wood", "door", "chair", "cup", "glass", "paper", "outside", "wind", "birds"),
+        "inappropriate_terms": ("trailer", "braaam", "whoosh", "riser", "sci-fi", "laser", "explosion", "gunshot", "monster", "zombie", "arcade", "cartoon"),
+        "forge_profile": "balanced",
+    },
+    "trailer_impact": {
+        "ai_directive": "massive wide-stereo cinematic impact, deep sub-bass drop and high-energy riser build with crisp cutoff",
+        "prefer_terms": ("boom", "hit", "drop", "sub", "braaam", "riser", "whoosh", "slam", "explosion", "thunder", "gong", "metal"),
+        "inappropriate_terms": ("cartoon", "typing", "office", "snore", "chew"),
+        "forge_profile": "heavy",
+    },
+    "scifi_world": {
+        "ai_directive": "precision futuristic mechanism, clean glass HUD pulse, servo actuation and wide spatial hull resonance",
+        "prefer_terms": ("servo", "hud", "pulse", "sci", "tech", "hum", "drone", "airlock", "metal", "door", "glitch", "scan", "whoosh", "power"),
+        "inappropriate_terms": ("medieval", "horse", "village", "farm", "rooster", "cow", "banjo"),
+        "forge_profile": "crisp",
+    },
+    "doc_verite": {
+        "ai_directive": "honest documentary location ambience and unhyped natural real-world movement, clean neutral perspective",
+        "prefer_terms": ("ambience", "room", "street", "crowd", "market", "wind", "trees", "water", "river", "walk", "cloth", "paper", "traffic"),
+        "inappropriate_terms": ("trailer", "braaam", "whoosh", "riser", "horror", "sci-fi", "laser", "monster", "explosion", "cartoon"),
+        "forge_profile": "balanced",
+    },
+    "commercial_macro": {
+        "ai_directive": "ultra-clean close-mic macro product foley, crisp tactile click, pour and surface detail, zero low rumble",
+        "prefer_terms": ("click", "snap", "pour", "fizz", "liquid", "glass", "cloth", "crisp", "tap", "swipe", "chime", "whoosh", "clean"),
+        "inappropriate_terms": ("horror", "war", "explosion", "gunshot", "scream", "monster", "gore", "mud"),
+        "forge_profile": "crisp",
+    },
+}
+for _st_item in SOUND_DESIGN_STYLES:
+    _sdir = STYLE_SONIC_DIRECTIVES.get(_st_item["id"], {})
+    _st_item["ai_directive"] = _sdir.get("ai_directive", "clean realistic 48 kHz studio sound effect")
+    _st_item["prefer_terms"] = _sdir.get("prefer_terms", ())
+    _st_item["inappropriate_terms"] = tuple(dict.fromkeys(tuple(_st_item.get("exclude_terms") or ()) + tuple(_sdir.get("inappropriate_terms") or ())))
+    _st_item["forge_profile"] = _sdir.get("forge_profile", "balanced")
+
 SOUND_DESIGN_STYLES_BY_ID = {s["id"]: s for s in SOUND_DESIGN_STYLES}
 _BANK_LABEL_TO_ID = {r[1].lower(): r[0] for r in SPOT_BANK}
 
@@ -396,7 +465,8 @@ def public_sound_design_styles():
     """Return clean metadata for all 10 skill-grounded Sound Design Styles for UI & Agent APIs."""
     keys = (
         "id", "name", "short_name", "tagline", "skill_source",
-        "lead_layer", "restraint_rule", "pacing_rule", "fx_signature", "lane_gains_db",
+        "lead_layer", "restraint_rule", "pacing_rule", "fx_signature",
+        "ai_directive", "forge_profile", "lane_gains_db",
     )
     return [{k: s[k] for k in keys} for s in SOUND_DESIGN_STYLES]
 
@@ -1606,9 +1676,10 @@ def ensure_candidate_peak(index, cand, lane, peaks_fn=None):
 
 
 def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
-                         exclude_indices=None, exclude_terms=None, dur_min_override=None, dur_max_override=None):
+                         exclude_indices=None, exclude_terms=None, dur_min_override=None, dur_max_override=None,
+                         style_profile=None):
     """Match one spotted cue query against the user's local Search FX index, returning a deep pool of up to 24
-    distinct alternatives for endless 1-click 'Next Sound' cycling."""
+    distinct alternatives steered by the active Sound Design Skill (`style_profile`)."""
     used_counts = used_counts if used_counts is not None else {}
     if index is None or not getattr(index, "recs", None):
         cue_empty = dict(cue)
@@ -1620,7 +1691,9 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
         _recompute_cue_placement(cue_empty)
         return cue_empty
     exclude_indices = set(exclude_indices or ())
-    exclude_terms = set(exclude_terms or ())
+    style_inapp = set((style_profile or {}).get("inappropriate_terms") or ())
+    style_pref = set((style_profile or {}).get("prefer_terms") or ())
+    exclude_terms = set(exclude_terms or ()) | style_inapp
     ln = cue["lane"]
     q = cue["query"]
     dur_need = max(0.3, float(cue["end"]) - float(cue["start"]))
@@ -1664,6 +1737,11 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
             bonus += 0.08
         if ln == "ambience" and float(r.get("dur") or 0) >= dur_need:
             bonus += 0.12
+        if style_pref:
+            rec_toks = set(re.findall(r"[a-z0-9]{3,}", ("%s %s %s" % (r.get("name") or "", r.get("rel") or "", r.get("desc") or "")).lower()))
+            pref_hits = len(rec_toks & style_pref)
+            if pref_hits:
+                bonus += min(0.32, 0.12 * pref_hits)
         reuse_pen = 0.22 * float(used_counts.get(h["i"], 0))
         scored.append((bonus - reuse_pen - 0.24 * rank, h, r, p))
     scored.sort(key=lambda x: -x[0])
@@ -1843,6 +1921,10 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         )
         engine_used = "local_vision"
 
+    rec = vision_rec or recommend_sound_design_style(info, shots, cues=raw_cues, guide_has_speech=has_speech)
+    resolved_style_id = rec["recommended_id"] if (req_style == "auto" or req_style not in SOUND_DESIGN_STYLES_BY_ID) else req_style
+    active_style_profile = SOUND_DESIGN_STYLES_BY_ID.get(resolved_style_id) or SOUND_DESIGN_STYLES[0]
+
     if progress:
         progress("match", 0, len(raw_cues))
     used_counts = {}
@@ -1850,7 +1932,17 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     for idx, c in enumerate(raw_cues):
         c["id"] = "cue_%03d" % (idx + 1)
         excl_t = set(c.get("exclude_terms") or ())
-        m = match_cue_to_library(index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=24, exclude_terms=excl_t)
+        prev_reuse = 0
+        m = match_cue_to_library(
+            index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=24,
+            exclude_terms=excl_t, style_profile=active_style_profile,
+        )
+        if m.get("candidates"):
+            top_i = m["candidates"][0].get("i")
+            if top_i is not None:
+                # used_counts was just incremented by 1 inside match_cue_to_library
+                prev_reuse = max(0, int(used_counts.get(top_i, 1)) - 1)
+            m["_prior_reuse"] = prev_reuse
         _recompute_cue_placement(m, video_dur=info["duration"])
         matched.append(m)
         if progress:
@@ -1870,11 +1962,14 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
             model_dir=sfxgen_dir or FG.sfxgen_model_dir(d_root),
             elevenlabs_key=elevenlabs_key,
             preferred_engine=preferred_create_engine,
+            style_profile=active_style_profile,
             progress=progress,
         )
         if create_stats.get("created_cues", 0) > 0:
             for m in matched:
                 _recompute_cue_placement(m, video_dur=info["duration"])
+    for m in matched:
+        m.pop("_prior_reuse", None)
 
     sess = {
         "ok": True,
@@ -1890,9 +1985,139 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         "guide_has_speech": has_speech,
         "cues": matched,
     }
-    rec = vision_rec or recommend_sound_design_style(info, shots, cues=matched, guide_has_speech=has_speech)
     apply_design_style_to_session(sess, style_id=req_style, mode=("auto" if req_style == "auto" else "manual"), rec=rec)
     return sess
+
+
+def analyze_video_inout_segment(video_path, t_in, t_out, design_style="auto", vdir=None):
+    """Inspect the user's marked [t_in, t_out] video portion with Local CLIP Vision AI + motion energy + active
+    Sound Design Skill, returning an immediate visual sound prompt, recommended track, and alternative detected layers."""
+    info = probe_video(video_path)
+    vdur = max(0.2, float(info.get("duration") or 1.0))
+    fps = max(1.0, float(info.get("fps") or 24.0))
+    a = max(0.0, min(vdur - 0.08, float(t_in or 0.0)))
+    b = max(a + max(0.12, 2.0 / fps), min(vdur, float(t_out if t_out is not None else (a + 2.5))))
+    seg_dur = round(b - a, 2)
+
+    style_id = str(design_style or "auto").strip().lower()
+    if style_id not in SOUND_DESIGN_STYLES_BY_ID:
+        style_id = "vertical_ott" if (int(info.get("height") or 0) > int(info.get("width") or 0)) else "cinema_drama"
+    style = SOUND_DESIGN_STYLES_BY_ID[style_id]
+    boost_set = set(style.get("boost_ids") or ())
+    suppress_set = set(style.get("suppress_ids") or ())
+
+    n_samples = 4 if seg_dur >= 1.2 else 2
+    if n_samples == 2:
+        sample_times = [round(a + seg_dur * 0.28, 3), round(a + seg_dur * 0.72, 3)]
+    else:
+        sample_times = [round(a + seg_dur * f, 3) for f in (0.15, 0.40, 0.65, 0.88)]
+    frames = _decode_frames_at_times(info["path"], sample_times, max_dim=256)
+
+    # Measure frame-to-frame visual motion energy inside [t_in, t_out] to pick peak hit offset & lane bias
+    motion_scores = [0.0]
+    for idx_f in range(1, len(frames)):
+        diff = np.abs(frames[idx_f].astype(np.float32) - frames[idx_f - 1].astype(np.float32)).mean() / 255.0
+        motion_scores.append(float(diff))
+    peak_rel_idx = int(np.argmax(motion_scores)) if motion_scores else 0
+    peak_time = sample_times[min(peak_rel_idx, len(sample_times) - 1)]
+    max_motion = max(motion_scores) if motion_scores else 0.0
+
+    vdir_use = vdir or vision_model_dir()
+    if not vision_model_ready(vdir_use):
+        # Graceful fallback if CLIP isn't downloaded yet: infer from duration, motion & active Sound Design Skill
+        rec_lane = "hits" if (seg_dur <= 1.6 or max_motion >= 0.09) else ("ambience" if seg_dur >= 5.5 else "foley")
+        base_desc = {
+            "hits": "focused physical impact synced to visual beat",
+            "foley": "close tactile movement and surface foley",
+            "ambience": "continuous environmental room and location air",
+            "transitions": "smooth transition movement accent",
+        }[rec_lane]
+        full_prompt = "%s, %s" % (base_desc, style["ai_directive"])
+        return {
+            "ok": True,
+            "in_time": round(a, 4),
+            "out_time": round(b, 4),
+            "duration": seg_dur,
+            "hit_time": round(peak_time, 4),
+            "visual_label": base_desc.title(),
+            "suggested_prompt": full_prompt,
+            "recommended_lane": rec_lane,
+            "style_id": style["id"],
+            "style_name": style["short_name"],
+            "style_directive": style["ai_directive"],
+            "alternatives": [],
+        }
+
+    clip = ClipVision(vdir=vdir_use)
+    try:
+        bank_vecs = clip.bank_vectors()
+        img_vecs = clip.embed_images(frames)
+    finally:
+        clip.close()
+
+    sims = (img_vecs @ bank_vecs.T).copy()
+    for k_b, row_b in enumerate(SPOT_BANK):
+        if row_b[0] in boost_set:
+            sims[:, k_b] += 0.032
+        elif row_b[0] in suppress_set:
+            sims[:, k_b] -= 0.140
+
+    mean_sims = sims.mean(axis=0)
+    peak_sims = sims[min(peak_rel_idx, len(sims) - 1)]
+
+    # Pick top candidate in each sound-design lane (`foley`, `hits`, `ambience`, `transitions`)
+    lane_picks = {}
+    for ln in ("foley", "hits", "ambience", "transitions"):
+        idxs = [k for k, r in enumerate(SPOT_BANK) if r[2] == ln and r[0] not in suppress_set]
+        if not idxs:
+            idxs = [k for k, r in enumerate(SPOT_BANK) if r[2] == ln]
+        vec_use = peak_sims if ln in ("hits", "transitions") else mean_sims
+        best_k = idxs[int(np.argmax(vec_use[idxs]))]
+        row = SPOT_BANK[best_k]
+        lane_picks[ln] = {
+            "bank_id": row[0],
+            "label": row[1],
+            "lane": ln,
+            "query": row[4],
+            "score": round(float(vec_use[best_k]), 3),
+        }
+
+    # Intelligent lane choice from segment length + visual motion spike + CLIP confidence
+    if seg_dur >= 6.0 and max_motion < 0.065:
+        rec_lane = "ambience"
+    elif (seg_dur <= 1.5 and max_motion >= 0.055) or max_motion >= 0.115 or (lane_picks["hits"]["score"] > lane_picks["foley"]["score"] + 0.025):
+        rec_lane = "hits"
+    else:
+        rec_lane = "foley"
+
+    chosen = lane_picks[rec_lane]
+    # Concise, editable prompt combining detected visual action with the active Sound Design Skill's acoustic bar
+    core_q = " ".join(str(chosen["query"]).split()[:6])
+    suggested_prompt = "%s — %s" % (core_q, style["ai_directive"])
+    alts = []
+    for ln_alt in ("foley", "hits", "ambience", "transitions"):
+        pk = lane_picks[ln_alt]
+        q_short = " ".join(str(pk["query"]).split()[:6])
+        alts.append({
+            "lane": ln_alt,
+            "label": pk["label"],
+            "prompt": "%s — %s" % (q_short, style["ai_directive"]),
+        })
+
+    return {
+        "ok": True,
+        "in_time": round(a, 4),
+        "out_time": round(b, 4),
+        "duration": seg_dur,
+        "hit_time": round(peak_time if rec_lane in ("hits", "transitions") else a, 4),
+        "visual_label": chosen["label"],
+        "suggested_prompt": suggested_prompt,
+        "recommended_lane": rec_lane,
+        "style_id": style["id"],
+        "style_name": style["short_name"],
+        "style_directive": style["ai_directive"],
+        "alternatives": alts,
+    }
 
 
 # ------------------------------------------------------------------ Premiere Pro (.xml) & DaVinci Resolve (.fcpxml) Exporters

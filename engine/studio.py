@@ -1349,6 +1349,118 @@ class StudioManager(object):
             self.save_active_session(sess, push_history=push_h, prev_sess=prev if push_h else None)
             return {"lane": ln, "fx": next_fx, "track_fx": tfx_map, "session": sess}
 
+        if act == "set_inout":
+            raw_in = body.get("in_point")
+            raw_out = body.get("out_point")
+            t_in = snap_f(min(vdur, max(0.0, float(raw_in)))) if raw_in is not None else None
+            t_out = snap_f(min(vdur, max(0.0, float(raw_out)))) if raw_out is not None else None
+            min_gap = max(0.08, 2.0 / fps)
+            if t_in is not None and t_out is not None and t_out < t_in + min_gap:
+                if body.get("prefer") == "in":
+                    t_out = min(vdur, snap_f(t_in + max(min_gap, 1.0))) if t_in + min_gap <= vdur else None
+                elif body.get("prefer") == "out":
+                    t_in = max(0.0, snap_f(t_out - max(min_gap, 1.0)))
+                else:
+                    t_in, t_out = min(t_in, t_out), min(vdur, snap_f(max(t_in, t_out) + min_gap))
+            sess["in_point"] = t_in
+            sess["out_point"] = t_out
+            push_h = bool(body.get("push_history", False))
+            self.save_active_session(sess, push_history=push_h, prev_sess=prev if push_h else None)
+            return {"in_point": t_in, "out_point": t_out, "session": sess}
+
+        if act in ("lift_range", "ripple_extract_range"):
+            raw_in = body.get("in_point", sess.get("in_point"))
+            raw_out = body.get("out_point", sess.get("out_point"))
+            if raw_in is None or raw_out is None:
+                raise ValueError("Mark both In (I) and Out (O) on the timeline first.")
+            r_in = snap_f(min(vdur, max(0.0, float(raw_in))))
+            r_out = snap_f(min(vdur, max(0.0, float(raw_out))))
+            min_seg = max(0.08, 2.0 / fps)
+            if r_out <= r_in + (0.5 / fps):
+                raise ValueError("Out point must be after In point.")
+            span = round(r_out - r_in, 4)
+            is_ripple = (act == "ripple_extract_range")
+
+            new_cues = []
+            lifted_count = 0
+            rippled_count = 0
+            for c in (sess.get("cues") or []):
+                if c.get("lane") in locked:
+                    new_cues.append(c)
+                    continue
+                c_in = float(c.get("timeline_in") if c.get("timeline_in") is not None else (c.get("start") or 0.0))
+                c_out = float(c.get("timeline_out") if c.get("timeline_out") is not None else (c.get("end") or c_in))
+                s_in = float(c.get("source_in") or 0.0)
+
+                if c_out <= r_in + 1e-4:
+                    new_cues.append(c)
+                elif c_in >= r_out - 1e-4:
+                    if is_ripple:
+                        c["timeline_in"] = snap_f(max(0.0, c_in - span))
+                        c["timeline_out"] = snap_f(max(c["timeline_in"] + min_seg, c_out - span))
+                        c["start"] = c["timeline_in"]
+                        c["end"] = c["timeline_out"]
+                        c["hit"] = snap_f(max(c["timeline_in"], min(c["timeline_out"], float(c.get("hit") or c_in) - span)))
+                        c["custom_trim"] = True
+                        SP._recompute_cue_placement(c, video_dur=vdur)
+                        rippled_count += 1
+                    new_cues.append(c)
+                else:
+                    # Cue overlaps [r_in, r_out]: keep left piece before r_in and/or right piece after r_out
+                    lifted_count += 1
+                    if c_in + min_seg <= r_in:
+                        left_c = copy.deepcopy(c)
+                        left_c["timeline_out"] = r_in
+                        left_c["end"] = r_in
+                        left_c["hit"] = min(r_in, max(c_in, float(left_c.get("hit") or c_in)))
+                        left_c["fade_out"] = min(float(left_c.get("fade_out") or 0.04), 0.04)
+                        left_c["custom_trim"] = True
+                        SP._recompute_cue_placement(left_c, video_dur=vdur)
+                        new_cues.append(left_c)
+                    if c_out - min_seg >= r_out:
+                        right_c = copy.deepcopy(c)
+                        if c_in + min_seg <= r_in:
+                            right_c["id"] = "cue_%s" % uuid.uuid4().hex[:8]
+                        shift = span if is_ripple else 0.0
+                        right_c["source_in"] = round(s_in + max(0.0, r_out - c_in), 4)
+                        right_c["timeline_in"] = snap_f(max(0.0, r_out - shift))
+                        right_c["timeline_out"] = snap_f(max(right_c["timeline_in"] + min_seg, c_out - shift))
+                        right_c["start"] = right_c["timeline_in"]
+                        right_c["end"] = right_c["timeline_out"]
+                        right_c["hit"] = right_c["timeline_in"]
+                        right_c["nudge_sec"] = 0.0
+                        right_c["fade_in"] = min(float(right_c.get("fade_in") or 0.04), 0.04)
+                        right_c["custom_trim"] = True
+                        SP._recompute_cue_placement(right_c, video_dur=vdur)
+                        if is_ripple:
+                            rippled_count += 1
+                        new_cues.append(right_c)
+
+            if is_ripple and sess.get("markers"):
+                kept_mk = []
+                for mk in sess["markers"]:
+                    mt = float(mk.get("time") or 0.0)
+                    if r_in <= mt < r_out:
+                        continue
+                    if mt >= r_out:
+                        mk["time"] = snap_f(max(0.0, mt - span))
+                        mk["smpte"] = format_smpte(mk["time"], fps)
+                    kept_mk.append(mk)
+                sess["markers"] = kept_mk
+                sess["in_point"] = None
+                sess["out_point"] = None
+
+            sess["cues"] = new_cues
+            sort_cues()
+            self.save_active_session(sess, push_history=True, prev_sess=prev)
+            return {
+                "lifted_count": lifted_count,
+                "rippled_count": rippled_count,
+                "in_point": sess.get("in_point"),
+                "out_point": sess.get("out_point"),
+                "session": sess,
+            }
+
         raise ValueError("Unknown timeline action: %s" % act)
 
 

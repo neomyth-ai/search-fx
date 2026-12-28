@@ -721,26 +721,86 @@ _GENERIC_PROMPT_WORDS = {
 }
 
 
-def _cue_has_strong_library_match(cue):
-    """Return True when a spotted cue found a confident real recording in the user's library;
-    return False when candidates are empty or acoustically/lexically weak so Smart Fill auto-creates it."""
+def apply_style_to_sfx_prompt(prompt, lane="hits", style_profile=None):
+    """Steer any AI or Hybrid Forger prompt using the active Sound Design Skill's sonic directive."""
+    p = str(prompt or "cinematic sound effect").strip()
+    if not style_profile or not isinstance(style_profile, dict):
+        return p
+    directive = str(style_profile.get("ai_directive") or "").strip()
+    if not directive:
+        return p
+    # Avoid duplicating directive if already appended by In-Out Video Analyzer
+    low_p = p.lower()
+    if directive[:24].lower() in low_p:
+        return p
+    lane_prefix = {
+        "foley": "close tactile foley: ",
+        "ambience": "continuous environmental ambience: ",
+        "transitions": "cinematic cut transition: ",
+        "hits": "",
+    }.get(str(lane or "hits").lower(), "")
+    return "%s%s, %s" % (lane_prefix, p, directive)
+
+
+def evaluate_offline_cue_appropriateness(cue, style_profile=None):
+    """Audit whether the offline library candidate placed on `cue` is truly appropriate for the shot & active
+    Sound Design Skill. Returns `(is_appropriate, reason_if_not)`.
+    Inappropriate offline SFX or foley cues are automatically replaced by the onboarded Local AI model!"""
     cands = cue.get("candidates") or []
     if not cands:
-        return False
+        return False, "no offline match found"
     top = cands[0]
+    ln = str(cue.get("lane") or "hits").lower()
+    cand_text = ("%s %s" % (top.get("name") or "", top.get("rel") or "")).lower()
+
+    # 1. Sound Design Skill Taboo / Era / Restraint check
+    inapp_terms = set((style_profile or {}).get("inappropriate_terms") or ())
+    if inapp_terms:
+        cand_toks = set(re.findall(r"[a-z0-9_]{3,}", cand_text))
+        for bad in inapp_terms:
+            b_clean = str(bad).strip().lower()
+            if b_clean and (b_clean in cand_toks or b_clean in cand_text):
+                return False, "clashes with %s restraint (%s)" % ((style_profile or {}).get("short_name") or "style", b_clean)
+
+    # 2. Repetitive over-reuse fatigue (>= 2 prior placements of the exact same offline WAV on this cut)
+    if int(cue.get("_prior_reuse") or 0) >= 2:
+        return False, "offline file over-reused on timeline"
+
+    # 3. Duration / envelope appropriateness for continuous foley & ambience portions
+    span = max(0.25, float(cue.get("end") or 2.0) - float(cue.get("start") or 0.0))
+    cand_dur = float(top.get("dur") or 0.0)
+    if ln in ("foley", "ambience") and span >= 1.5 and 0.0 < cand_dur < min(0.55, span * 0.32):
+        return False, "offline clip too short (%.2fs) for %.1fs %s portion" % (cand_dur, span, ln)
+
+    # 4. Acoustic & semantic confidence + material/action alignment
     snd = float(top.get("sound") or 0.0)
     lbl = float(top.get("label") or 0.0)
     kw = float(top.get("kw") or 0.0)
-    if snd >= 0.24 or lbl >= 0.28 or kw >= 2.2:
-        return True
     q_words = {
         w for w in re.findall(r"[a-z]{3,}", str(cue.get("query") or cue.get("label") or "").lower())
         if w not in _GENERIC_PROMPT_WORDS
     }
-    cand_words = set(re.findall(r"[a-z]{3,}", ("%s %s" % (top.get("name") or "", top.get("rel") or "")).lower()))
-    if q_words and (q_words & cand_words):
-        return True
-    return False
+    cand_words = set(re.findall(r"[a-z]{3,}", cand_text))
+    overlap = len(q_words & cand_words)
+
+    # Foley requires concrete physical action/surface alignment or strong CLAP listening score (>= 0.27)
+    if ln == "foley":
+        if snd >= 0.27 or lbl >= 0.31 or (kw >= 2.6 and overlap >= 1) or overlap >= 2:
+            return True, ""
+        if overlap == 1 and (snd >= 0.19 or lbl >= 0.22 or kw >= 1.5):
+            return True, ""
+        return False, "offline foley match lacks physical surface/action fit"
+
+    if snd >= 0.25 or lbl >= 0.29 or kw >= 2.4:
+        return True, ""
+    if overlap >= 1 and (snd >= 0.17 or lbl >= 0.20 or kw >= 1.1 or (snd == 0.0 and lbl == 0.0)):
+        return True, ""
+    return False, "weak offline acoustic & keyword match"
+
+
+def _cue_has_strong_library_match(cue, style_profile=None):
+    ok_match, _ = evaluate_offline_cue_appropriateness(cue, style_profile=style_profile)
+    return ok_match
 
 
 def _stem_dedup_key(cue):
@@ -768,13 +828,15 @@ def auto_create_cues_for_spot_session(
     model_dir="",
     elevenlabs_key="",
     preferred_engine="forge",
+    style_profile=None,
     progress=None,
 ):
-    """Automatically forge or AI-generate sounds for an uploaded video's spotted cues:
+    """Automatically forge or AI-generate sounds for an uploaded video's spotted cues, steered by `style_profile`:
     - `library`: keep library matches only
-    - `smart`: keep strong library matches, auto-create weak/unmatched cues (or ALL cues if library is empty!)
-    - `create_forge`: forge custom layered 48 kHz WAVs for every SFX cue on the video (~2-4s total)
-    - `create_ai`: generate 100% brand-new AI WAV stems (Offline Local AI or Cloud BYOK) for every cue on the video"""
+    - `smart`: keep appropriate library matches, and automatically generate any missing or inappropriate SFX/foley
+      portions using the onboarded Local AI model (or Cloud / Skill-Directed Hybrid Forger fallback)
+    - `create_forge`: forge custom skill-steered layered 48 kHz WAVs for every SFX cue (~2-4s total)
+    - `create_ai`: generate 100% brand-new skill-steered AI WAV stems for every cue on the video"""
     src_mode = str(sound_source or "smart").strip().lower()
     if src_mode not in VALID_SOUND_SOURCES or src_mode == "library" or not cues:
         return {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
@@ -785,21 +847,28 @@ def auto_create_cues_for_spot_session(
 
     # Decide which cues need creation and which creation engine will synthesize them
     target_cues = []
+    cue_reasons = {}
     if src_mode == "smart":
         if not has_lib:
             target_cues = [c for c in cues if c.get("lane") != "vo"]
+            for c in target_cues:
+                cue_reasons[id(c)] = "no offline library connected"
         else:
-            target_cues = [
-                c for c in cues
-                if c.get("lane") not in ("vo", "music") and not _cue_has_strong_library_match(c)
-            ]
+            for c in cues:
+                if c.get("lane") in ("vo", "music"):
+                    continue
+                is_app, why_not = evaluate_offline_cue_appropriateness(c, style_profile=style_profile)
+                if not is_app:
+                    target_cues.append(c)
+                    cue_reasons[id(c)] = why_not
         if not target_cues:
             return {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
+        # Always prioritize the onboarded Local AI model (or Cloud BYOK if user explicitly picked Cloud) for inappropriate portions!
         if preferred_engine == "cloud_byok" and cloud_ok:
             eng_use = "cloud_byok"
         elif ai_ok:
             eng_use = "local_ai"
-        elif cloud_ok and not has_lib:
+        elif cloud_ok:
             eng_use = "cloud_byok"
         elif has_lib:
             eng_use = "forge"
@@ -849,25 +918,36 @@ def auto_create_cues_for_spot_session(
     takes_by_key = {}
 
     if eng_use == "forge":
+        forge_pref = (style_profile or {}).get("forge_profile") or "balanced"
         for idx_k, k in enumerate(ordered_keys):
             grp = groups[k]
             rep_c = grp[0]
             if progress:
                 progress("create_forge", idx_k + 1, len(ordered_keys))
-            prompt_k = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            raw_p = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            prompt_k = apply_style_to_sfx_prompt(raw_p, lane=rep_c.get("lane") or "hits", style_profile=style_profile)
             dur_k = _target_stem_duration(grp, rep_c.get("lane") or "hits")
-            takes_by_key[k] = forge_hybrid_sfx(
+            forged_list = forge_hybrid_sfx(
                 index=index, prompt=prompt_k, duration_s=dur_k,
-                variations=2, out_dir=stg,
+                variations=3, out_dir=stg,
             )
+            # Reorder forged variations so Variation #1 matches the Sound Design Skill's character (`heavy` / `crisp` / `balanced`)
+            if forge_pref == "heavy" and len(forged_list) >= 2:
+                forged_list = [forged_list[1], forged_list[0]]
+            elif forge_pref == "crisp" and len(forged_list) >= 3:
+                forged_list = [forged_list[2], forged_list[0]]
+            else:
+                forged_list = forged_list[:2]
+            takes_by_key[k] = forged_list
     elif eng_use == "local_ai":
         specs = []
         for k in ordered_keys:
             grp = groups[k]
             rep_c = grp[0]
+            raw_p = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
             specs.append({
                 "key": k,
-                "prompt": str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip(),
+                "prompt": apply_style_to_sfx_prompt(raw_p, lane=rep_c.get("lane") or "hits", style_profile=style_profile),
                 "duration_s": _target_stem_duration(grp, rep_c.get("lane") or "hits"),
                 "variations": 1,
             })
@@ -881,7 +961,8 @@ def auto_create_cues_for_spot_session(
             rep_c = grp[0]
             if progress:
                 progress("create_cloud", idx_k + 1, len(ordered_keys))
-            prompt_k = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            raw_p = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            prompt_k = apply_style_to_sfx_prompt(raw_p, lane=rep_c.get("lane") or "hits", style_profile=style_profile)
             dur_k = _target_stem_duration(grp, rep_c.get("lane") or "hits")
             takes_by_key[k] = generate_cloud_byok_sfx(
                 api_key=elevenlabs_key, prompt=prompt_k, duration_s=dur_k,
@@ -910,6 +991,8 @@ def auto_create_cues_for_spot_session(
             c_obj["candidates"] = rotated + existing
             c_obj["selected"] = 0
             c_obj["created_by"] = eng_use
+            if id(c_obj) in cue_reasons:
+                c_obj["auto_replaced_reason"] = cue_reasons[id(c_obj)]
             created_cues += 1
 
     return {

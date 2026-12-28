@@ -313,6 +313,7 @@
   html[data-theme="glassmorphism"] .dlg,
   html[data-theme="glassmorphism"] .ks-dlg,
   html[data-theme="glassmorphism"] .cfx-dlg,
+  html[data-theme="glassmorphism"] .io-dlg,
   html[data-theme="glassmorphism"] .tourdlg,
   html[data-theme="glassmorphism"] .deliver-pop,
   html[data-theme="glassmorphism"] .style-pop,
@@ -337,6 +338,7 @@
   html[data-theme="neumorphism"] .searchbox,
   html[data-theme="neumorphism"] .ks-search,
   html[data-theme="neumorphism"] .cfx-in,
+  html[data-theme="neumorphism"] .io-in,
   html[data-theme="neumorphism"] .st-dbar input,
   html[data-theme="neumorphism"] .dlg input[type=text],
   html[data-theme="neumorphism"] .scrub .track,
@@ -1407,6 +1409,12 @@
     .scue:not(:hover):not(.sel) .sc-col4{display:none}
     .alt-mw{display:none}
   }
+  @container (max-width:960px){
+    #stToolSelBtn span:not(.vi),#stToolRazorBtn span:not(.vi),#stZoomLbl{display:none}
+    .st-tbar .bgrp .btn{padding:2px 7px;gap:3px}
+    .st-tbar{gap:4px 6px}
+    .st-tbl{gap:4px}
+  }
   @container (max-width:580px){
     .st-tbl .bgrp .btn span:not(.vi){display:none}
     .st-tbl .bgrp .btn{padding:2px 6px;min-width:27px;justify-content:center}
@@ -1457,10 +1465,10 @@
     padding:8px 10px;display:flex;flex-direction:column;gap:6px;min-width:0;min-height:0;overflow:hidden;
   }
   .st-tbar{
-    flex:none;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 8px;
+    flex:none;display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:5px 6px;
     padding-bottom:6px;border-bottom:1px solid var(--b-subtle);
   }
-  .st-tbl{display:inline-flex;align-items:center;flex-wrap:wrap;gap:5px}
+  .st-tbl{display:contents}
   .st-tbr{display:inline-flex;align-items:center;gap:6px;margin-left:auto;flex:none}
   .st-smpte{
     font:400 12px/1.35 var(--mono);font-variant-numeric:tabular-nums;
@@ -1965,6 +1973,73 @@
     .cfx-take{grid-template-columns:36px minmax(0,1fr)}
     .cfx-tacts{grid-column:1/-1;justify-content:flex-start}
   }
+
+  /* ---- Premiere Pro & DaVinci Resolve Timeline In/Out Work Area, Razor Tool & In-Out Video-to-Sound Sheet ---- */
+  .tl-io-band{
+    position:absolute;top:0;bottom:0;z-index:4;pointer-events:none;
+    background:color-mix(in srgb,var(--icon-blue) 22%,transparent);
+    border-left:2px solid var(--icon-blue);border-right:2px solid var(--icon-blue);
+  }
+  .tl-io-lane-band{
+    position:absolute;top:0;bottom:0;z-index:1;pointer-events:none;
+    background:color-mix(in srgb,var(--icon-blue) 10%,transparent);
+    border-left:1px dashed color-mix(in srgb,var(--icon-blue) 55%,transparent);
+    border-right:1px dashed color-mix(in srgb,var(--icon-blue) 55%,transparent);
+  }
+  .tl-io-h{
+    position:absolute;top:0;bottom:0;width:11px;z-index:9;cursor:ew-resize;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .tl-io-h.io-in{margin-left:-5px}
+  .tl-io-h.io-out{margin-left:-6px}
+  .tl-io-h::after{
+    content:"";width:4px;height:14px;border-radius:2px;
+    background:var(--icon-blue);box-shadow:0 1px 3px rgba(0,0,0,.45);
+  }
+  .tl-io-pt{
+    position:absolute;top:0;bottom:0;width:2px;z-index:9;background:var(--icon-blue);pointer-events:none;
+  }
+  .tl-lanes.razor-mode,.tl-lanes.razor-mode .tl-track,.tl-lanes.razor-mode .tl-clip{cursor:crosshair!important}
+  .st-io-span{
+    font:400 12px/1.3 var(--mono);font-variant-numeric:tabular-nums;
+    padding:2px 7px;border-radius:var(--r-badge);
+    background:var(--blue-2);color:var(--ink);border:1px solid color-mix(in srgb,var(--icon-blue) 45%,transparent);
+    white-space:nowrap;
+  }
+  .io-dlg{
+    width:min(740px,100%);max-height:min(86vh,620px);
+    display:flex;flex-direction:column;gap:12px;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
+    box-shadow:var(--sh);padding:18px 22px 16px;overflow:auto;box-sizing:border-box;
+  }
+  .io-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap}
+  .io-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1}
+  #ioCloseBtn{flex:0 0 auto}
+  .io-title-row h2{font:400 19px/1.3 var(--display);margin:0;color:var(--ink)}
+  .io-vbar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:8px 12px;border-radius:var(--r-card);background:var(--paper-2);border:1px solid var(--b-subtle);
+    font:400 12.5px/1.4 var(--body);color:var(--ink);
+  }
+  .io-vbar-l{display:inline-flex;align-items:center;gap:7px;min-width:0}
+  .io-vbar-l span{overflow:hidden;text-overflow:ellipsis}
+  .io-in{
+    display:flex;align-items:center;gap:8px;padding:8px 12px;
+    border-radius:var(--r-input);border:1px solid var(--b-strong);background:var(--paper-2);
+  }
+  .io-in:focus-within{border-color:var(--icon-blue)}
+  .io-in input{
+    flex:1;min-width:0;border:0;outline:none;background:transparent;
+    color:var(--ink);font:400 13.5px/1.4 var(--body);
+  }
+  .io-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding-top:4px;border-top:1px solid var(--b-subtle);
+  }
+  .io-sels{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .io-sel-lbl{display:inline-flex;align-items:center;gap:6px;font:400 12px/1.35 var(--body);color:var(--mute)}
+  .io-sel-lbl select{width:auto;min-height:28px;padding:4px 24px 4px 9px}
+  .io-acts{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 
   /* ==========================================================================
      ADAPTIVE BREAKPOINTS & FLOATING MINI-DOCK
@@ -2550,6 +2625,34 @@
                     <span class="vi xs" data-ico="redo" aria-hidden="true"></span><span class="undo-cnt" hidden></span>
                   </button>
                 </div>
+                <div class="bgrp" role="group" aria-label="Edit tools, snap and loop">
+                  <button type="button" class="btn xs on" id="stToolSelBtn" title="Selection Tool — move &amp; trim clips (V)">
+                    <span class="vi xs" data-ico="grip" aria-hidden="true"></span><span>Select</span>
+                  </button>
+                  <button type="button" class="btn xs" id="stToolRazorBtn" title="Razor / Blade Tool — click any clip to split at cursor (C)">
+                    <span class="vi xs" data-ico="scissors" aria-hidden="true"></span><span>Razor</span>
+                  </button>
+                  <button type="button" class="btn xs on" id="stSnapBtn" title="Magnetic Snapping to cuts, playhead, markers &amp; clip edges (S)">
+                    <span>Snap</span>
+                  </button>
+                  <button type="button" class="btn xs" id="stLoopBtn" title="Loop playback (loops In–Out range when marked · ⌘L)">
+                    <span class="vi xs" data-ico="loop" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <div class="bgrp" id="stIoGrp" role="group" aria-label="Timeline In and Out range">
+                  <button type="button" class="btn xs" id="stMarkInBtn" title="Mark In at playhead (I · Shift+I go to In)"><span>In</span></button>
+                  <button type="button" class="btn xs" id="stMarkOutBtn" title="Mark Out at playhead (O · Shift+O go to Out · X mark clip)"><span>Out</span></button>
+                  <span class="st-io-span" id="stIoSpanLbl" hidden></span>
+                  <button type="button" class="btn xs" id="stLiftRangeBtn" title="Lift cues inside In–Out range without shifting timeline (;)" hidden><span>Lift</span></button>
+                  <button type="button" class="btn xs" id="stExtractRangeBtn" title="Ripple Extract In–Out range &amp; shift downstream clips earlier (')" hidden><span>Ripple</span></button>
+                  <button type="button" class="btn xs" id="stClearIoBtn" title="Clear In and Out marks (⌥X)" aria-label="Clear In and Out" hidden>
+                    <span class="vi xs" data-ico="close" aria-hidden="true"></span>
+                  </button>
+                </div>
+                <button type="button" class="btn xs btn-feat-blue" id="stIoAiBtn" title="Analyze marked In–Out video portion with AI &amp; create a synced sound effect or foley (⌥⌘I)">
+                  <span class="vi xs" data-ico="waveformPlus" aria-hidden="true"></span>
+                  <span id="stIoAiLbl">AI In–Out</span>
+                </button>
                 <div class="bgrp">
                   <button class="btn xs" id="stSplitBtn" title="Split selected clip at playhead (⌘K)">
                     <span class="vi xs" data-ico="scissors" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.8" fill="currentColor" fill-opacity=".18"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor" fill-opacity=".18"/><line x1="20" y1="4" x2="8.6" y2="15.4"/><line x1="8.6" y1="8.6" x2="20" y2="20"/></svg></span>
@@ -2581,7 +2684,7 @@
                 <label class="switch" title="Dynamic 2–4 kHz Voice-Pocket music ducking under speech"><input type="checkbox" id="stAutoDuckChk" checked><span class="sw"></span>Pocket</label>
               </div>
               <div class="st-tbr">
-                <span style="font:400 12px/1.35 var(--body);color:var(--mute)">Zoom</span>
+                <span id="stZoomLbl" style="font:400 12px/1.35 var(--body);color:var(--mute)">Zoom</span>
                 <input type="range" id="stZoom" min="1" max="8" step="0.25" value="1" style="width:48px" title="Zoom timeline horizontally" aria-label="Timeline zoom">
                 <button class="btn xs" id="stZoomFit" title="Fit entire timeline">Fit</button>
                 <button type="button" class="tc-pill st-smpte" id="stSmpte" title="Click to type Premiere timecode (HH:MM:SS:FF, 11412, or +12 frames) · Drag left/right to scrub">00:00:00:00</button>
@@ -3034,6 +3137,78 @@
     </div>
   </div>
 </div>
+<div class="modal" id="ioAiModal" hidden>
+  <div class="io-dlg" id="ioAiDlg" role="dialog" aria-modal="true" aria-label="Create Sound for In and Out Range">
+    <div class="io-top">
+      <div class="io-title-row">
+        <h2>Create Sound for In–Out</h2>
+        <span class="cfx-eng-tag" id="ioRangeBadge">00:00:00:00 → 00:00:02:12</span>
+        <span class="cfx-eng-tag" id="ioStyleBadge">Auto-Match</span>
+      </div>
+      <button type="button" class="btn sm" id="ioCloseBtn">Close</button>
+    </div>
+
+    <div class="io-vbar">
+      <div class="io-vbar-l">
+        <span class="vi sm" data-ico="eye" aria-hidden="true"></span>
+        <span id="ioVisionTxt">Analyzing marked video portion…</span>
+      </div>
+      <button type="button" class="btn xs" id="ioRereadBtn" title="Re-analyze video frames inside In–Out">Re-Read Video</button>
+    </div>
+
+    <div class="cfx-chips" id="ioDetectedChips" hidden></div>
+
+    <div class="cfx-composer">
+      <label class="io-in">
+        <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span>
+        <input type="text" id="ioPromptIn" autocomplete="off" spellcheck="false" placeholder="AI fills this from the video — or type/edit your own sound or foley description">
+      </label>
+      <div class="cfx-chips" id="ioModChips">
+        <button type="button" class="cfx-chip" data-mod="close dry tactile foley">+ Close Foley</button>
+        <button type="button" class="cfx-chip" data-mod="heavier physical impact weight">+ Heavy Weight</button>
+        <button type="button" class="cfx-chip" data-mod="subtle natural room air">+ Subtle Air</button>
+        <button type="button" class="cfx-chip" data-mod="short crisp decay, no rumble">+ Crisp &amp; Tight</button>
+      </div>
+    </div>
+
+    <div class="cfx-prog" id="ioJobWrap" hidden>
+      <div class="cfx-prog-top">
+        <span id="ioJobPhase">Generating 48 kHz sound for In–Out…</span>
+        <span class="mono" id="ioJobPct"></span>
+      </div>
+      <div class="cfx-prog-bar"><i id="ioJobFill"></i></div>
+    </div>
+
+    <div class="io-foot">
+      <div class="io-sels">
+        <label class="io-sel-lbl">Track
+          <select id="ioLaneSel" aria-label="Target timeline track">
+            <option value="auto">Auto Track</option>
+            <option value="foley">Foley</option>
+            <option value="hits">Hits</option>
+            <option value="ambience">Ambience</option>
+            <option value="transitions">Transitions</option>
+          </select>
+        </label>
+        <label class="io-sel-lbl">Engine
+          <select id="ioEngineSel" aria-label="Sound creation engine">
+            <option value="auto">Auto (Onboarded AI)</option>
+            <option value="local_ai">Local AI (Offline)</option>
+            <option value="forge">Hybrid Forger (Instant)</option>
+            <option value="cloud_byok">Cloud Studio (API Key)</option>
+          </select>
+        </label>
+      </div>
+      <div class="io-acts">
+        <button type="button" class="btn sm" id="ioRespotRangeBtn" title="Re-spot all cues strictly inside In–Out using the active Sound Design Style &amp; AI">Re-Spot In–Out</button>
+        <button type="button" class="btn y" id="ioGenerateBtn">
+          <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span>
+          <span id="ioGenerateLbl">Create &amp; Place</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="createSfxModal" hidden>
   <div class="cfx-dlg" id="cfxDlg" role="dialog" aria-modal="true" aria-label="Create Sound Effect">
     <div class="cfx-top">
@@ -3195,6 +3370,8 @@ const S = {
   shortcuts: {preset: 'premiere', source: '', overrides: {}, discovered: [], recId: '', cat: 'all', q: ''},
   shuttleRate: 1,
   cfx: {engine: 'forge', dur: 4, vars: 3, replaceCueId: '', replaceCueLabel: '', data: null, playingId: '', showKeyBox: false},
+  tlTool: 'select', tlSnap: true, tlLoop: false,
+  ioAi: {inTime: 0, outTime: 2.5, analysis: null, pollT: 0},
 };
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 
@@ -5610,15 +5787,30 @@ async function scheduleSpotVoices(topUpOnly){
 function tickSpotPlayhead(){
   cancelAnimationFrame(SpotAudio.raf);
   const sess = S.spot && S.spot.session;
+  const durV = (sess && sess.video && sess.video.duration) || 30;
+  const hasIo = sess && sess.in_point != null && sess.out_point != null && (+sess.out_point > +sess.in_point + 0.08);
   if (!hasRealVideo() && S.vClock.playing && sess && sess.video) {
     const now = performance.now();
     const dt = Math.max(0, (now - (S.vClock.lastAt || now)) / 1000);
     S.vClock.lastAt = now;
     S.vClock.t += dt;
-    if (S.vClock.t >= (sess.video.duration || 30)) {
-      S.vClock.t = sess.video.duration || 30;
-      S.vClock.playing = false;
-      stopSpotVoices(true);
+    if (S.tlLoop && hasIo && S.vClock.t >= +sess.out_point) {
+      setSpotTime(+sess.in_point);
+    } else if (S.vClock.t >= durV) {
+      if (S.tlLoop) {
+        setSpotTime(hasIo ? +sess.in_point : 0);
+      } else {
+        S.vClock.t = durV;
+        S.vClock.playing = false;
+        stopSpotVoices(true);
+      }
+    }
+  } else if (S.tlLoop && isSpotPlaying() && sess && sess.video) {
+    const curT = curSpotTime();
+    if (hasIo && curT >= +sess.out_point - 0.02) {
+      setSpotTime(+sess.in_point);
+    } else if (!hasIo && curT >= durV - 0.03) {
+      setSpotTime(0);
     }
   }
   if (isSpotPlaying() && SpotAudio.scheduledUntil && curSpotTime() >= SpotAudio.scheduledUntil - 5.5) {
@@ -6691,6 +6883,34 @@ function renderSpotView(fromPoll){
   $('#spotSummaryLbl').textContent = `${activeCnt} Cues · 7 Tracks`;
 
   const durV = Math.max(0.1, vid.duration || 1);
+  const ioIn = (sess.in_point != null && !Number.isNaN(+sess.in_point)) ? Math.max(0, Math.min(durV, +sess.in_point)) : null;
+  const ioOut = (sess.out_point != null && !Number.isNaN(+sess.out_point)) ? Math.max(0, Math.min(durV, +sess.out_point)) : null;
+  const hasFullIo = (ioIn !== null && ioOut !== null && ioOut > ioIn + 0.05);
+  const hasAnyIo = (ioIn !== null || ioOut !== null);
+
+  if ($('#stToolSelBtn')) $('#stToolSelBtn').classList.toggle('on', S.tlTool !== 'razor');
+  if ($('#stToolRazorBtn')) $('#stToolRazorBtn').classList.toggle('on', S.tlTool === 'razor');
+  if ($('#stSnapBtn')) $('#stSnapBtn').classList.toggle('on', !!S.tlSnap);
+  if ($('#stLoopBtn')) $('#stLoopBtn').classList.toggle('on', !!S.tlLoop);
+  if ($('#spotTlLanes')) $('#spotTlLanes').classList.toggle('razor-mode', S.tlTool === 'razor');
+  if ($('#stMarkInBtn')) $('#stMarkInBtn').classList.toggle('on', ioIn !== null);
+  if ($('#stMarkOutBtn')) $('#stMarkOutBtn').classList.toggle('on', ioOut !== null);
+  if ($('#stClearIoBtn')) $('#stClearIoBtn').hidden = !hasAnyIo;
+  if ($('#stLiftRangeBtn')) $('#stLiftRangeBtn').hidden = !hasFullIo;
+  if ($('#stExtractRangeBtn')) $('#stExtractRangeBtn').hidden = !hasFullIo;
+  if ($('#stIoSpanLbl')) {
+    $('#stIoSpanLbl').hidden = !hasFullIo;
+    if (hasFullIo) $('#stIoSpanLbl').textContent = `${(ioOut - ioIn).toFixed(1)}s`;
+  }
+  if ($('#stIoAiBtn')) $('#stIoAiBtn').classList.toggle('on', hasFullIo);
+
+  let ioLaneOverlay = '';
+  if (hasFullIo) {
+    const lPct = (100 * (ioIn / durV)).toFixed(2);
+    const wPct = Math.max(0.5, 100 * ((ioOut - ioIn) / durV)).toFixed(2);
+    ioLaneOverlay = `<span class="tl-io-lane-band" style="left:${lPct}%;width:${wPct}%"></span>`;
+  }
+
   const rulerEl = $('#spotRuler');
   if (rulerEl) {
     const rWidth = Math.max(240, rulerEl.clientWidth || 640);
@@ -6700,6 +6920,19 @@ function renderSpotView(fromPoll){
     for (const stp of niceSteps) { if ((durV / stp) <= maxMajor) { stepS = stp; break; } }
     const subStep = stepS >= 10 ? (stepS / 5) : (stepS / 2);
     let rHtml = '';
+    if (hasFullIo) {
+      const lPct = (100 * (ioIn / durV)).toFixed(2);
+      const wPct = Math.max(0.5, 100 * ((ioOut - ioIn) / durV)).toFixed(2);
+      rHtml += `<span class="tl-io-band" style="left:${lPct}%;width:${wPct}%"></span>`;
+    }
+    if (ioIn !== null) {
+      const inPct = (100 * (ioIn / durV)).toFixed(2);
+      rHtml += `<span class="tl-io-h io-in" data-ioh="in" style="left:${inPct}%" title="In: ${formatSmpteJs(ioIn, vid.fps || 24)} — drag to adjust"></span>`;
+    }
+    if (ioOut !== null) {
+      const outPct = (100 * (ioOut / durV)).toFixed(2);
+      rHtml += `<span class="tl-io-h io-out" data-ioh="out" style="left:${outPct}%" title="Out: ${formatSmpteJs(ioOut, vid.fps || 24)} — drag to adjust"></span>`;
+    }
     for (let ts = 0; ts <= durV + 0.005; ts += subStep) {
       const pct = Math.min(99.8, 100 * (ts / durV));
       const isMajor = Math.abs(Math.round(ts / stepS) * stepS - ts) < 0.02;
@@ -6738,7 +6971,7 @@ function renderSpotView(fromPoll){
     const w = Math.max(1.2, Math.min(100 - l, 100 * (((sh.end || durV) - (sh.start || 0)) / durV)));
     return `<div class="tl-clip ln-guide" style="left:${l.toFixed(2)}%;width:${w.toFixed(2)}%"><span class="cl-txt">Shot ${sh.shot}${mcNow.dialogue_polish && vid.has_audio ? ' · Polished' : ''}</span></div>`;
   }).join('');
-  const guideRow = `<div class="tl-row"><div class="tl-lhdr lh-guide"><span class="tl-lbl">Guide</span><span class="tl-sm"><button type="button" class="tl-smb${guideMuted ? ' mute' : ''}" data-lna="guide_mute" title="Mute Video Guide Audio">M</button></span></div><div class="tl-track${guideMuted ? ' silenced' : ''}" data-lane="guide">${guideWaveSvg}${cutsHtml}${guideBlocks}</div></div>`;
+  const guideRow = `<div class="tl-row"><div class="tl-lhdr lh-guide"><span class="tl-lbl">Guide</span><span class="tl-sm"><button type="button" class="tl-smb${guideMuted ? ' mute' : ''}" data-lna="guide_mute" title="Mute Video Guide Audio">M</button></span></div><div class="tl-track${guideMuted ? ' silenced' : ''}" data-lane="guide">${ioLaneOverlay}${guideWaveSvg}${cutsHtml}${guideBlocks}</div></div>`;
 
   const lanes = [
     ['vo', 'VO / ADR'],
@@ -6769,7 +7002,7 @@ function renderSpotView(fromPoll){
       const handles = isLock ? '' : `<span class="cl-h cl-hl" data-edge="in" title="Drag left edge to trim In"></span><span class="cl-h cl-hr" data-edge="out" title="Drag right edge to trim Out"></span>`;
       return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}${cBadges.length ? ' has-fx' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(c.label)}${cBadges.length ? ' [' + esc(cBadges.join(', ')) + ']' : ''} · ${cand ? esc(cand.name) : 'No match'} (${(+c.gain_db || -6).toFixed(1)} dB)">${wvSvg}${handles}<span class="cl-txt">${c.approved ? '✓ ' : ''}${c.fx && c.fx.reverse ? '⇄ ' : ''}${esc(c.label)}</span></div>`;
     }).join('');
-    return `<div class="tl-row"><div class="tl-lhdr lh-${lk}"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${hasTrkFx ? ' fxon' : ''}" data-lna="fx" data-ln="${lk}" title="Track Bus FX for ${lbl}${hasTrkFx ? ': ' + esc(trkFxBadges.join(', ')) : ''}">fx</button><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl}">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl}">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl}">${isLock ? VSVG.lock : VSVG.unlock}</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${cutsHtml}${blocks}</div></div>`;
+    return `<div class="tl-row"><div class="tl-lhdr lh-${lk}"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${hasTrkFx ? ' fxon' : ''}" data-lna="fx" data-ln="${lk}" title="Track Bus FX for ${lbl}${hasTrkFx ? ': ' + esc(trkFxBadges.join(', ')) : ''}">fx</button><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl}">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl}">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl}">${isLock ? VSVG.lock : VSVG.unlock}</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${ioLaneOverlay}${cutsHtml}${blocks}</div></div>`;
   }).join('');
 
   // Render Serene 4-Column Progressive-Disclosure Cue Sheet
@@ -8342,10 +8575,41 @@ $('#rapidDescBtn').onclick = () => {
 $('#rapidMuteBtn').onclick = () => approveAndAdvanceSpotCue(true);
 $('#rapidApproveBtn').onclick = () => approveAndAdvanceSpotCue(false);
 
-let tlDrag = null, rulerScrub = false;
+let tlDrag = null, rulerScrub = false, ioHandleDrag = null;
+
+function snapTimelineSec(rawT, durV, trackWidthPx, excludeCid){
+  const sess = S.spot && S.spot.session;
+  const fps = (sess && sess.video && sess.video.fps) || 24;
+  const frameT = Math.round(Math.max(0, Math.min(durV, rawT)) * fps) / fps;
+  if (!S.tlSnap || !sess) return frameT;
+  const threshSec = Math.max(1 / fps, (8 / Math.max(200, trackWidthPx || 640)) * durV);
+  const anchors = [0, durV, curSpotTime()];
+  if (sess.in_point != null) anchors.push(+sess.in_point);
+  if (sess.out_point != null) anchors.push(+sess.out_point);
+  for (const sh of (sess.shots || [])) { anchors.push(+sh.start || 0, +sh.end || 0); }
+  for (const mk of (sess.markers || [])) { anchors.push(+mk.time || 0); }
+  for (const c of (sess.cues || [])) {
+    if (c.id === excludeCid || c.muted) continue;
+    anchors.push(+c.timeline_in || +c.start || 0, +c.timeline_out || +c.end || 0);
+  }
+  let best = frameT, bestDist = threshSec;
+  for (const a of anchors) {
+    const d = Math.abs(frameT - a);
+    if (d <= bestDist) { bestDist = d; best = Math.round(a * fps) / fps; }
+  }
+  return best;
+}
+
 $('#spotRuler').addEventListener('pointerdown', e => {
   const sess = S.spot && S.spot.session;
   if (!sess || !sess.video) return;
+  const ioEl = e.target.closest('[data-ioh]');
+  if (ioEl) {
+    e.preventDefault(); e.stopPropagation();
+    ioHandleDrag = {which: ioEl.dataset.ioh, pid: e.pointerId};
+    $('#spotRuler').setPointerCapture(e.pointerId);
+    return;
+  }
   const mkrEl = e.target.closest('.tl-mkr');
   if (mkrEl) {
     e.preventDefault(); e.stopPropagation();
@@ -8359,13 +8623,34 @@ $('#spotRuler').addEventListener('pointerdown', e => {
   setSpotTime(Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * (sess.video.duration || 1));
 });
 $('#spotRuler').addEventListener('pointermove', e => {
-  if (!rulerScrub) return;
   const sess = S.spot && S.spot.session;
   if (!sess || !sess.video) return;
   const rc = $('#spotRuler').getBoundingClientRect();
-  setSpotTime(Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * (sess.video.duration || 1));
+  const durV = sess.video.duration || 1;
+  if (ioHandleDrag) {
+    const rawT = Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * durV;
+    const snapped = snapTimelineSec(rawT, durV, rc.width, '');
+    const minGap = Math.max(0.08, 2 / (sess.video.fps || 24));
+    if (ioHandleDrag.which === 'in') {
+      sess.in_point = sess.out_point != null ? Math.min(+sess.out_point - minGap, snapped) : snapped;
+    } else {
+      sess.out_point = sess.in_point != null ? Math.max(+sess.in_point + minGap, snapped) : snapped;
+    }
+    renderSpotView(true);
+    return;
+  }
+  if (!rulerScrub) return;
+  setSpotTime(Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * durV);
 });
-['pointerup', 'pointercancel'].forEach(ev => $('#spotRuler').addEventListener(ev, () => { rulerScrub = false; }));
+['pointerup', 'pointercancel'].forEach(ev => $('#spotRuler').addEventListener(ev, () => {
+  if (ioHandleDrag) {
+    const sess = S.spot && S.spot.session;
+    const prefer = ioHandleDrag.which;
+    ioHandleDrag = null;
+    if (sess) studioPost({action: 'set_inout', in_point: sess.in_point, out_point: sess.out_point, prefer});
+  }
+  rulerScrub = false;
+}));
 
 $('#spotTlLanes').addEventListener('pointerdown', async e => {
   const sess = S.spot && S.spot.session;
@@ -8400,6 +8685,17 @@ $('#spotTlLanes').addEventListener('pointerdown', async e => {
     if ((sess.locked_lanes || []).includes(cue.lane)) {
       S.spotSelId = cue.id; renderSpotView(true); toast('Unlock this track to move or trim clips'); return;
     }
+    if (S.tlTool === 'razor') {
+      e.preventDefault();
+      const rc = trk.getBoundingClientRect();
+      const durV = sess.video.duration || 1;
+      const cutT = snapTimelineSec(Math.max(0, Math.min(1, (e.clientX - rc.left) / Math.max(1, rc.width))) * durV, durV, rc.width, cue.id);
+      setSpotTime(cutT);
+      S.spotSelId = cue.id;
+      const d = await studioPost({action: 'split_clip', id: cue.id, time: cutT});
+      if (d && d.ok) toast('Razor split clip');
+      return;
+    }
     const edgeEl = e.target.closest('[data-edge]');
     e.preventDefault();
     tlDrag = {
@@ -8429,17 +8725,20 @@ $('#spotTlLanes').addEventListener('pointermove', e => {
   const dtSnap = Math.round(((dx / Math.max(1, tlDrag.trkRc.width)) * durV) * fps) / fps;
   const minLen = Math.max(0.08, 2 / fps);
   if (tlDrag.kind === 'in') {
-    const newIn = Math.max(0, Math.min(tlDrag.origOut - minLen, tlDrag.origIn + dtSnap));
+    const rawIn = Math.max(0, Math.min(tlDrag.origOut - minLen, tlDrag.origIn + dtSnap));
+    const newIn = Math.min(tlDrag.origOut - minLen, snapTimelineSec(rawIn, durV, tlDrag.trkRc.width, tlDrag.cid));
     const delta = newIn - tlDrag.origIn;
     tlDrag.nextIn = Math.max(0, tlDrag.origIn + Math.max(-tlDrag.origSrcIn, delta));
     tlDrag.nextSrcIn = Math.max(0, tlDrag.origSrcIn + (tlDrag.nextIn - tlDrag.origIn));
     tlDrag.nextOut = tlDrag.origOut;
   } else if (tlDrag.kind === 'out') {
     tlDrag.nextIn = tlDrag.origIn; tlDrag.nextSrcIn = tlDrag.origSrcIn;
-    tlDrag.nextOut = Math.min(durV, Math.max(tlDrag.origIn + minLen, tlDrag.origOut + dtSnap));
+    const rawOut = Math.min(durV, Math.max(tlDrag.origIn + minLen, tlDrag.origOut + dtSnap));
+    tlDrag.nextOut = Math.max(tlDrag.origIn + minLen, snapTimelineSec(rawOut, durV, tlDrag.trkRc.width, tlDrag.cid));
   } else {
     const span = tlDrag.origOut - tlDrag.origIn;
-    tlDrag.nextIn = Math.max(0, Math.min(durV - span, tlDrag.origIn + dtSnap));
+    const rawIn = Math.max(0, Math.min(durV - span, tlDrag.origIn + dtSnap));
+    tlDrag.nextIn = Math.max(0, Math.min(durV - span, snapTimelineSec(rawIn, durV, tlDrag.trkRc.width, tlDrag.cid)));
     tlDrag.nextOut = Math.min(durV, tlDrag.nextIn + span);
     tlDrag.nextSrcIn = tlDrag.origSrcIn;
   }
@@ -8895,6 +9194,329 @@ $('#stLibList').addEventListener('click', async e => {
 
 $('#stUndoBtn').onclick = async () => { const d = await studioPost({action: 'undo'}); if (d && d.ok) toast('Undid timeline edit'); };
 $('#stRedoBtn').onclick = async () => { const d = await studioPost({action: 'redo'}); if (d && d.ok) toast('Redid timeline edit'); };
+
+// ---- Premiere Pro & DaVinci Resolve Timeline Tools, In/Out Range & In-Out Video-to-Sound AI ----
+function setStudioTimelineTool(tool){
+  S.tlTool = tool === 'razor' ? 'razor' : 'select';
+  renderSpotView(true);
+  toast(S.tlTool === 'razor' ? 'Razor Blade Tool (click any clip to split · V for Select)' : 'Selection Tool', 1300);
+}
+function toggleStudioSnap(){
+  S.tlSnap = !S.tlSnap;
+  renderSpotView(true);
+  toast(S.tlSnap ? 'Magnetic Snapping On' : 'Magnetic Snapping Off', 1200);
+}
+function toggleStudioLoop(){
+  S.tlLoop = !S.tlLoop;
+  renderSpotView(true);
+  const sess = S.spot && S.spot.session;
+  const hasIo = sess && sess.in_point != null && sess.out_point != null && (+sess.out_point > +sess.in_point + 0.08);
+  toast(S.tlLoop ? (hasIo ? 'Looping In–Out Range' : 'Looping Sequence') : 'Loop Playback Off', 1300);
+}
+async function markStudioIn(explicitTime){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const fps = sess.video.fps || 24;
+  const durV = sess.video.duration || 1;
+  const t = Math.round(Math.max(0, Math.min(durV - (2 / fps), explicitTime != null ? explicitTime : curSpotTime())) * fps) / fps;
+  let nextOut = sess.out_point != null ? +sess.out_point : null;
+  if (nextOut !== null && nextOut <= t + (1.5 / fps)) nextOut = null;
+  sess.in_point = t; sess.out_point = nextOut;
+  renderSpotView(true);
+  await studioPost({action: 'set_inout', in_point: t, out_point: nextOut, prefer: 'in'});
+  toast(`Marked In at ${formatSmpteJs(t, fps)}`, 1200);
+}
+async function markStudioOut(explicitTime){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const fps = sess.video.fps || 24;
+  const durV = sess.video.duration || 1;
+  const t = Math.round(Math.max(2 / fps, Math.min(durV, explicitTime != null ? explicitTime : curSpotTime())) * fps) / fps;
+  let nextIn = sess.in_point != null ? +sess.in_point : 0;
+  if (nextIn >= t - (1.5 / fps)) nextIn = Math.max(0, Math.round((t - Math.min(2.0, t)) * fps) / fps);
+  sess.in_point = nextIn; sess.out_point = t;
+  renderSpotView(true);
+  await studioPost({action: 'set_inout', in_point: nextIn, out_point: t, prefer: 'out'});
+  toast(`Marked Out at ${formatSmpteJs(t, fps)} (${(t - nextIn).toFixed(1)}s range)`, 1400);
+}
+async function clearStudioInOut(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  sess.in_point = null; sess.out_point = null;
+  renderSpotView(true);
+  await studioPost({action: 'set_inout', in_point: null, out_point: null});
+  toast('Cleared In and Out', 1100);
+}
+async function markStudioClipOrShot(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const cues = sess.cues || [];
+  const activeCue = cues.find(c => c.id === S.spotSelId);
+  let tIn = 0, tOut = Math.min(sess.video.duration || 2.5, 2.5);
+  if (activeCue) {
+    tIn = +activeCue.timeline_in || +activeCue.start || 0;
+    tOut = Math.max(tIn + 0.15, +activeCue.timeline_out || +activeCue.end || (tIn + 1.5));
+  } else {
+    const cur = curSpotTime();
+    const sh = (sess.shots || []).find(s => cur >= (+s.start || 0) && cur <= (+s.end || 0));
+    if (sh) { tIn = +sh.start || 0; tOut = +sh.end || (tIn + 2.0); }
+    else { tIn = cur; tOut = Math.min(sess.video.duration || (cur + 2.5), cur + 2.5); }
+  }
+  sess.in_point = tIn; sess.out_point = tOut;
+  renderSpotView(true);
+  await studioPost({action: 'set_inout', in_point: tIn, out_point: tOut});
+  toast(`Marked range ${formatSmpteJs(tIn, sess.video.fps || 24)} → ${formatSmpteJs(tOut, sess.video.fps || 24)}`, 1400);
+}
+async function liftStudioRange(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || sess.in_point == null || sess.out_point == null) { toast('Mark In (I) and Out (O) first'); return; }
+  const d = await studioPost({action: 'lift_range'});
+  if (d && d.ok) toast(`Lifted ${d.lifted_count || 0} clip${d.lifted_count === 1 ? '' : 's'} in In–Out (⌘Z to undo)`);
+}
+async function extractStudioRange(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || sess.in_point == null || sess.out_point == null) { toast('Mark In (I) and Out (O) first'); return; }
+  const d = await studioPost({action: 'ripple_extract_range'});
+  if (d && d.ok) toast(`Ripple-extracted In–Out & shifted ${d.rippled_count || 0} downstream clip${d.rippled_count === 1 ? '' : 's'} (⌘Z to undo)`);
+}
+
+async function ensureActiveInOutRange(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return null;
+  const durV = sess.video.duration || 10;
+  const fps = sess.video.fps || 24;
+  if (sess.in_point != null && sess.out_point != null && (+sess.out_point > +sess.in_point + 0.08)) {
+    return {inTime: +sess.in_point, outTime: +sess.out_point};
+  }
+  const cur = sess.in_point != null ? +sess.in_point : curSpotTime();
+  const sh = (sess.shots || []).find(s => cur >= (+s.start || 0) && cur < (+s.end || 0) - 0.15);
+  const tIn = Math.round(Math.max(0, Math.min(durV - 0.3, cur)) * fps) / fps;
+  const rawOut = sh ? Math.min(durV, Math.max(tIn + 0.8, +sh.end)) : Math.min(durV, tIn + 2.5);
+  const tOut = Math.round(Math.max(tIn + 0.25, rawOut) * fps) / fps;
+  sess.in_point = tIn; sess.out_point = tOut;
+  renderSpotView(true);
+  await studioPost({action: 'set_inout', in_point: tIn, out_point: tOut});
+  return {inTime: tIn, outTime: tOut};
+}
+
+async function refreshIoVideoAnalysis(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  const tIn = S.ioAi.inTime, tOut = S.ioAi.outTime;
+  $('#ioVisionTxt').textContent = 'Analyzing marked video frames…';
+  $('#ioDetectedChips').hidden = true;
+  try {
+    const r = await (await fetch('/api/create_sfx', {
+      method: 'POST',
+      body: JSON.stringify({action: 'analyze_range', in_time: tIn, out_time: tOut}),
+    })).json();
+    if (!r || !r.ok || !r.analysis) {
+      $('#ioVisionTxt').textContent = (r && r.error) || 'Type a prompt below to create sound for In–Out.';
+      return;
+    }
+    const an = r.analysis;
+    S.ioAi.analysis = an;
+    $('#ioStyleBadge').textContent = an.style_name || 'Auto-Match';
+    const laneNames = {foley: 'Foley', hits: 'Hits', ambience: 'Ambience', transitions: 'Transitions'};
+    $('#ioVisionTxt').textContent = `Vision AI detected: ${an.visual_label} · ${laneNames[an.recommended_lane] || an.recommended_lane} track`;
+    const curVal = ($('#ioPromptIn').value || '').trim();
+    if (!curVal || $('#ioPromptIn').dataset.autoFilled === '1') {
+      $('#ioPromptIn').value = an.suggested_prompt || '';
+      $('#ioPromptIn').dataset.autoFilled = '1';
+    }
+    const alts = Array.isArray(an.alternatives) ? an.alternatives : [];
+    const chipBox = $('#ioDetectedChips');
+    if (alts.length) {
+      chipBox.hidden = false;
+      chipBox.innerHTML = alts.map(a =>
+        `<button type="button" class="cfx-chip" data-io-lane="${esc(a.lane)}" data-io-p="${esc(a.prompt)}">${esc(laneNames[a.lane] || a.lane)}: ${esc(a.label)}</button>`
+      ).join('');
+    }
+  } catch (e) {
+    $('#ioVisionTxt').textContent = 'Describe the sound or foley you want for this In–Out range below.';
+  }
+}
+
+async function openInOutAiModal(){
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) { toast('Load a video cut in SearchFX Studio first'); return; }
+  pauseSpotPlayback();
+  const rng = await ensureActiveInOutRange();
+  if (!rng) return;
+  S.ioAi.inTime = rng.inTime;
+  S.ioAi.outTime = rng.outTime;
+  const fps = sess.video.fps || 24;
+  $('#ioRangeBadge').textContent = `${formatSmpteJs(rng.inTime, fps)} → ${formatSmpteJs(rng.outTime, fps)} · ${(rng.outTime - rng.inTime).toFixed(1)}s`;
+  $('#ioJobWrap').hidden = true;
+  $('#ioGenerateBtn').disabled = false;
+  $('#ioGenerateLbl').textContent = 'Create & Place';
+  $('#ioPromptIn').value = '';
+  $('#ioPromptIn').dataset.autoFilled = '1';
+  $('#ioLaneSel').value = 'auto';
+  $('#ioAiModal').hidden = false;
+  syncAllThemeIcons();
+  sfxSpring($('#ioAiDlg'), {opacity: [0, 1], transform: ['translateY(8px) scale(0.985)', 'translateY(0px) scale(1)']}, {stiffness: 460, damping: 35});
+  refreshIoVideoAnalysis();
+  setTimeout(() => { if ($('#ioPromptIn')) $('#ioPromptIn').focus(); }, 40);
+}
+
+function closeInOutAiModal(){
+  clearTimeout(S.ioAi.pollT);
+  $('#ioAiModal').hidden = true;
+}
+
+async function pollIoRangeJob(){
+  clearTimeout(S.ioAi.pollT);
+  if ($('#ioAiModal').hidden) return;
+  try {
+    const d = await (await fetch('/api/create_sfx')).json();
+    if (!d || !d.ok) return;
+    const job = d.job || {};
+    if (job.running) {
+      $('#ioJobWrap').hidden = false;
+      const pct = job.total > 0 ? Math.min(98, Math.max(10, Math.round((job.done / job.total) * 100))) : 25;
+      $('#ioJobPhase').textContent = job.phase === 'decoding' ? 'Mastering 48 kHz 24-bit WAV & syncing to In–Out…' : 'Synthesizing stereo sound waves for In–Out…';
+      $('#ioJobPct').textContent = `${pct}%`;
+      $('#ioJobFill').style.width = `${pct}%`;
+      S.ioAi.pollT = setTimeout(pollIoRangeJob, 750);
+      return;
+    }
+    $('#ioGenerateBtn').disabled = false;
+    $('#ioGenerateLbl').textContent = 'Create & Place';
+    if (job.phase === 'done') {
+      closeInOutAiModal();
+      await loadSpotState(true);
+      status(true);
+      const placedId = job.placed_cue_id || '';
+      const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
+      const placed = cues.find(c => c.id === placedId);
+      if (placed) {
+        S.spotSelId = placed.id;
+        renderSpotView(true);
+        auditionCue(placed);
+      }
+      toast('Created & placed 48 kHz AI sound at In–Out (⌘Z to undo)', 3000);
+    } else if (job.phase === 'error' && job.error) {
+      $('#ioJobWrap').hidden = false;
+      $('#ioJobPhase').textContent = job.error;
+      $('#ioJobPct').textContent = '';
+      $('#ioJobFill').style.width = '0%';
+    }
+  } catch (e) {}
+}
+
+async function submitIoRangeGenerate(){
+  const promptVal = ($('#ioPromptIn').value || '').trim();
+  const laneVal = $('#ioLaneSel').value || 'auto';
+  const engVal = $('#ioEngineSel').value || 'auto';
+  $('#ioGenerateBtn').disabled = true;
+  $('#ioGenerateLbl').textContent = 'Creating…';
+  try {
+    const r = await (await fetch('/api/create_sfx', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'generate_for_range',
+        in_time: S.ioAi.inTime,
+        out_time: S.ioAi.outTime,
+        prompt: promptVal,
+        lane: laneVal,
+        engine: engVal,
+      }),
+    })).json();
+    if (!r.ok) {
+      $('#ioGenerateBtn').disabled = false;
+      $('#ioGenerateLbl').textContent = 'Create & Place';
+      if (r.needs_local_ai) {
+        closeInOutAiModal();
+        await handleSpotSourceError(r);
+        return;
+      }
+      infoBox('Could not create In–Out sound', r.error || 'Failed');
+      return;
+    }
+    if (r.synchronous) {
+      closeInOutAiModal();
+      S.spot = r.spot;
+      if (r.cue) S.spotSelId = r.cue.id;
+      renderSpotView();
+      status(true);
+      if (r.cue) auditionCue(r.cue);
+      toast('Created & placed 48 kHz sound at In–Out (⌘Z to undo)', 2800);
+    } else {
+      $('#ioJobWrap').hidden = false;
+      $('#ioJobPhase').textContent = 'Starting onboarded Local AI engine…';
+      $('#ioJobPct').textContent = '10%';
+      $('#ioJobFill').style.width = '10%';
+      S.ioAi.pollT = setTimeout(pollIoRangeJob, 650);
+    }
+  } catch (e) {
+    $('#ioGenerateBtn').disabled = false;
+    $('#ioGenerateLbl').textContent = 'Create & Place';
+    toast('Could not reach sound creation engine');
+  }
+}
+
+if ($('#stToolSelBtn')) $('#stToolSelBtn').onclick = () => setStudioTimelineTool('select');
+if ($('#stToolRazorBtn')) $('#stToolRazorBtn').onclick = () => setStudioTimelineTool('razor');
+if ($('#stSnapBtn')) $('#stSnapBtn').onclick = toggleStudioSnap;
+if ($('#stLoopBtn')) $('#stLoopBtn').onclick = toggleStudioLoop;
+if ($('#stMarkInBtn')) $('#stMarkInBtn').onclick = () => markStudioIn();
+if ($('#stMarkOutBtn')) $('#stMarkOutBtn').onclick = () => markStudioOut();
+if ($('#stClearIoBtn')) $('#stClearIoBtn').onclick = clearStudioInOut;
+if ($('#stLiftRangeBtn')) $('#stLiftRangeBtn').onclick = liftStudioRange;
+if ($('#stExtractRangeBtn')) $('#stExtractRangeBtn').onclick = extractStudioRange;
+if ($('#stIoAiBtn')) $('#stIoAiBtn').onclick = openInOutAiModal;
+if ($('#ioCloseBtn')) $('#ioCloseBtn').onclick = closeInOutAiModal;
+if ($('#ioAiModal')) $('#ioAiModal').addEventListener('click', e => { if (e.target === $('#ioAiModal')) closeInOutAiModal(); });
+if ($('#ioRereadBtn')) $('#ioRereadBtn').onclick = () => { $('#ioPromptIn').dataset.autoFilled = '1'; refreshIoVideoAnalysis(); };
+if ($('#ioPromptIn')) {
+  $('#ioPromptIn').addEventListener('input', () => { $('#ioPromptIn').dataset.autoFilled = '0'; });
+  $('#ioPromptIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitIoRangeGenerate(); } });
+}
+if ($('#ioDetectedChips')) $('#ioDetectedChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-io-p]');
+  if (!b) return;
+  $('#ioPromptIn').value = b.dataset.ioP;
+  $('#ioPromptIn').dataset.autoFilled = '0';
+  if (b.dataset.ioLane) $('#ioLaneSel').value = b.dataset.ioLane;
+  $('#ioPromptIn').focus();
+});
+if ($('#ioModChips')) $('#ioModChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-mod]');
+  if (!b) return;
+  const cur = ($('#ioPromptIn').value || '').trim();
+  $('#ioPromptIn').value = cur ? `${cur}, ${b.dataset.mod}` : b.dataset.mod;
+  $('#ioPromptIn').dataset.autoFilled = '0';
+  $('#ioPromptIn').focus();
+});
+if ($('#ioGenerateBtn')) $('#ioGenerateBtn').onclick = submitIoRangeGenerate;
+if ($('#ioRespotRangeBtn')) $('#ioRespotRangeBtn').onclick = async () => {
+  $('#ioRespotRangeBtn').disabled = true;
+  $('#ioRespotRangeBtn').textContent = 'Re-Spotting…';
+  try {
+    const r = await (await fetch('/api/spot', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'respot_range',
+        in_time: S.ioAi.inTime,
+        out_time: S.ioAi.outTime,
+        sound_source: activeSpotSourceMode(),
+      }),
+    })).json();
+    $('#ioRespotRangeBtn').disabled = false;
+    $('#ioRespotRangeBtn').textContent = 'Re-Spot In–Out';
+    if (!r.ok) { infoBox('Could not re-spot In–Out', r.error || 'Failed'); return; }
+    closeInOutAiModal();
+    S.spot = r.spot;
+    renderSpotView();
+    status(true);
+    toast(`Re-spotted ${r.replaced_in_range || 0} cues inside In–Out (⌘Z to undo)`, 2800);
+  } catch (e) {
+    $('#ioRespotRangeBtn').disabled = false;
+    $('#ioRespotRangeBtn').textContent = 'Re-Spot In–Out';
+    toast('Re-spot request failed');
+  }
+};
 $('#stSplitBtn').onclick = async () => {
   if (!S.spotSelId) { toast('Select a clip on the timeline first'); return; }
   const d = await studioPost({action: 'split_clip', id: S.spotSelId, time: curSpotTime()});
@@ -9610,6 +10232,21 @@ const SHORTCUT_DEFS = [
   {id: 'studio.approve_next', group: 'studio', scope: 'studio', label: 'Approve Cue & Jump to Next', desc: 'Mark cue approved and step to next cue (Rapid Pass)', premiere: 'Enter', resolve: 'Enter', fcp: 'Enter', classic: 'Enter'},
   {id: 'studio.undo', group: 'studio', scope: 'studio', label: 'Undo Timeline / FX Edit', desc: 'Step backward up to 30 Studio timeline or FX edits', premiere: 'Mod+z', resolve: 'Mod+z', fcp: 'Mod+z', classic: 'Mod+z'},
   {id: 'studio.redo', group: 'studio', scope: 'studio', label: 'Redo Timeline / FX Edit', desc: 'Re-apply last undone Studio edit', premiere: 'Shift+Mod+z', resolve: 'Shift+Mod+z', fcp: 'Shift+Mod+z', classic: 'Shift+Mod+z'},
+  {id: 'studio.mark_in', group: 'studio', scope: 'studio', label: 'Mark Timeline In Point', desc: 'Set timeline In mark at playhead for range editing, looping & AI sound creation', premiere: 'i', resolve: 'i', fcp: 'i', classic: 'i'},
+  {id: 'studio.mark_out', group: 'studio', scope: 'studio', label: 'Mark Timeline Out Point', desc: 'Set timeline Out mark at playhead for range editing, looping & AI sound creation', premiere: 'o', resolve: 'o', fcp: 'o', classic: 'o'},
+  {id: 'studio.clear_inout', group: 'studio', scope: 'studio', label: 'Clear Timeline In and Out', desc: 'Clear active In and Out work-area marks on the timeline', premiere: 'Alt+x', resolve: 'Alt+x', fcp: 'Alt+x', classic: 'Alt+x'},
+  {id: 'studio.goto_in', group: 'studio', scope: 'studio', label: 'Go to Timeline In Point', desc: 'Jump playhead directly to marked timeline In point', premiere: 'Shift+i', resolve: 'Shift+i', fcp: 'Shift+i', classic: 'Shift+i'},
+  {id: 'studio.goto_out', group: 'studio', scope: 'studio', label: 'Go to Timeline Out Point', desc: 'Jump playhead directly to marked timeline Out point', premiere: 'Shift+o', resolve: 'Shift+o', fcp: 'Shift+o', classic: 'Shift+o'},
+  {id: 'studio.mark_clip', group: 'studio', scope: 'studio', label: 'Mark Clip / Shot Range', desc: 'Set timeline In and Out around selected clip or current video shot', premiere: 'x', resolve: 'x', fcp: 'c', classic: 'Shift+x'},
+  {id: 'studio.loop_inout', group: 'studio', scope: 'studio', label: 'Toggle Loop Playback (In–Out / Sequence)', desc: 'Continuously loop marked In–Out range or full timeline', premiere: 'Mod+l', resolve: 'Alt+/', fcp: 'Mod+l', classic: 'Mod+l'},
+  {id: 'studio.tool_select', group: 'studio', scope: 'studio', label: 'Selection Tool', desc: 'Switch timeline cursor to standard pointer move & trim mode', premiere: 'v', resolve: 'a', fcp: 'a', classic: 'v'},
+  {id: 'studio.tool_razor', group: 'studio', scope: 'studio', label: 'Razor / Blade Tool', desc: 'Switch timeline cursor to Razor Blade mode (click any clip to split)', premiere: 'c', resolve: 'b', fcp: 'b', classic: 'Shift+c'},
+  {id: 'studio.toggle_snap', group: 'studio', scope: 'studio', label: 'Toggle Magnetic Timeline Snapping', desc: 'Snap edits to playhead, shot cuts, markers, In/Out & clip edges', premiere: 's', resolve: 's', fcp: 's', classic: 's'},
+  {id: 'studio.lift_range', group: 'studio', scope: 'studio', label: 'Lift In–Out Range', desc: 'Clear unlocked sound cues inside In–Out without shifting downstream timing', premiere: ';', resolve: ';', fcp: ';', classic: ';'},
+  {id: 'studio.extract_range', group: 'studio', scope: 'studio', label: 'Ripple Extract In–Out Range', desc: 'Cut In–Out across unlocked sound tracks and ripple downstream clips earlier', premiere: "'", resolve: 'Shift+Backspace', fcp: 'Shift+Backspace', classic: "'"},
+  {id: 'studio.ai_range_sfx', group: 'studio', scope: 'studio', label: 'Create AI Sound for In–Out Video Range', desc: 'Analyze marked In–Out video frames with AI and create a synced sound or foley', premiere: 'Alt+Mod+i', resolve: 'Alt+Mod+i', fcp: 'Alt+Mod+i', classic: 'Alt+Mod+i'},
+  {id: 'studio.goto_start', group: 'studio', scope: 'studio', label: 'Go to Sequence Start', desc: 'Jump playhead to 00:00:00:00', premiere: 'Home', resolve: 'Home', fcp: 'Home', classic: 'Home'},
+  {id: 'studio.goto_end', group: 'studio', scope: 'studio', label: 'Go to Sequence End', desc: 'Jump playhead to end of episode', premiere: 'End', resolve: 'End', fcp: 'End', classic: 'End'},
 ];
 
 const SHORTCUT_BY_ID = Object.fromEntries(SHORTCUT_DEFS.map(d => [d.id, d]));
@@ -10208,6 +10845,35 @@ function executeShortcutAction(actId, e) {
     if (actId === 'studio.approve_next') { if (cues.length) approveAndAdvanceSpotCue(false); return true; }
     if (actId === 'studio.undo') { studioPost({action: 'undo'}).then(d => { if (d && d.ok) toast('Undo'); }); return true; }
     if (actId === 'studio.redo') { studioPost({action: 'redo'}).then(d => { if (d && d.ok) toast('Redo'); }); return true; }
+    if (actId === 'studio.mark_in') { markStudioIn(); return true; }
+    if (actId === 'studio.mark_out') { markStudioOut(); return true; }
+    if (actId === 'studio.clear_inout') { clearStudioInOut(); return true; }
+    if (actId === 'studio.goto_in') {
+      const sess = S.spot && S.spot.session;
+      if (sess && sess.in_point != null) setSpotTime(+sess.in_point);
+      else toast('No In point marked yet (press I)');
+      return true;
+    }
+    if (actId === 'studio.goto_out') {
+      const sess = S.spot && S.spot.session;
+      if (sess && sess.out_point != null) setSpotTime(+sess.out_point);
+      else toast('No Out point marked yet (press O)');
+      return true;
+    }
+    if (actId === 'studio.mark_clip') { markStudioClipOrShot(); return true; }
+    if (actId === 'studio.loop_inout') { toggleStudioLoop(); return true; }
+    if (actId === 'studio.tool_select') { setStudioTimelineTool('select'); return true; }
+    if (actId === 'studio.tool_razor') { setStudioTimelineTool('razor'); return true; }
+    if (actId === 'studio.toggle_snap') { toggleStudioSnap(); return true; }
+    if (actId === 'studio.lift_range') { liftStudioRange(); return true; }
+    if (actId === 'studio.extract_range') { extractStudioRange(); return true; }
+    if (actId === 'studio.ai_range_sfx') { openInOutAiModal(); return true; }
+    if (actId === 'studio.goto_start') { setSpotTime(0); return true; }
+    if (actId === 'studio.goto_end') {
+      const durV = (S.spot && S.spot.session && S.spot.session.video && S.spot.session.video.duration) || 0;
+      setSpotTime(durV);
+      return true;
+    }
     return false;
   }
 
@@ -10339,6 +11005,7 @@ document.addEventListener('keydown', e => {
 
   // 2. Active Dialog / Popover Escape handling
   if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
+  if ($('#ioAiModal') && !$('#ioAiModal').hidden) { if (e.key === 'Escape') closeInOutAiModal(); return; }
   if (!$('#createSfxModal').hidden) { if (e.key === 'Escape') closeCreateSfxModal(); return; }
   if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
