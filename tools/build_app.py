@@ -114,9 +114,46 @@ def copy_tree(src, dst, skip=ENGINE_SKIP):
     shutil.copytree(src, dst, ignore=lambda d, names: [n for n in names if n in skip or n.endswith(".pyc")])
 
 
-def info_plist(version, build):
+def thin_macho_slices(app_dir, target_arch):
+    """Strip unused architecture slices (e.g. x86_64 slices inside universal2 PyObjC .so files on arm64 builds)
+    so the Apple Silicon app contains 100% pure arm64 code (0 Intel code anywhere in the bundle) and vice versa."""
+    if target_arch not in ("arm64", "x86_64"):
+        return
+    lipo = shutil.which("lipo")
+    if not lipo:
+        return
+    thinned = 0
+    for root, _, files in os.walk(app_dir):
+        for fn in files:
+            p = os.path.join(root, fn)
+            if os.path.islink(p):
+                continue
+            try:
+                with open(p, "rb") as f:
+                    magic = f.read(4)
+            except OSError:
+                continue
+            # Fat / Universal Mach-O magic (big-endian or little-endian)
+            if magic in (b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"):
+                r = subprocess.run([lipo, "-archs", p], capture_output=True, text=True)
+                archs = r.stdout.strip().split()
+                if target_arch in archs and len(archs) > 1:
+                    tmp = p + ".thin"
+                    rt = subprocess.run([lipo, "-thin", target_arch, p, "-output", tmp], capture_output=True, text=True)
+                    if rt.returncode == 0 and os.path.isfile(tmp):
+                        st_mode = os.stat(p).st_mode
+                        os.replace(tmp, p)
+                        os.chmod(p, st_mode)
+                        thinned += 1
+                    elif os.path.exists(tmp):
+                        os.remove(tmp)
+    if thinned:
+        log("thinned %d universal binaries to pure %s" % (thinned, target_arch))
+
+
+def info_plist(version, build, arch="arm64"):
     usage = "Search FX reads the sound library folders you add, to make them searchable. It never changes them."
-    return {
+    pl = {
         "CFBundleDevelopmentRegion": "en",
         "CFBundleDisplayName": APP_NAME,
         "CFBundleExecutable": APP_NAME,
@@ -142,6 +179,12 @@ def info_plist(version, build):
         # the window shows the app's own engine on http://127.0.0.1 (this Mac only)
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
     }
+    if arch == "arm64":
+        pl["LSArchitecturePriority"] = ["arm64"]
+        pl["LSRequiresNativeExecution"] = True
+    elif arch == "x86_64":
+        pl["LSArchitecturePriority"] = ["x86_64"]
+    return pl
 
 
 def main():
@@ -200,8 +243,9 @@ def main():
     exe = os.path.join(contents, "MacOS", APP_NAME)
     shutil.copy(a.launcher, exe)
     os.chmod(exe, 0o755)
+    thin_macho_slices(app, a.arch)
     with open(os.path.join(contents, "Info.plist"), "wb") as f:
-        plistlib.dump(info_plist(version, build), f)
+        plistlib.dump(info_plist(version, build, arch=a.arch), f)
     with open(os.path.join(contents, "PkgInfo"), "w") as f:
         f.write("APPL????")
 

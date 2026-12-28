@@ -12,6 +12,7 @@ via pywebview). Everything runs 100% locally on this computer.
 
 import json
 import os
+import shutil
 import sys
 import tempfile
 import threading
@@ -471,6 +472,7 @@ def selftest():
         out["error"] = traceback.format_exc()[-1500:]
     sys.stdout.write(json.dumps(out, indent=1) + "\n")
     sys.stdout.flush()
+    shutil.rmtree(tmp, ignore_errors=True)
     os._exit(0 if out["ok"] else 1)
 
 
