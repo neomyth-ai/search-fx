@@ -328,7 +328,7 @@
   html[data-theme="neumorphism"] .fx-insp{
     border:var(--b-card);box-shadow:var(--neu-out);
   }
-  html[data-theme="neumorphism"] .fx-insp{border-radius:var(--r-panel);margin-left:10px}
+  html[data-theme="neumorphism"] .fx-insp{border-radius:var(--r-panel);margin-left:0}
   html[data-theme="neumorphism"] .searchbox,
   html[data-theme="neumorphism"] .ks-search,
   html[data-theme="neumorphism"] .st-dbar input,
@@ -549,12 +549,29 @@
      ========================================================================== */
   .shell{
     position:relative;z-index:1;width:100vw;height:100vh;
-    display:grid;grid-template-columns:var(--side) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+    display:grid;grid-template-columns:var(--side,258px) 8px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
     gap:var(--shell-pad);padding:var(--shell-pad);
-    transition:grid-template-columns .2s var(--ease);
   }
-  body.side-collapsed .shell{grid-template-columns:minmax(0,1fr)}
-  body.side-collapsed .side{display:none!important}
+  .shell>.main{min-width:0;min-height:0}
+  body.side-right .shell{grid-template-columns:minmax(0,1fr) 8px var(--side,258px)}
+  body.side-right #appSidebar{grid-column:3;grid-row:2;border-right:0;border-left:1px solid var(--b-subtle)}
+  body.side-right #sideResizer{grid-column:2;grid-row:2}
+  body.side-right .shell>.main{grid-column:1;grid-row:2}
+  body.side-collapsed .shell{grid-template-columns:minmax(0,1fr)!important}
+  body.side-collapsed .side,body.side-collapsed #sideResizer{display:none!important}
+  .side-resizer{
+    width:8px;min-height:0;cursor:ew-resize;user-select:none;touch-action:none;
+    display:flex;align-items:center;justify-content:center;border-radius:99px;
+    margin:0 calc(var(--shell-pad) * -0.35);z-index:12;transition:background .14s;
+  }
+  .side-resizer::after{
+    content:"";width:3px;height:38px;border-radius:99px;
+    background:var(--b-strong);opacity:.42;transition:opacity .14s,background .14s,height .14s;
+  }
+  .side-resizer:hover::after,.side-resizer.active::after{opacity:1;background:var(--icon-blue);height:56px}
+  html[data-theme="aurora"] .shell,html[data-theme="cinema"] .shell{grid-template-columns:var(--side,258px) 6px minmax(0,1fr)}
+  html[data-theme="aurora"] body.side-right .shell,html[data-theme="cinema"] body.side-right .shell{grid-template-columns:minmax(0,1fr) 6px var(--side,258px)}
+  html[data-theme="aurora"] .side-resizer,html[data-theme="cinema"] .side-resizer{width:6px;margin:0;border-radius:0;background:var(--bg-sidebar);border-right:1px solid var(--b-subtle)}
   body.spotmode .player,body.spotmode #libMainPanel,body.spotmode #filterPanel,body.spotmode #projBtn{display:none!important}
   body:not(.spotmode) #studioSidePanel,body:not(.spotmode) #spotTopTools,body:not(.spotmode) #studioRightTools{display:none!important}
   body.spotmode #searchTopTools{display:none!important}
@@ -676,18 +693,41 @@
   .home.projbtn.pinned{background:var(--green-2);color:var(--ink)}
   .home.minibtn.on{background:var(--blue-2);color:var(--ink)}
 
-  /* Sleek Anchored Deliver & NLE Popover (Replaces the 7-Button Bottom Clutter Bar!) */
-  .deliver-wrap{position:relative;display:inline-flex}
-  .deliver-pop{
-    position:absolute;top:calc(100% + 8px);right:0;width:348px;z-index:45;
-    background:var(--paper);border:var(--b);border-radius:var(--r-panel);
+  /* Sleek Anchored Deliver & Workspace Popovers (MacBook Pro & Monospace Overflow-Proof) */
+  .deliver-wrap,.work-wrap{position:relative;display:inline-flex}
+  .deliver-pop,.work-pop{
+    position:absolute;top:calc(100% + 8px);right:0;
+    width:min(420px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:46;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
     box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px;
+    box-sizing:border-box;
   }
-  .dp-sec{display:flex;flex-direction:column;gap:6px}
+  .work-pop{width:min(336px,calc(100vw - 24px));padding:12px;gap:8px}
+  html[data-theme="glassmorphism"] .work-pop{
+    backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
+    -webkit-backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
+  }
+  .dp-sec{display:flex;flex-direction:column;gap:7px;min-width:0}
   .dp-sec+.dp-sec{border-top:1px solid var(--b-subtle);padding-top:10px}
-  .dp-title{font:400 12.5px/1.4 var(--body);color:var(--mute);display:flex;align-items:center;justify-content:space-between}
-  .dp-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .dp-status{font:400 12px/1.45 var(--body);color:var(--mute)}
+  .dp-sec select,.dp-sec>.btn{width:100%;min-width:0;max-width:100%;justify-content:center}
+  .dp-title{font:400 12.5px/1.4 var(--body);color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .dp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+  .dp-grid>.btn{
+    width:100%;min-width:0;max-width:100%;
+    justify-content:center;padding:6px 8px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .dp-status{font:400 12px/1.45 var(--body);color:var(--mute);word-break:break-word}
+  .wp-list{display:flex;flex-direction:column;gap:5px}
+  .wp-item{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:7px 10px;border-radius:var(--r-btn);border:1px solid var(--b-subtle);
+    background:var(--bg-pill);color:var(--ink);font:400 12.5px/1.38 var(--body);
+    cursor:pointer;text-align:left;transition:background .14s,border-color .14s;
+  }
+  .wp-item:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  .wp-item.on{background:var(--blue-2);border-color:var(--icon-blue)}
+  .wp-item small{font:400 11.5px/1.35 var(--body);color:var(--mute);display:block}
 
   @media (max-width:1560px){
     body.spotmode .topbar{gap:8px;padding:6px 11px}
@@ -697,8 +737,10 @@
     body.spotmode #shortcutsBtn,body.spotmode #themeBtn,body.spotmode #tourBtn,body.spotmode #miniBtn{padding:0 7px}
     html[data-font="mono"] body.spotmode #stHdrLufs{display:none}
   }
+  @media (max-width:1480px){
+    .spot-vmeta{display:none!important}
+  }
   @media (max-width:1360px){
-    .spot-vmeta{flex:0 1 104px}
     #spotRerunBtn span:last-child{display:none}
     #spotRerunBtn{padding:4px 8px}
     .scue:hover .alt-mw,.scue.sel .alt-mw{display:none}
@@ -908,45 +950,112 @@
   .spot-ecard h2 span{color:var(--yellow)}
   .spot-ecard p{font:400 14.5px/1.58 var(--body);color:var(--mute);margin:0 0 18px;text-wrap:pretty}
 
-  .spot-stage{flex:1;min-height:0;display:flex;flex-direction:row;gap:0;overflow:hidden}
-  .spot-center{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+  .spot-stage{position:relative;flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;gap:0;overflow:hidden}
+  .dock-root{flex:1;min-height:0;min-width:0;display:flex;overflow:hidden}
+  .dock-row{flex:1;min-height:0;min-width:0;display:flex;flex-direction:row;align-items:stretch;overflow:hidden}
+  .dock-col{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column;align-items:stretch;overflow:hidden}
+  .dock-node{min-width:0;min-height:0;display:flex;overflow:hidden}
+  .dock-leaf{
+    container-type:inline-size;
+    min-width:176px;min-height:96px;
+    display:flex;flex-direction:column;overflow:hidden;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
+    box-shadow:var(--sh-s);
+  }
+  html[data-theme="glassmorphism"] .dock-leaf{
+    backdrop-filter:blur(var(--wp-blur,22px)) saturate(175%);
+    -webkit-backdrop-filter:blur(var(--wp-blur,22px)) saturate(175%);
+  }
+  html[data-theme="neumorphism"] .dock-leaf{border:var(--b-card);box-shadow:var(--neu-out)}
+  html[data-theme="aurora"] .dock-leaf,
+  html[data-theme="cinema"] .dock-leaf{border:0;border-radius:0;box-shadow:none}
+  .dock-leaf>.spot-mon,
+  .dock-leaf>.spot-tl,
+  .dock-leaf>.spot-sheet,
+  .dock-leaf>.mix-drawer,
+  .dock-leaf>.fx-insp{
+    flex:1 1 auto!important;width:100%!important;height:auto!important;min-height:0!important;min-width:0!important;
+    margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;
+    backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  }
+
+  /* Premiere Pro Panel Tab Bar & Drag Handle */
+  .dock-hdr{
+    flex:0 0 26px;height:26px;padding:0 8px;
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    background:color-mix(in srgb,var(--bg-sidebar) 76%,var(--paper));
+    border-bottom:1px solid var(--b-subtle);user-select:none;
+  }
+  .dock-grip{
+    flex:1;min-width:0;height:100%;display:inline-flex;align-items:center;gap:6px;
+    cursor:grab;color:var(--mute);font:400 11.5px/1.2 var(--body);
+  }
+  .dock-grip:hover{color:var(--ink)}
+  .dock-grip:active{cursor:grabbing}
+  .dock-dots{width:11px;height:11px;flex:0 0 11px;opacity:.55;color:var(--mute)}
+  .dock-grip:hover .dock-dots{opacity:1;color:var(--icon-blue)}
+  .dock-picon{width:13px;height:13px;flex:0 0 13px;color:var(--icon-blue);display:inline-flex}
+  .dock-picon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .dock-ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .dock-phint{font:400 10.5px/1 var(--body);color:var(--mute);opacity:0;transition:opacity .14s;white-space:nowrap}
+  .dock-hdr:hover .dock-phint{opacity:.78}
+  .dock-hbtns{display:inline-flex;align-items:center;gap:3px;flex:none}
+  .dock-hbtn{
+    width:20px;height:20px;border:0;border-radius:4px;padding:0;
+    background:transparent;color:var(--mute);display:grid;place-items:center;cursor:pointer;
+    font:400 12px/1 var(--body);
+  }
+  .dock-hbtn:hover{background:var(--bg-pill-h);color:var(--ink)}
+  .dock-hbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .dock-leaf.is-max .dock-hdr{background:var(--blue-2);border-bottom-color:color-mix(in srgb,var(--icon-blue) 40%,var(--b-subtle))}
+
+  /* Live Left/Right (ew-resize) & Up/Down (ns-resize) Panel Splitters */
+  .dock-split{
+    flex:0 0 9px;display:flex;align-items:center;justify-content:center;
+    user-select:none;touch-action:none;z-index:6;transition:background .14s;
+  }
+  .dock-split.v{width:9px;cursor:ew-resize}
+  .dock-split.h{height:9px;cursor:ns-resize}
+  .dock-split::after{
+    content:"";border-radius:99px;background:var(--b-strong);opacity:.46;
+    transition:opacity .14s,background .14s,transform .14s;
+  }
+  .dock-split.v::after{width:3px;height:34px}
+  .dock-split.h::after{width:36px;height:3px}
+  .dock-split:hover::after,.dock-split.active::after{opacity:1;background:var(--icon-blue)}
+  html[data-theme="aurora"] .dock-split,
+  html[data-theme="cinema"] .dock-split{flex:0 0 6px;background:var(--bg-sidebar)}
+  html[data-theme="aurora"] .dock-split.v,
+  html[data-theme="cinema"] .dock-split.v{width:6px;border-left:1px solid var(--b-subtle);border-right:1px solid var(--b-subtle)}
+  html[data-theme="aurora"] .dock-split.h,
+  html[data-theme="cinema"] .dock-split.h{height:6px;border-top:1px solid var(--b-subtle);border-bottom:1px solid var(--b-subtle)}
+
+  /* Premiere Pro 5-Zone Translucent Blue Drop Target Overlay */
+  .dock-drop-preview{
+    position:fixed;z-index:75;pointer-events:none;
+    border:2px solid var(--icon-blue);border-radius:var(--r-panel);
+    background:color-mix(in srgb,var(--icon-blue) 18%,transparent);
+    display:flex;align-items:center;justify-content:center;
+    transition:left .07s ease-out,top .07s ease-out,width .07s ease-out,height .07s ease-out;
+  }
+  .dock-drop-lbl{
+    padding:5px 12px;border-radius:99px;
+    background:#0066db;color:#ffffff;border:1px solid rgba(255,255,255,.32);
+    box-shadow:var(--sh-btn);font:400 12px/1.3 var(--body);white-space:nowrap;
+  }
 
   /* Flush Edge-to-Edge Apple Split-View Architecture in Apple Studio Pro & Cinema Console */
   html[data-theme="aurora"] body.spotmode .main,
   html[data-theme="cinema"] body.spotmode .main{padding:0}
   html[data-theme="aurora"] body.spotmode .spot,
   html[data-theme="cinema"] body.spotmode .spot{gap:0}
-  html[data-theme="aurora"] .spot-upper,
-  html[data-theme="cinema"] .spot-upper{gap:0;border-bottom:1px solid var(--b-subtle)}
-  html[data-theme="aurora"] .spot-mon,
-  html[data-theme="cinema"] .spot-mon{border:0;border-right:1px solid var(--b-subtle);border-radius:0}
-  html[data-theme="aurora"] .spot-tl,
-  html[data-theme="cinema"] .spot-tl{border:0;border-radius:0}
-  html[data-theme="aurora"] .spot-sheet,
-  html[data-theme="cinema"] .spot-sheet{border:0;border-radius:0}
-  html[data-theme="aurora"] .mix-drawer,
-  html[data-theme="cinema"] .mix-drawer{border:0;border-bottom:1px solid var(--b-subtle);border-radius:0;margin-bottom:0}
-  html[data-theme="aurora"] .deck-resizer,
-  html[data-theme="cinema"] .deck-resizer{height:7px;flex:0 0 7px;background:var(--bg-sidebar);border-bottom:1px solid var(--b-subtle);opacity:1}
 
-  /* ---- Collapsible Right-Side Apple FX Inspector Drawer (Option 1A — ⌘I) ---- */
+  /* ---- Collapsible Apple FX Inspector Panel (Option 1A — ⇧5) ---- */
   .fx-insp{
-    flex:0 0 332px;width:332px;min-height:0;
+    flex:1 1 auto;width:100%;min-height:0;
     display:flex;flex-direction:column;gap:0;
-    background:var(--bg-sidebar);border-left:1px solid var(--b-subtle);
+    background:var(--bg-sidebar);
     overflow:hidden;
-  }
-  @media (max-width:1360px){
-    .fx-insp{flex:0 0 302px;width:302px}
-  }
-  html[data-theme="glassmorphism"] .fx-insp,
-  html[data-theme="bento"] .fx-insp,
-  html[data-theme="neobrutalism"] .fx-insp{
-    border:var(--b-card);border-radius:var(--r-panel);margin-left:8px;background:var(--paper);
-  }
-  html[data-theme="glassmorphism"] .fx-insp{
-    backdrop-filter:blur(var(--wp-blur,18px)) saturate(160%);
-    -webkit-backdrop-filter:blur(var(--wp-blur,18px)) saturate(160%);
   }
   .fxi-top{
     flex:none;padding:10px 12px 9px;border-bottom:1px solid var(--b-subtle);
@@ -956,7 +1065,7 @@
   .fxi-title-wrap{min-width:0;flex:1;display:flex;flex-direction:column;gap:1px}
   .fxi-title{font:400 13.5px/1.38 var(--body);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .fxi-sub{font:400 12px/1.35 var(--body);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .fxi-bar{display:flex;align-items:center;justify-content:space-between;gap:5px}
+  .fxi-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
   .fxi-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   .fxi-tab{
     border:1px solid transparent;border-radius:var(--r-btn);background:var(--bg-pill);color:var(--mute);
@@ -1049,19 +1158,44 @@
     border-radius:4px;padding:1px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:155px;flex:0 1 auto;cursor:pointer;
   }
 
-  /* ---- Upper Deck: Adaptive Aspect Monitor + 7-Track Waveform Timeline ---- */
-  .spot-upper{
-    flex:0 0 var(--deck-h,292px);height:var(--deck-h,292px);min-height:195px;max-height:66vh;
-    display:grid;grid-template-columns:var(--mon-col,290px) minmax(0,1fr);gap:10px;align-items:stretch;
-    transition:grid-template-columns .2s var(--ease);
+  /* ---- Editable & Scrubbable Premiere Pro SMPTE Timecode Controls ---- */
+  .spot-tc-wrap{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  .tc-dur{font:400 11.5px/1.35 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+  .tc-pill{
+    border:1px solid var(--b-subtle);border-radius:var(--r-btn);
+    background:var(--tc-bg);color:var(--tc-ink);
+    font:400 12px/1.35 var(--mono);font-variant-numeric:tabular-nums;
+    padding:3px 8px;cursor:ew-resize;white-space:nowrap;
+    transition:border-color .14s,box-shadow .14s;
   }
-  .spot-upper[data-ar="portrait"]{--mon-col:clamp(210px,16vw,244px)}
-  .spot-upper[data-ar="square"]{--mon-col:clamp(226px,18vw,264px)}
-  .spot-upper[data-ar="landscape"]{--mon-col:clamp(276px,23vw,356px)}
-  .spot-upper[data-ar="ultrawide"]{--mon-col:clamp(296px,25vw,390px)}
-  .spot-stage[data-layout="cues"] .spot-upper{flex:0 0 54px;height:54px;min-height:54px;grid-template-columns:260px minmax(0,1fr)}
-  .spot-stage[data-layout="cues"] .spot-vbox,.spot-stage[data-layout="cues"] .spot-mix,.spot-stage[data-layout="cues"] .tl-scroll{display:none!important}
-  .spot-stage[data-layout="timeline"] .spot-upper{flex:0 0 min(460px,58vh);height:min(460px,58vh)}
+  .tc-pill:hover{border-color:var(--icon-blue)}
+  .tc-edit-in{
+    width:106px;height:24px;padding:2px 7px;
+    border:1.5px solid var(--icon-blue);border-radius:var(--r-btn);
+    background:var(--tc-bg);color:#ffffff;
+    font:400 12px/1.35 var(--mono);font-variant-numeric:tabular-nums;
+    outline:none;text-align:center;
+  }
+
+  /* ---- Container-Responsive Adaptations When User Resizes Panels Narrower ---- */
+  .mix-drawer{overflow-y:auto;overflow-x:hidden}
+  @container (max-width:650px){
+    .mix-drawer{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+    .mx-col+.mx-col{border-left:0!important;border-top:1px solid var(--b-subtle);padding-left:0!important;padding-top:10px}
+    .tl-ruler,.tl-row{grid-template-columns:126px minmax(0,1fr)}
+    .scue{grid-template-columns:72px minmax(78px,1.1fr) minmax(60px,1fr);gap:5px 6px;padding:6px}
+    .sc-col4{grid-column:1/-1;justify-content:flex-start;min-width:0}
+    .sc-tools{flex-wrap:wrap}
+    .scue:not(:hover):not(.sel) .sc-col4{display:none}
+    .alt-mw{display:none}
+  }
+  @container (max-width:440px){
+    .tl-ruler,.tl-row{grid-template-columns:102px minmax(0,1fr)}
+    .scue{grid-template-columns:68px minmax(0,1fr)}
+    .sc-col3{display:none}
+    #stLayoutGrp{flex-wrap:wrap}
+    #stLayoutGrp .btn.xs{padding:3px 6px}
+  }
 
   .spot-mon{
     background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
@@ -1481,7 +1615,8 @@
     .mx-col+.mx-col{border-left:0;border-top:1px solid var(--b-subtle);padding-left:0;padding-top:10px}
   }
   @media (max-width:1080px){
-    .shell{grid-template-columns:minmax(0,1fr)}
+    .shell{grid-template-columns:minmax(0,1fr)!important}
+    #sideResizer{display:none!important}
     .side{position:fixed;top:56px;bottom:10px;left:10px;width:272px;z-index:35;box-shadow:var(--sh);border:var(--b-card);border-radius:var(--r-panel)}
     body:not(.side-open-mobile) .side{display:none!important}
     .spot-upper{grid-template-columns:205px minmax(0,1fr)!important}
@@ -1619,6 +1754,34 @@
           <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
         </button>
 
+        <div class="work-wrap" id="stWorkWrap">
+          <button type="button" class="btn sm" id="stWorkBtn" title="Premiere Pro Workspace Layouts — drag any panel tab to dock or drag borders to resize">
+            <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="currentColor" fill-opacity=".13"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="10" y1="12" x2="21" y2="12"/></svg></span>
+            <span>Layout</span>
+          </button>
+          <div class="work-pop" id="stWorkMenu" hidden>
+            <div class="dp-sec">
+              <div class="dp-title"><span>Premiere Workspace Presets</span></div>
+              <div class="wp-list" id="stWorkPresetList">
+                <button type="button" class="wp-item" data-wpreset="split"><span>Spotting Split<small>Monitor + Timeline top · Cue Sheet bottom</small></span></button>
+                <button type="button" class="wp-item" data-wpreset="premiere"><span>Premiere Classic<small>Monitor + Cues top · Full-width Timeline bottom</small></span></button>
+                <button type="button" class="wp-item" data-wpreset="vertical"><span>Vertical 9:16 OTT<small>Tall Left Monitor · Timeline + Cues right</small></span></button>
+                <button type="button" class="wp-item" data-wpreset="mixing"><span>Re-Recording Mix Stage<small>Monitor + Timeline top · Mixer + FX bottom</small></span></button>
+              </div>
+            </div>
+            <div class="dp-sec">
+              <div class="dp-title"><span>Panels &amp; Sidebar Dock</span></div>
+              <div class="dp-grid">
+                <button type="button" class="btn xs" id="stSideLeftBtn">Sidebar Left</button>
+                <button type="button" class="btn xs" id="stSideRightBtn">Sidebar Right</button>
+                <button type="button" class="btn xs" id="stSideToggleBtn">Show / Hide (⌘B)</button>
+                <button type="button" class="btn xs y" id="stResetDockBtn">Reset Layout</button>
+              </div>
+              <div class="dp-status">Tip: Drag any panel header tab to move or swap windows, or drag any divider left/right &amp; up/down.</div>
+            </div>
+          </div>
+        </div>
+
         <div class="deliver-wrap">
           <button type="button" class="btn sm y" id="stDeliverBtn" title="Master Broadcast Video & WAV, or send timeline to Premiere Pro & DaVinci Resolve">
             <span>Deliver</span>
@@ -1641,8 +1804,8 @@
             <div class="dp-sec">
               <div class="dp-title"><span>Premiere Pro &amp; DaVinci Resolve Handoff</span></div>
               <div class="dp-grid">
-                <button class="btn sm w dragh" id="spotDragPremiere" title="Drag straight into Adobe Premiere Pro">⤢ Drag Premiere .xml</button>
-                <button class="btn sm w dragh" id="spotDragResolve" title="Drag straight into DaVinci Resolve">⤢ Drag Resolve .fcpxml</button>
+                <button class="btn sm w dragh" id="spotDragPremiere" title="Drag straight into Adobe Premiere Pro">⤢ Premiere .xml</button>
+                <button class="btn sm w dragh" id="spotDragResolve" title="Drag straight into DaVinci Resolve">⤢ Resolve .fcpxml</button>
                 <button class="btn sm" id="spotOpenPremiere" title="Send timeline directly to Premiere Pro">Open in Premiere</button>
                 <button class="btn sm" id="spotOpenResolve" title="Import timeline directly into DaVinci Resolve">Open in Resolve</button>
                 <button class="btn sm" id="spotExportBtn" title="Export self-contained WAV + XML + FCPXML folder">Export Folder…</button>
@@ -1791,6 +1954,8 @@
     </div>
   </aside>
 
+  <div class="side-resizer" id="sideResizer" title="Drag left or right to resize Sidebar · Double-click to reset width"></div>
+
   <main class="main">
     <div class="banner upd" id="otaBanner" hidden><span class="msg" id="otaMsg"></span><span class="bacts" id="otaAct"></span><div class="progress" id="otaBar" hidden><div id="otaFill"></div></div></div>
     <div class="banner model" id="modelBanner" hidden><span class="msg" id="modelMsg"></span><span id="modelAct"></span><div class="progress" id="modelBar" hidden><div id="modelFill"></div></div></div>
@@ -1878,13 +2043,14 @@
       </div>
 
       <div class="spot-stage" id="spotStage" data-layout="split" hidden>
-        <div class="spot-center">
-        <div class="spot-upper" id="spotUpper" data-ar="landscape">
+        <div class="dock-root" id="spotDockRoot"></div>
+        <div class="dock-drop-preview" id="dockDropPreview" hidden><span class="dock-drop-lbl" id="dockDropLbl"></span></div>
+        <div id="spotDockPark" hidden>
           <div class="spot-mon" id="spotMon">
             <div class="spot-vbox" id="spotVbox" title="Click to play / pause with synced 7-track Studio mix (Space)">
               <div class="mon-hud">
                 <span class="ar-pill" id="spotArBadge">16:9</span>
-                <button type="button" class="mon-exp-btn" id="spotTheaterBtn" title="Toggle enlarged timeline & monitor deck" aria-label="Expand monitor">
+                <button type="button" class="mon-exp-btn" id="spotTheaterBtn" title="Maximize / Restore Program Monitor (~)" aria-label="Expand monitor">
                   <span class="vi sm"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
                 </button>
               </div>
@@ -1901,7 +2067,10 @@
                 <button type="button" class="btn xs" id="spotMarkFrameBtn" title="Drop marked frame pin without stopping (m)">Pin</button>
                 <button type="button" class="btn xs" id="spotAddCueBtn" title="Add sound or music cue at playhead">+ Cue</button>
               </div>
-              <span class="spot-tc" id="spotTc">0:00 / 0:00</span>
+              <span class="spot-tc-wrap" id="spotTcWrap">
+                <button type="button" class="tc-pill" id="spotTc" title="Click to type Premiere timecode (HH:MM:SS:FF, 11412, or +12 frames) · Drag left/right to scrub">00:00:00:00</button>
+                <span class="tc-dur" id="spotTcDur">/ 00:00:00:00</span>
+              </span>
             </div>
             <div class="spot-mix">
               <label title="Video guide dialogue monitor gain">Guide <input type="range" id="spotGuideVol" min="0" max="1.2" step="0.05" value="0.9"></label>
@@ -1909,7 +2078,7 @@
             </div>
           </div>
 
-          <div class="spot-tl">
+          <div class="spot-tl" id="spotTlPanel">
             <div class="st-tbar">
               <div class="st-tbl">
                 <div class="bgrp">
@@ -1956,7 +2125,7 @@
                 <span style="font:400 12px/1.35 var(--body);color:var(--mute)">Zoom</span>
                 <input type="range" id="stZoom" min="1" max="8" step="0.25" value="1" style="width:48px" title="Zoom timeline horizontally" aria-label="Timeline zoom">
                 <button class="btn xs" id="stZoomFit" title="Fit entire timeline">Fit</button>
-                <span class="st-smpte" id="stSmpte">00:00:00:00</span>
+                <button type="button" class="tc-pill st-smpte" id="stSmpte" title="Click to type Premiere timecode (HH:MM:SS:FF, 11412, or +12 frames) · Drag left/right to scrub">00:00:00:00</button>
               </div>
             </div>
 
@@ -1971,12 +2140,9 @@
               </div>
             </div>
           </div>
-        </div>
 
-        <div class="deck-resizer" id="stDeckResizer" title="Drag up or down to resize Timeline vs Cue Sheet"></div>
-
-        <!-- Collapsible 6-Pillar Broadcast Re-Recording & Mastering Console -->
-        <section class="mix-drawer" id="stMixDrawer" hidden aria-label="Broadcast Mix and Mastering Console">
+          <!-- Collapsible 6-Pillar Broadcast Re-Recording & Mastering Console -->
+          <section class="mix-drawer" id="stMixDrawer" hidden aria-label="Broadcast Mix and Mastering Console">
           <div class="mx-col">
             <div class="mx-hdr"><span>Stage &amp; Dialogue Processing</span><span id="mxChainStatus">48 kHz Float64</span></div>
             <div class="mx-toggles">
@@ -2029,11 +2195,13 @@
           </div>
         </section>
 
-        <div class="spot-sheet">
+        <div class="spot-sheet" id="spotSheetPanel">
           <div class="sheet-hdr">
             <div class="sh-l">
-              <div class="bgrp" id="stLayoutGrp" title="Switch Studio workspace view">
+              <div class="bgrp" id="stLayoutGrp" title="Switch Premiere Pro Workspace Layout">
                 <button type="button" class="btn xs on" data-lay="split">Split</button>
+                <button type="button" class="btn xs" data-lay="premiere">Premiere</button>
+                <button type="button" class="btn xs" data-lay="vertical">9:16</button>
                 <button type="button" class="btn xs" data-lay="cues">Cues</button>
                 <button type="button" class="btn xs" data-lay="timeline">Timeline</button>
               </div>
@@ -2107,7 +2275,6 @@
           </div>
 
           <div class="spot-cues" id="spotCues"></div>
-        </div>
         </div>
 
         <!-- Collapsible Right-Side Apple FX Inspector Drawer (Option 1A — ⌘I) -->
@@ -2283,6 +2450,7 @@
             </div>
           </div>
         </aside>
+        </div>
       </div>
     </section>
   </main>
@@ -2791,7 +2959,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.1');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.2');
   requestAnimationFrame(syncModeSlidePill);
   const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
@@ -4871,21 +5039,24 @@ function paintSpotTime(){
   const durV = sess.video.duration || (v && v.duration) || 1;
   const cur = Math.min(durV, Math.max(0, curSpotTime()));
   const fps = sess.video.fps || 24;
-  const tcTxt = `${pclock(cur, durV)} / ${pclock(durV, durV)}`;
+  const smTxt = formatSmpteJs(cur, fps);
+  const durSmTxt = '/ ' + formatSmpteJs(durV, fps);
   const tcEl = $('#spotTc');
-  if (tcEl && tcEl.textContent !== tcTxt) tcEl.textContent = tcTxt;
+  if (tcEl && !tcEl.hidden && tcEl.textContent !== smTxt) tcEl.textContent = smTxt;
+  const tcDurEl = $('#spotTcDur');
+  if (tcDurEl && tcDurEl.textContent !== durSmTxt) tcDurEl.textContent = durSmTxt;
   const smEl = $('#stSmpte');
-  if (smEl) {
-    const smTxt = formatSmpteJs(cur, fps);
-    if (smEl.textContent !== smTxt) smEl.textContent = smTxt;
-  }
+  if (smEl && !smEl.hidden && smEl.textContent !== smTxt) smEl.textContent = smTxt;
   const trackEl = $('#spotTlLanes .tl-track');
-  if (trackEl) {
-    const wrapRc = $('#spotTlWrap').getBoundingClientRect();
+  const wrapNode = $('#spotTlWrap');
+  if (trackEl && wrapNode) {
+    const wrapRc = wrapNode.getBoundingClientRect();
     const trkRc = trackEl.getBoundingClientRect();
-    const x = Math.round((trkRc.left - wrapRc.left) + (cur / Math.max(0.1, durV)) * trkRc.width) + 'px';
-    const phEl = $('#spotPh');
-    if (phEl && phEl.style.left !== x) phEl.style.left = x;
+    if (trkRc.width > 0) {
+      const x = Math.round((trkRc.left - wrapRc.left) + (cur / Math.max(0.1, durV)) * trkRc.width) + 'px';
+      const phEl = $('#spotPh');
+      if (phEl && phEl.style.left !== x) phEl.style.left = x;
+    }
   }
   const playingNow = isSpotPlaying() || !!SpotAudio.wantPlay;
   const wantLbl = playingNow ? 'Pause' : 'Play';
@@ -4910,8 +5081,7 @@ function paintSpotTime(){
 }
 
 function updateMonitorAspect(w, h, hasVideoOnline, title, isCloudOffline){
-  const upper = $('#spotUpper'), badge = $('#spotArBadge'), slate = $('#spotAudioSlate');
-  if (!upper) return;
+  const stg = $('#spotStage'), badge = $('#spotArBadge'), slate = $('#spotAudioSlate');
   const nw = +w || 0, nh = +h || 0;
   const ar = (nw > 0 && nh > 0) ? (nw / nh) : (16 / 9);
   const kind = (!hasVideoOnline && !nw) ? 'portrait'
@@ -4919,7 +5089,7 @@ function updateMonitorAspect(w, h, hasVideoOnline, title, isCloudOffline){
              : ar <= 1.18 ? 'square'
              : ar <= 2.05 ? 'landscape'
              : 'ultrawide';
-  upper.dataset.ar = kind;
+  if (stg) stg.dataset.ar = kind;
   if (badge) {
     let lbl = '16:9';
     if (!hasVideoOnline && !nw) lbl = 'Audio Seq';
@@ -4940,15 +5110,575 @@ function updateMonitorAspect(w, h, hasVideoOnline, title, isCloudOffline){
   }
 }
 
-function setStudioLayout(lay){
-  S.stLayout = (lay === 'cues' || lay === 'timeline') ? lay : 'split';
-  const stg = $('#spotStage');
-  if (stg) {
-    stg.dataset.layout = S.stLayout;
-    if (S.stLayout !== 'split') stg.style.removeProperty('--deck-h');
+// ================================================================== Premiere Pro Dockable & Resizable Studio Workspace + Editable Timecode
+const DOCK_ALL_IDS = ['monitor', 'timeline', 'cues', 'mixer', 'fx'];
+const DOCK_PANEL_META = {
+  monitor:  {elId: 'spotMon',        title: 'Program Monitor',   closable: false, icon: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><polygon points="10,9 15.5,12 10,15" fill="currentColor" stroke="none"/>'},
+  timeline: {elId: 'spotTlPanel',    title: 'Timeline',          closable: false, icon: '<line x1="3" y1="7" x2="15" y2="7"/><line x1="7" y1="12" x2="21" y2="12"/><line x1="4" y1="17" x2="17" y2="17"/><line x1="12" y1="3" x2="12" y2="21"/>'},
+  cues:     {elId: 'spotSheetPanel', title: 'Cue Sheet',         closable: false, icon: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'},
+  mixer:    {elId: 'stMixDrawer',    title: 'Audio Track Mixer', closable: true,  icon: '<line x1="5" y1="20" x2="5" y2="4"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="19" y1="20" x2="19" y2="4"/><circle cx="5" cy="14" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="15" r="2"/>'},
+  fx:       {elId: 'fxInspector',    title: 'Effect Controls',   closable: true,  icon: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'},
+};
+
+function makeDockPresetTree(preset){
+  if (preset === 'premiere') {
+    return {type: 'row', sizes: [0.73, 0.27], children: [
+      {type: 'col', sizes: [0.48, 0.20, 0.32], children: [
+        {type: 'row', sizes: [0.35, 0.65], children: [{type: 'panel', id: 'monitor'}, {type: 'panel', id: 'cues'}]},
+        {type: 'panel', id: 'mixer'},
+        {type: 'panel', id: 'timeline'},
+      ]},
+      {type: 'panel', id: 'fx'},
+    ]};
   }
-  document.querySelectorAll('#stLayoutGrp [data-lay]').forEach(b => b.classList.toggle('on', b.dataset.lay === S.stLayout));
-  setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 60);
+  if (preset === 'vertical') {
+    return {type: 'row', sizes: [0.24, 0.51, 0.25], children: [
+      {type: 'panel', id: 'monitor'},
+      {type: 'col', sizes: [0.46, 0.22, 0.32], children: [
+        {type: 'panel', id: 'timeline'},
+        {type: 'panel', id: 'mixer'},
+        {type: 'panel', id: 'cues'},
+      ]},
+      {type: 'panel', id: 'fx'},
+    ]};
+  }
+  if (preset === 'mixing') {
+    return {type: 'col', sizes: [0.42, 0.34, 0.24], children: [
+      {type: 'row', sizes: [0.28, 0.72], children: [{type: 'panel', id: 'monitor'}, {type: 'panel', id: 'timeline'}]},
+      {type: 'row', sizes: [0.58, 0.42], children: [{type: 'panel', id: 'mixer'}, {type: 'panel', id: 'fx'}]},
+      {type: 'panel', id: 'cues'},
+    ]};
+  }
+  return {type: 'row', sizes: [0.73, 0.27], children: [
+    {type: 'col', sizes: [0.46, 0.22, 0.32], children: [
+      {type: 'row', sizes: [0.30, 0.70], children: [{type: 'panel', id: 'monitor'}, {type: 'panel', id: 'timeline'}]},
+      {type: 'panel', id: 'mixer'},
+      {type: 'panel', id: 'cues'},
+    ]},
+    {type: 'panel', id: 'fx'},
+  ]};
+}
+
+function normalizeDockTree(node){
+  if (!node || typeof node !== 'object') return null;
+  if (node.type === 'panel') return DOCK_PANEL_META[node.id] ? {type: 'panel', id: node.id} : null;
+  if (node.type !== 'row' && node.type !== 'col') return null;
+  const rawKids = Array.isArray(node.children) ? node.children : [];
+  const rawSizes = Array.isArray(node.sizes) ? node.sizes : [];
+  const kids = [], sizes = [];
+  for (let i = 0; i < rawKids.length; i++) {
+    const clean = normalizeDockTree(rawKids[i]);
+    if (clean) {
+      kids.push(clean);
+      sizes.push(Math.max(0.08, +rawSizes[i] || (1 / Math.max(1, rawKids.length))));
+    }
+  }
+  if (!kids.length) return null;
+  if (kids.length === 1) return kids[0];
+  const tot = sizes.reduce((a, b) => a + b, 0) || 1;
+  return {type: node.type, sizes: sizes.map(x => +(x / tot).toFixed(4)), children: kids};
+}
+
+function ensureCompleteDockTree(tree){
+  let clean = normalizeDockTree(tree) || makeDockPresetTree('split');
+  const seen = new Set();
+  const dedup = n => {
+    if (!n) return null;
+    if (n.type === 'panel') {
+      if (seen.has(n.id)) return null;
+      seen.add(n.id);
+      return n;
+    }
+    const ck = [], cs = [];
+    for (let i = 0; i < n.children.length; i++) {
+      const d = dedup(n.children[i]);
+      if (d) { ck.push(d); cs.push(n.sizes[i] || 0.5); }
+    }
+    if (!ck.length) return null;
+    if (ck.length === 1) return ck[0];
+    return normalizeDockTree({type: n.type, sizes: cs, children: ck});
+  };
+  clean = dedup(clean) || makeDockPresetTree('split');
+  for (const id of DOCK_ALL_IDS) {
+    if (!seen.has(id)) {
+      clean = normalizeDockTree({type: id === 'fx' ? 'row' : 'col', sizes: [0.74, 0.26], children: [clean, {type: 'panel', id}]});
+      seen.add(id);
+    }
+  }
+  return clean;
+}
+
+function saveStudioDockPrefs(){
+  try {
+    localStorage.setItem('searchfx.studio_dock_v2', JSON.stringify({
+      preset: S.stLayout || 'split',
+      tree: S.dockTree,
+      sideW: S.sideWidth || 258,
+      sideRight: !!S.sideRight,
+    }));
+  } catch (e) {}
+}
+
+function loadStudioDockPrefs(){
+  try {
+    const raw = JSON.parse(localStorage.getItem('searchfx.studio_dock_v2') || 'null');
+    if (raw && typeof raw === 'object') {
+      S.stLayout = raw.preset || 'split';
+      S.dockTree = ensureCompleteDockTree(raw.tree || makeDockPresetTree(S.stLayout));
+      if (raw.sideW >= 184 && raw.sideW <= 500) {
+        S.sideWidth = Math.round(raw.sideW);
+        document.documentElement.style.setProperty('--side', S.sideWidth + 'px');
+      }
+      S.sideRight = !!raw.sideRight;
+      document.body.classList.toggle('side-right', S.sideRight);
+      return;
+    }
+  } catch (e) {}
+  S.stLayout = 'split';
+  S.dockTree = makeDockPresetTree('split');
+}
+
+function isDockPanelVisible(id){
+  if (id === 'mixer') return !!S.consoleOpen;
+  if (id === 'fx') return !!S.fxOpen;
+  return true;
+}
+
+function projectVisibleDockTree(node){
+  if (!node) return null;
+  if (node.type === 'panel') return isDockPanelVisible(node.id) ? {type: 'panel', id: node.id} : null;
+  const kids = [], sizes = [], origIndices = [];
+  for (let i = 0; i < node.children.length; i++) {
+    const sub = projectVisibleDockTree(node.children[i]);
+    if (sub) {
+      kids.push(sub);
+      sizes.push(Math.max(0.08, +(node.sizes && node.sizes[i]) || 0.5));
+      origIndices.push(i);
+    }
+  }
+  if (!kids.length) return null;
+  if (kids.length === 1) return kids[0];
+  return {type: node.type, sizes, origIndices, srcNode: node, children: kids};
+}
+
+function dockTopoSig(vNode){
+  if (!vNode) return 'nil';
+  if (vNode.type === 'panel') return vNode.id;
+  return `${vNode.type}[${vNode.children.map(dockTopoSig).join(',')}]`;
+}
+
+function createDockLeafHeader(panelId){
+  const meta = DOCK_PANEL_META[panelId];
+  const isMax = S.dockMaxId === panelId;
+  const hdr = document.createElement('div');
+  hdr.className = 'dock-hdr';
+  hdr.dataset.pid = panelId;
+  hdr.innerHTML = `
+    <div class="dock-grip" data-dock-drag="${panelId}" title="Drag onto any other Studio window to swap or dock Left, Right, Above, or Below · Double-click to maximize">
+      <svg class="dock-dots" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+        <circle cx="3.5" cy="2.5" r="1.1"/><circle cx="8.5" cy="2.5" r="1.1"/>
+        <circle cx="3.5" cy="6" r="1.1"/><circle cx="8.5" cy="6" r="1.1"/>
+        <circle cx="3.5" cy="9.5" r="1.1"/><circle cx="8.5" cy="9.5" r="1.1"/>
+      </svg>
+      <span class="dock-picon"><svg viewBox="0 0 24 24">${meta.icon}</svg></span>
+      <span class="dock-ptitle">${esc(meta.title)}</span>
+      <span class="dock-phint">Drag to dock</span>
+    </div>
+    <div class="dock-hbtns">
+      <button type="button" class="dock-hbtn" data-dock-max="${panelId}" title="${isMax ? 'Restore multi-panel workspace (~)' : 'Maximize ' + esc(meta.title) + ' (~)'}" aria-label="Maximize or restore panel">
+        ${isMax
+          ? '<svg viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
+          : '<svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'}
+      </button>
+      ${meta.closable ? `<button type="button" class="dock-hbtn" data-dock-close="${panelId}" title="Hide ${esc(meta.title)}" aria-label="Close panel">×</button>` : ''}
+    </div>`;
+  return hdr;
+}
+
+function renderStudioDock(forceRebuild){
+  const root = $('#spotDockRoot'), park = $('#spotDockPark');
+  if (!root || !park) return;
+  if (!S.dockTree) loadStudioDockPrefs();
+
+  if (S.dockMaxId && !isDockPanelVisible(S.dockMaxId)) S.dockMaxId = '';
+  const visTree = S.dockMaxId
+    ? {type: 'panel', id: S.dockMaxId}
+    : (projectVisibleDockTree(S.dockTree) || {type: 'panel', id: 'monitor'});
+  const sig = `${dockTopoSig(visTree)}|max:${S.dockMaxId || ''}`;
+  if (!forceRebuild && S._lastDockSig === sig && root.children.length > 0) return;
+
+  // Preserve live <video> playback across DOM reparenting
+  const vidEl = $('#spotVid');
+  const hadVidSrc = !!(vidEl && vidEl.getAttribute('src'));
+  const savedTime = (hadVidSrc && Number.isFinite(vidEl.currentTime)) ? vidEl.currentTime : null;
+  const wasPlaying = !!(hadVidSrc && !vidEl.paused);
+
+  // Park all 5 live panel DOM nodes safely before rebuilding split wrappers
+  for (const id of DOCK_ALL_IDS) {
+    const el = document.getElementById(DOCK_PANEL_META[id].elId);
+    if (el && el.parentElement !== park) park.appendChild(el);
+  }
+  root.innerHTML = '';
+
+  const buildDom = vNode => {
+    if (vNode.type === 'panel') {
+      const leaf = document.createElement('div');
+      leaf.className = 'dock-leaf' + (S.dockMaxId === vNode.id ? ' is-max' : '');
+      leaf.dataset.panelId = vNode.id;
+      leaf.style.flex = '1 1 0px';
+      leaf.addEventListener('pointerenter', () => { S.dockHoverId = vNode.id; });
+      leaf.appendChild(createDockLeafHeader(vNode.id));
+      const contentEl = document.getElementById(DOCK_PANEL_META[vNode.id].elId);
+      if (contentEl) {
+        contentEl.hidden = false;
+        leaf.appendChild(contentEl);
+      }
+      return leaf;
+    }
+    const box = document.createElement('div');
+    box.className = vNode.type === 'row' ? 'dock-row' : 'dock-col';
+    box.style.flex = '1 1 0px';
+    const tot = vNode.sizes.reduce((a, b) => a + b, 0) || 1;
+    const domKids = [];
+    for (let i = 0; i < vNode.children.length; i++) {
+      const childDom = buildDom(vNode.children[i]);
+      const ratio = Math.max(0.08, vNode.sizes[i] / tot);
+      childDom.style.flex = `${ratio.toFixed(4)} 1 0px`;
+      domKids.push(childDom);
+      box.appendChild(childDom);
+      if (i < vNode.children.length - 1) {
+        const sp = document.createElement('div');
+        sp.className = 'dock-split ' + (vNode.type === 'row' ? 'v' : 'h');
+        sp.title = vNode.type === 'row'
+          ? 'Drag left or right to resize panels · Double-click to equalize'
+          : 'Drag up or down to resize panels · Double-click to equalize';
+        wireDockSplitter(sp, vNode, i, domKids);
+        box.appendChild(sp);
+      }
+    }
+    return box;
+  };
+
+  root.appendChild(buildDom(visTree));
+  for (const id of DOCK_ALL_IDS) {
+    if (!isDockPanelVisible(id)) {
+      const el = document.getElementById(DOCK_PANEL_META[id].elId);
+      if (el) el.hidden = true;
+    }
+  }
+  S._lastDockSig = sig;
+  syncWorkspaceUiHighlights();
+
+  if (hadVidSrc && vidEl) {
+    if (savedTime != null && Math.abs((vidEl.currentTime || 0) - savedTime) > 0.04) {
+      try { vidEl.currentTime = savedTime; } catch (e) {}
+    }
+    if (wasPlaying && vidEl.paused) vidEl.play().catch(() => {});
+  }
+  requestAnimationFrame(() => paintSpotTime());
+}
+
+function wireDockSplitter(sp, vNode, idx, domKids){
+  let drag = null;
+  sp.addEventListener('pointerdown', e => {
+    if (e.button != null && e.button !== 0) return;
+    e.preventDefault();
+    const elA = domKids[idx], elB = domKids[idx + 1];
+    if (!elA || !elB) return;
+    const rcA = elA.getBoundingClientRect(), rcB = elB.getBoundingClientRect();
+    const isRow = vNode.type === 'row';
+    const pxA = isRow ? rcA.width : rcA.height;
+    const pxB = isRow ? rcB.width : rcB.height;
+    const origA = vNode.origIndices[idx], origB = vNode.origIndices[idx + 1];
+    const sumWeights = (vNode.srcNode.sizes[origA] || 0.5) + (vNode.srcNode.sizes[origB] || 0.5);
+    drag = {isRow, startPos: isRow ? e.clientX : e.clientY, pxA, pxB, totalPx: Math.max(40, pxA + pxB), origA, origB, sumWeights, elA, elB};
+    sp.classList.add('active');
+    sp.setPointerCapture(e.pointerId);
+  });
+  sp.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const delta = (drag.isRow ? e.clientX : e.clientY) - drag.startPos;
+    const minPx = Math.min(140, drag.totalPx * 0.16);
+    const nextPxA = Math.max(minPx, Math.min(drag.totalPx - minPx, drag.pxA + delta));
+    const fracA = nextPxA / drag.totalPx;
+    const wA = +(drag.sumWeights * fracA).toFixed(4);
+    const wB = +(drag.sumWeights * (1 - fracA)).toFixed(4);
+    vNode.srcNode.sizes[drag.origA] = wA;
+    vNode.srcNode.sizes[drag.origB] = wB;
+    drag.elA.style.flex = `${wA} 1 0px`;
+    drag.elB.style.flex = `${wB} 1 0px`;
+    paintSpotTime();
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => sp.addEventListener(ev, () => {
+    if (!drag) return;
+    drag = null;
+    sp.classList.remove('active');
+    saveStudioDockPrefs();
+    paintSpotTime();
+  }));
+  sp.addEventListener('dblclick', () => {
+    const origA = vNode.origIndices[idx], origB = vNode.origIndices[idx + 1];
+    const half = +(((vNode.srcNode.sizes[origA] || 0.5) + (vNode.srcNode.sizes[origB] || 0.5)) / 2).toFixed(4);
+    vNode.srcNode.sizes[origA] = half;
+    vNode.srcNode.sizes[origB] = half;
+    if (domKids[idx]) domKids[idx].style.flex = `${half} 1 0px`;
+    if (domKids[idx + 1]) domKids[idx + 1].style.flex = `${half} 1 0px`;
+    saveStudioDockPrefs();
+    paintSpotTime();
+  });
+}
+
+function dockMovePanel(srcId, dstId, zone){
+  if (!srcId || !dstId || srcId === dstId || !DOCK_PANEL_META[srcId] || !DOCK_PANEL_META[dstId]) return;
+  S.dockMaxId = '';
+  if (zone === 'swap') {
+    const swapWalk = n => {
+      if (!n) return;
+      if (n.type === 'panel') {
+        if (n.id === srcId) n.id = dstId;
+        else if (n.id === dstId) n.id = srcId;
+        return;
+      }
+      n.children.forEach(swapWalk);
+    };
+    swapWalk(S.dockTree);
+  } else {
+    const stripSrc = n => {
+      if (!n) return null;
+      if (n.type === 'panel') return n.id === srcId ? null : n;
+      const ck = [], cs = [];
+      for (let i = 0; i < n.children.length; i++) {
+        const sub = stripSrc(n.children[i]);
+        if (sub) { ck.push(sub); cs.push(n.sizes[i] || 0.5); }
+      }
+      if (!ck.length) return null;
+      if (ck.length === 1) return ck[0];
+      return {type: n.type, sizes: cs, children: ck};
+    };
+    const withoutSrc = stripSrc(S.dockTree) || {type: 'panel', id: dstId};
+    const dirType = (zone === 'left' || zone === 'right') ? 'row' : 'col';
+    const before = (zone === 'left' || zone === 'top');
+    const insertWalk = n => {
+      if (n.type === 'panel') {
+        if (n.id !== dstId) return n;
+        return {
+          type: dirType,
+          sizes: [0.5, 0.5],
+          children: before ? [{type: 'panel', id: srcId}, {type: 'panel', id: dstId}] : [{type: 'panel', id: dstId}, {type: 'panel', id: srcId}],
+        };
+      }
+      return {type: n.type, sizes: n.sizes.slice(), children: n.children.map(insertWalk)};
+    };
+    S.dockTree = insertWalk(withoutSrc);
+  }
+  S.dockTree = ensureCompleteDockTree(S.dockTree);
+  S.stLayout = 'custom';
+  saveStudioDockPrefs();
+  renderStudioDock(true);
+  const sName = DOCK_PANEL_META[srcId].title, dName = DOCK_PANEL_META[dstId].title;
+  const msg = zone === 'swap'
+    ? `Swapped ${sName} and ${dName}`
+    : `Docked ${sName} ${{left: 'left of', right: 'right of', top: 'above', bottom: 'below'}[zone] || 'beside'} ${dName}`;
+  toast(msg, 2200);
+}
+
+function toggleMaximizeDockPanel(panelId){
+  const target = DOCK_PANEL_META[panelId] ? panelId : 'monitor';
+  S.dockMaxId = (S.dockMaxId === target) ? '' : target;
+  renderStudioDock(true);
+  renderSpotView(true);
+}
+
+function syncWorkspaceUiHighlights(){
+  const activeKey = S.dockMaxId === 'cues' ? 'cues'
+                  : S.dockMaxId === 'timeline' ? 'timeline'
+                  : (S.stLayout || 'split');
+  document.querySelectorAll('#stLayoutGrp [data-lay]').forEach(b => b.classList.toggle('on', b.dataset.lay === activeKey));
+  document.querySelectorAll('#stWorkPresetList [data-wpreset]').forEach(b => b.classList.toggle('on', !S.dockMaxId && b.dataset.wpreset === S.stLayout));
+  const sl = $('#stSideLeftBtn'), sr = $('#stSideRightBtn');
+  if (sl) sl.classList.toggle('y', !S.sideRight && !document.body.classList.contains('side-collapsed'));
+  if (sr) sr.classList.toggle('y', !!S.sideRight && !document.body.classList.contains('side-collapsed'));
+}
+
+function setStudioLayout(lay){
+  if (lay === 'cues' || lay === 'timeline') {
+    S.dockMaxId = (S.dockMaxId === lay) ? '' : lay;
+    renderStudioDock(true);
+    setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 40);
+    return;
+  }
+  S.dockMaxId = '';
+  const preset = ['split', 'premiere', 'vertical', 'mixing'].includes(lay) ? lay : 'split';
+  S.stLayout = preset;
+  S.dockTree = makeDockPresetTree(preset);
+  if (preset === 'mixing') {
+    if (!S.consoleOpen) { S.consoleOpen = true; $('#stMixDrawer').hidden = false; $('#stConsoleBtn').classList.add('on'); paintMixConsoleDom(); }
+    if (!S.fxOpen) { S.fxOpen = true; $('#fxInspector').hidden = false; $('#stFxBtn').classList.add('on'); paintFxInspectorDom(); }
+  }
+  saveStudioDockPrefs();
+  renderStudioDock(true);
+  setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 40);
+}
+
+function clampPopoverToViewport(popEl){
+  if (!popEl || popEl.hidden) return;
+  popEl.style.right = '0px';
+  popEl.style.left = 'auto';
+  const rc = popEl.getBoundingClientRect();
+  const pad = 12;
+  if (rc.left < pad) {
+    const shift = Math.round(pad - rc.left);
+    popEl.style.right = (-shift) + 'px';
+  } else if (rc.right > window.innerWidth - pad) {
+    const shift = Math.round(rc.right - (window.innerWidth - pad));
+    popEl.style.right = shift + 'px';
+  }
+}
+
+function parsePremiereTimecode(raw, curSec, durSec, fpsInput){
+  const fps = Math.max(1, Math.round(+fpsInput || 24));
+  const maxDur = Math.max(0.05, +durSec || 36000);
+  let s = String(raw == null ? '' : raw).trim();
+  if (!s) return null;
+  let relSign = 0;
+  if (s[0] === '+' || s[0] === '-') {
+    relSign = s[0] === '-' ? -1 : 1;
+    s = s.slice(1).trim();
+    if (!s) return null;
+  }
+  const parseUnsigned = str => {
+    const low = str.toLowerCase().replace(/^f\s*/i, match => /\d+\s*f$/i.test(str) ? '' : match);
+    if (/^\d+\s*f$/i.test(str)) return parseInt(str, 10) / fps;
+    if (/^\d+(\.\d+)?\s*s$/i.test(str)) return parseFloat(str);
+    if (!/[:;]/.test(str) && str.includes('.')) {
+      const v = parseFloat(str);
+      return Number.isFinite(v) ? v : null;
+    }
+    if (/^\d+$/.test(str)) {
+      if (relSign !== 0 && str.length <= 2) return parseInt(str, 10) / fps;
+      const padded = str.padStart(8, '0').slice(-8);
+      const hh = parseInt(padded.slice(0, 2), 10);
+      const mm = parseInt(padded.slice(2, 4), 10);
+      const ss = parseInt(padded.slice(4, 6), 10);
+      const ff = parseInt(padded.slice(6, 8), 10);
+      return hh * 3600 + mm * 60 + ss + (ff / fps);
+    }
+    const parts = str.split(/[:;]/).map(x => x.trim());
+    if (parts.some(p => !p || !/^\d+(\.\d+)?$/.test(p))) return null;
+    if (parts[parts.length - 1].includes('.')) {
+      const secPart = parseFloat(parts[parts.length - 1]);
+      const minPart = parts.length >= 2 ? parseInt(parts[parts.length - 2], 10) : 0;
+      const hrPart = parts.length >= 3 ? parseInt(parts[parts.length - 3], 10) : 0;
+      return hrPart * 3600 + minPart * 60 + secPart;
+    }
+    const nums = parts.map(x => parseInt(x, 10));
+    if (nums.length >= 4) return nums[0] * 3600 + nums[1] * 60 + nums[2] + (nums[3] / fps);
+    if (nums.length === 3) return nums[0] * 60 + nums[1] + (nums[2] / fps);
+    if (nums.length === 2) {
+      if (nums[1] >= fps) return nums[0] * 60 + nums[1];
+      return nums[0] + (nums[1] / fps);
+    }
+    return null;
+  };
+  const val = parseUnsigned(s);
+  if (val == null || !Number.isFinite(val)) return null;
+  const target = relSign !== 0 ? ((+curSec || 0) + relSign * val) : val;
+  return Math.max(0, Math.min(maxDur, target));
+}
+window.parsePremiereTimecode = parsePremiereTimecode;
+
+function openInlineTimecodeEditor(btnEl){
+  if (!btnEl || btnEl.hidden) return;
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) return;
+  pauseSpotPlayback();
+  const fps = sess.video.fps || 24;
+  const durV = sess.video.duration || ($('#spotVid') && $('#spotVid').duration) || 60;
+  const startSec = curSpotTime();
+  const inp = document.createElement('input');
+  inp.type = 'text';
+  inp.className = 'tc-edit-in';
+  inp.spellcheck = false;
+  inp.autocomplete = 'off';
+  inp.setAttribute('aria-label', 'Edit SMPTE timecode');
+  inp.value = formatSmpteJs(startSec, fps);
+  btnEl.hidden = true;
+  btnEl.parentNode.insertBefore(inp, btnEl.nextSibling);
+  inp.focus();
+  inp.select();
+  let closed = false;
+  const finish = commit => {
+    if (closed) return;
+    closed = true;
+    if (commit) {
+      const parsed = parsePremiereTimecode(inp.value, curSpotTime(), durV, fps);
+      if (parsed != null) {
+        setSpotTime(parsed);
+        paintSpotTime();
+      } else {
+        toast('Enter timecode like 00:01:12:08, 11208, or +12', 2200);
+      }
+    }
+    inp.remove();
+    btnEl.hidden = false;
+    paintSpotTime();
+  };
+  inp.addEventListener('keydown', ev => {
+    ev.stopPropagation();
+    if (ev.key === 'Enter') { ev.preventDefault(); finish(true); return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); finish(false); return; }
+    if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+      ev.preventDefault();
+      const step = (ev.shiftKey ? 1 : (1 / fps)) * (ev.key === 'ArrowUp' ? 1 : -1);
+      const nxt = Math.max(0, Math.min(durV, curSpotTime() + step));
+      setSpotTime(nxt);
+      inp.value = formatSmpteJs(nxt, fps);
+      paintSpotTime();
+    }
+  });
+  inp.addEventListener('blur', () => finish(true));
+}
+
+function wireEditableTimecode(btnEl){
+  if (!btnEl) return;
+  let drag = null;
+  btnEl.addEventListener('pointerdown', e => {
+    if (e.button != null && e.button !== 0) return;
+    const sess = S.spot && S.spot.session;
+    if (!sess || !sess.video) return;
+    e.preventDefault();
+    drag = {
+      startX: e.clientX,
+      startSec: curSpotTime(),
+      fps: sess.video.fps || 24,
+      durV: sess.video.duration || ($('#spotVid') && $('#spotVid').duration) || 60,
+      scrubbed: false,
+    };
+    btnEl.setPointerCapture(e.pointerId);
+  });
+  btnEl.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.scrubbed && Math.abs(dx) < 4) return;
+    if (!drag.scrubbed) { drag.scrubbed = true; pauseSpotPlayback(); }
+    const framesDelta = Math.round(dx / 4) * (e.shiftKey ? 5 : 1);
+    const nxt = Math.max(0, Math.min(drag.durV, drag.startSec + (framesDelta / drag.fps)));
+    setSpotTime(nxt);
+    paintSpotTime();
+  });
+  ['pointerup', 'pointercancel'].forEach(ev => btnEl.addEventListener(ev, e => {
+    if (!drag) return;
+    const wasScrub = drag.scrubbed;
+    drag = null;
+    if (!wasScrub && ev === 'pointerup') openInlineTimecodeEditor(btnEl);
+  }));
+  btnEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopPropagation();
+      openInlineTimecodeEditor(btnEl);
+    }
+  });
 }
 
 async function ensureGuidePeaksLoaded(vid){
@@ -5179,6 +5909,7 @@ function renderSpotView(fromPoll){
   $('#spotVidMeta').hidden = !hasSess;
   $('#spotRerunBtn').hidden = !hasSess;
   if (!hasSess) return;
+  renderStudioDock(false);
 
   const vid = sess.video;
   const videoOnline = !!(vid.path && vid.online !== false);
@@ -5811,23 +6542,71 @@ async function ensureSpotExported(chooseDest){
   return d.export;
 }
 
-// ---- Mix Console & Deliver Menu Controls ----
+// ---- Mix Console, Workspace Layout & Deliver Menu Controls ----
 $('#stConsoleBtn').onclick = () => {
   S.consoleOpen = !S.consoleOpen;
   $('#stMixDrawer').hidden = !S.consoleOpen;
   $('#stConsoleBtn').classList.toggle('on', S.consoleOpen);
-  if (S.consoleOpen) sfxSpring($('#stMixDrawer'), {opacity: [0, 1], transform: ['translateY(-8px)', 'translateY(0px)']}, {stiffness: 460, damping: 34});
+  renderStudioDock(true);
+  if (S.consoleOpen) sfxSpring($('#stMixDrawer'), {opacity: [0, 1], transform: ['translateY(-6px)', 'translateY(0px)']}, {stiffness: 460, damping: 34});
   paintMixConsoleDom();
 };
 $('#stDeliverBtn').onclick = e => {
   e.stopPropagation();
+  if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
   const m = $('#stDeliverMenu');
   m.hidden = !m.hidden;
-  if (!m.hidden) sfxSpring(m, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
+  if (!m.hidden) {
+    clampPopoverToViewport(m);
+    sfxSpring(m, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
+  }
+};
+if ($('#stWorkBtn')) $('#stWorkBtn').onclick = e => {
+  e.stopPropagation();
+  $('#stDeliverMenu').hidden = true;
+  const wm = $('#stWorkMenu');
+  wm.hidden = !wm.hidden;
+  if (!wm.hidden) {
+    syncWorkspaceUiHighlights();
+    clampPopoverToViewport(wm);
+    sfxSpring(wm, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
+  }
+};
+if ($('#stWorkPresetList')) $('#stWorkPresetList').addEventListener('click', e => {
+  const b = e.target.closest('[data-wpreset]');
+  if (!b) return;
+  setStudioLayout(b.dataset.wpreset);
+  $('#stWorkMenu').hidden = true;
+});
+if ($('#stSideLeftBtn')) $('#stSideLeftBtn').onclick = () => {
+  S.sideRight = false; S.sideCollapsed = false;
+  document.body.classList.remove('side-right', 'side-collapsed');
+  saveStudioDockPrefs(); syncWorkspaceUiHighlights(); paintSpotTime();
+};
+if ($('#stSideRightBtn')) $('#stSideRightBtn').onclick = () => {
+  S.sideRight = true; S.sideCollapsed = false;
+  document.body.classList.remove('side-collapsed');
+  document.body.classList.add('side-right');
+  saveStudioDockPrefs(); syncWorkspaceUiHighlights(); paintSpotTime();
+};
+if ($('#stSideToggleBtn')) $('#stSideToggleBtn').onclick = () => { toggleSidebar(); syncWorkspaceUiHighlights(); };
+if ($('#stResetDockBtn')) $('#stResetDockBtn').onclick = () => {
+  S.sideWidth = 258; S.sideRight = false; S.sideCollapsed = false;
+  document.documentElement.style.setProperty('--side', '258px');
+  document.body.classList.remove('side-right', 'side-collapsed');
+  setStudioLayout('split');
+  $('#stWorkMenu').hidden = true;
+  toast('Reset Studio workspace layout');
 };
 document.addEventListener('pointerdown', e => {
   const m = $('#stDeliverMenu');
   if (m && !m.hidden && !e.target.closest('.deliver-wrap')) m.hidden = true;
+  const wm = $('#stWorkMenu');
+  if (wm && !wm.hidden && !e.target.closest('.work-wrap')) wm.hidden = true;
+});
+window.addEventListener('resize', () => {
+  clampPopoverToViewport($('#stDeliverMenu'));
+  clampPopoverToViewport($('#stWorkMenu'));
 });
 
 async function patchMixConsole(patch, pushHist){
@@ -5918,40 +6697,147 @@ $('#spotVbox').onclick = e => {
 };
 if ($('#spotTheaterBtn')) $('#spotTheaterBtn').onclick = e => {
   e.stopPropagation();
-  setStudioLayout(S.stLayout === 'timeline' ? 'split' : 'timeline');
+  toggleMaximizeDockPanel('monitor');
 };
 if ($('#stLayoutGrp')) $('#stLayoutGrp').addEventListener('click', e => {
   const b = e.target.closest('button[data-lay]');
   if (b) setStudioLayout(b.dataset.lay);
 });
 
+// Wire Editable & Scrubbable Premiere Pro SMPTE Timecode Controls
+wireEditableTimecode($('#spotTc'));
+wireEditableTimecode($('#stSmpte'));
+
+// Wire Resizable Left/Right Sidebar Handle (#sideResizer)
 {
-  const resEl = $('#stDeckResizer');
-  let deckDrag = null;
-  if (resEl) {
-    resEl.addEventListener('pointerdown', e => {
-      const upper = $('#spotUpper'), stg = $('#spotStage');
-      if (!upper || !stg) return;
+  loadStudioDockPrefs();
+  const srEl = $('#sideResizer');
+  let sDrag = null;
+  if (srEl) {
+    srEl.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button !== 0) return;
+      const sb = $('#appSidebar');
+      if (!sb) return;
       e.preventDefault();
-      if (S.stLayout !== 'split') {
-        S.stLayout = 'split'; stg.dataset.layout = 'split';
-        document.querySelectorAll('#stLayoutGrp [data-lay]').forEach(b => b.classList.toggle('on', b.dataset.lay === 'split'));
+      sDrag = {startX: e.clientX, startW: sb.getBoundingClientRect().width, right: !!S.sideRight};
+      srEl.classList.add('active');
+      srEl.setPointerCapture(e.pointerId);
+    });
+    srEl.addEventListener('pointermove', e => {
+      if (!sDrag) return;
+      const dx = sDrag.right ? (sDrag.startX - e.clientX) : (e.clientX - sDrag.startX);
+      const maxW = Math.min(480, Math.round(window.innerWidth * 0.42));
+      const nextW = Math.max(188, Math.min(maxW, Math.round(sDrag.startW + dx)));
+      S.sideWidth = nextW;
+      document.documentElement.style.setProperty('--side', nextW + 'px');
+      if (S.view === 'video') paintSpotTime();
+      else drawWave();
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => srEl.addEventListener(ev, () => {
+      if (!sDrag) return;
+      sDrag = null;
+      srEl.classList.remove('active');
+      saveStudioDockPrefs();
+    }));
+    srEl.addEventListener('dblclick', () => {
+      S.sideWidth = 258;
+      document.documentElement.style.setProperty('--side', '258px');
+      saveStudioDockPrefs();
+      if (S.view === 'video') paintSpotTime();
+      else drawWave();
+    });
+  }
+}
+
+// Wire Premiere Pro 5-Zone Panel Header Drag-and-Drop, Maximize (~), and Close Buttons
+{
+  const stg = $('#spotStage'), prevEl = $('#dockDropPreview'), prevLbl = $('#dockDropLbl');
+  let pDrag = null;
+  const detectDropZone = (leafRc, cx, cy) => {
+    const rx = (cx - leafRc.left) / Math.max(1, leafRc.width);
+    const ry = (cy - leafRc.top) / Math.max(1, leafRc.height);
+    const dL = rx, dR = 1 - rx, dT = ry, dB = 1 - ry;
+    const minEdge = Math.min(dL, dR, dT, dB);
+    if (minEdge > 0.24) return 'swap';
+    if (minEdge === dL) return 'left';
+    if (minEdge === dR) return 'right';
+    if (minEdge === dT) return 'top';
+    return 'bottom';
+  };
+  const paintDropPreview = (leafRc, dstId, zone) => {
+    if (!prevEl || !prevLbl) return;
+    let l = leafRc.left, t = leafRc.top, w = leafRc.width, h = leafRc.height;
+    if (zone === 'left') w = Math.round(w * 0.5);
+    else if (zone === 'right') { l = Math.round(l + w * 0.5); w = Math.round(w * 0.5); }
+    else if (zone === 'top') h = Math.round(h * 0.5);
+    else if (zone === 'bottom') { t = Math.round(t + h * 0.5); h = Math.round(h * 0.5); }
+    prevEl.style.left = l + 'px';
+    prevEl.style.top = t + 'px';
+    prevEl.style.width = w + 'px';
+    prevEl.style.height = h + 'px';
+    const dTitle = DOCK_PANEL_META[dstId] ? DOCK_PANEL_META[dstId].title : dstId;
+    prevLbl.textContent = zone === 'swap'
+      ? `⇄ Swap with ${dTitle}`
+      : `Dock ${{left: 'Left of', right: 'Right of', top: 'Above', bottom: 'Below'}[zone]} ${dTitle}`;
+    prevEl.hidden = false;
+  };
+  if (stg) {
+    stg.addEventListener('click', e => {
+      const maxBtn = e.target.closest('[data-dock-max]');
+      if (maxBtn) { e.stopPropagation(); toggleMaximizeDockPanel(maxBtn.dataset.dockMax); return; }
+      const clsBtn = e.target.closest('[data-dock-close]');
+      if (clsBtn) {
+        e.stopPropagation();
+        if (clsBtn.dataset.dockClose === 'mixer' && S.consoleOpen) $('#stConsoleBtn').click();
+        else if (clsBtn.dataset.dockClose === 'fx' && S.fxOpen) toggleFxInspector();
       }
-      deckDrag = {startY: e.clientY, startH: upper.getBoundingClientRect().height};
-      resEl.classList.add('active');
-      resEl.setPointerCapture(e.pointerId);
     });
-    resEl.addEventListener('pointermove', e => {
-      if (!deckDrag) return;
-      const stg = $('#spotStage'); if (!stg) return;
-      const maxH = Math.max(260, Math.round(window.innerHeight * 0.62));
-      const nextH = Math.max(180, Math.min(maxH, Math.round(deckDrag.startH + (e.clientY - deckDrag.startY))));
-      stg.style.setProperty('--deck-h', nextH + 'px');
-      paintSpotTime();
+    stg.addEventListener('dblclick', e => {
+      const grip = e.target.closest('[data-dock-drag]');
+      if (grip) { e.preventDefault(); toggleMaximizeDockPanel(grip.dataset.dockDrag); }
     });
-    ['pointerup', 'pointercancel'].forEach(ev => resEl.addEventListener(ev, () => {
-      if (!deckDrag) return;
-      deckDrag = null; resEl.classList.remove('active'); paintSpotTime();
+    stg.addEventListener('pointerdown', e => {
+      if (e.button != null && e.button !== 0) return;
+      if (e.target.closest('.dock-hbtns')) return;
+      const grip = e.target.closest('[data-dock-drag]');
+      if (!grip) return;
+      if (S.dockMaxId) return;
+      e.preventDefault();
+      pDrag = {srcId: grip.dataset.dockDrag, startX: e.clientX, startY: e.clientY, active: false, dstId: '', zone: ''};
+      grip.setPointerCapture(e.pointerId);
+    });
+    stg.addEventListener('pointermove', e => {
+      if (!pDrag) return;
+      if (!pDrag.active && Math.hypot(e.clientX - pDrag.startX, e.clientY - pDrag.startY) < 6) return;
+      pDrag.active = true;
+      const leaves = Array.from(stg.querySelectorAll('.dock-leaf'));
+      let hitLeaf = null;
+      for (const lf of leaves) {
+        if (lf.dataset.panelId === pDrag.srcId) continue;
+        const rc = lf.getBoundingClientRect();
+        if (e.clientX >= rc.left && e.clientX <= rc.right && e.clientY >= rc.top && e.clientY <= rc.bottom) {
+          hitLeaf = {lf, rc, id: lf.dataset.panelId};
+          break;
+        }
+      }
+      if (!hitLeaf) {
+        pDrag.dstId = ''; pDrag.zone = '';
+        if (prevEl) prevEl.hidden = true;
+        return;
+      }
+      const zone = detectDropZone(hitLeaf.rc, e.clientX, e.clientY);
+      pDrag.dstId = hitLeaf.id;
+      pDrag.zone = zone;
+      paintDropPreview(hitLeaf.rc, hitLeaf.id, zone);
+    });
+    ['pointerup', 'pointercancel'].forEach(ev => stg.addEventListener(ev, () => {
+      if (!pDrag) return;
+      const done = pDrag;
+      pDrag = null;
+      if (prevEl) prevEl.hidden = true;
+      if (ev === 'pointerup' && done.active && done.dstId && done.zone) {
+        dockMovePanel(done.srcId, done.dstId, done.zone);
+      }
     }));
   }
 }
@@ -7010,22 +7896,29 @@ function openFxInspector(scope, lane){
   if (lane) S.fxTrack = lane;
   const panel = $('#fxInspector');
   if (!panel) return;
-  const wasHidden = panel.hidden;
-  if (wasHidden && window.innerWidth < 1200 && !document.body.classList.contains('side-collapsed')) {
+  const wasOpen = !!S.fxOpen;
+  if (!wasOpen && window.innerWidth < 1200 && !document.body.classList.contains('side-collapsed')) {
     S.sideCollapsed = true;
     document.body.classList.add('side-collapsed');
   }
   S.fxOpen = true;
   panel.hidden = false;
+  if ($('#stFxBtn')) $('#stFxBtn').classList.add('on');
+  renderStudioDock(true);
   paintFxInspectorDom();
-  if (wasHidden) sfxSpring(panel, {opacity: [0, 1], transform: ['translateX(20px)', 'translateX(0px)']}, {stiffness: 440, damping: 34});
+  if (!wasOpen) sfxSpring(panel, {opacity: [0, 1], transform: ['translateX(16px)', 'translateX(0px)']}, {stiffness: 440, damping: 34});
 }
 
 function toggleFxInspector(){
   const panel = $('#fxInspector');
   if (!panel) return;
-  if (panel.hidden) openFxInspector();
-  else { S.fxOpen = false; panel.hidden = true; if ($('#stFxBtn')) $('#stFxBtn').classList.remove('on'); }
+  if (!S.fxOpen) openFxInspector();
+  else {
+    S.fxOpen = false;
+    panel.hidden = true;
+    if ($('#stFxBtn')) $('#stFxBtn').classList.remove('on');
+    renderStudioDock(true);
+  }
 }
 
 $('#stFxBtn').onclick = () => toggleFxInspector();
@@ -7912,7 +8805,7 @@ function executeShortcutAction(actId, e) {
       return true;
     }
     if (actId === 'studio.zoom_fit') { if ($('#stZoomFit')) $('#stZoomFit').click(); return true; }
-    if (actId === 'studio.maximize_monitor') { if ($('#spotTheaterBtn')) $('#spotTheaterBtn').click(); return true; }
+    if (actId === 'studio.maximize_monitor') { toggleMaximizeDockPanel(S.dockHoverId || 'monitor'); return true; }
     if (actId === 'studio.import_media') { if ($('#spotPickBtn')) $('#spotPickBtn').click(); return true; }
     if (actId === 'studio.fx_inspector') { toggleFxInspector(); return true; }
     if (actId === 'studio.mix_console') { if ($('#stConsoleBtn')) $('#stConsoleBtn').click(); return true; }
@@ -8064,6 +8957,7 @@ document.addEventListener('keydown', e => {
   if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
   if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
+  if ($('#stWorkMenu') && !$('#stWorkMenu').hidden && e.key === 'Escape') { $('#stWorkMenu').hidden = true; return; }
 
   const activeEl = document.activeElement;
   const inText = !!(activeEl && (
@@ -8135,7 +9029,14 @@ document.addEventListener('keydown', e => {
     }
   }
 });
-document.addEventListener('click', e => { if (!e.detail) return; setTimeout(() => { const a = document.activeElement; if (a && a !== $('#q') && (a.tagName === 'BUTTON' || a.tagName === 'INPUT')) a.blur(); }, 0); });
+document.addEventListener('click', e => {
+  if (!e.detail) return;
+  setTimeout(() => {
+    const a = document.activeElement;
+    if (!a || a === $('#q')) return;
+    if (a.tagName === 'BUTTON' || (a.tagName === 'INPUT' && ['checkbox', 'radio', 'range', 'button'].includes(a.type))) a.blur();
+  }, 0);
+});
 loadPlayer(); renderPlayer(); hydrateStudioBoot(); status(true); facets(); if (S.view !== 'video') $('#q').focus();
 </script>
 </body>

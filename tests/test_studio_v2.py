@@ -49,8 +49,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION matches STUDIO_VERSION (2.4.1) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.4.1" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
+check("VERSION matches STUDIO_VERSION (2.4.2) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.4.2" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -182,7 +182,7 @@ check("UI serves Quiet Studio Console, 7-Track Waveform Timeline, Mix & Masterin
       all(tok in ui_html for tok in (
           'id="themeBtn"', 'id="themeAmbient"', 'id="sideToggleBtn"',
           'id="studioSidePanel"', 'id="stProjSel"', 'id="stTree"',
-          'id="spotUpper"', 'id="spotArBadge"', 'id="stDeckResizer"', 'id="stLayoutGrp"',
+          'id="spotDockRoot"', 'id="spotArBadge"', 'id="sideResizer"', 'id="stLayoutGrp"',
           'id="stUndoBtn"', 'id="stRedoBtn"', 'id="stSplitBtn"', 'id="stAddMarkerBtn"',
           'id="stAutoScoreBtn"', 'id="stMixdownBtn"', 'id="stExtBtn"', 'id="spotRuler"', 'id="stClipInsp"',
           'id="stConsoleBtn"', 'id="stMixDrawer"', 'id="stHdrLufs"', 'id="stDeliverBtn"', 'id="stDeliverMenu"',
@@ -559,6 +559,17 @@ check("0600 runtime_server.json token grants CORS access to local Premiere CEP p
       and cep_body.get("ok") is True and cep_body.get("staged_only") is True
       and os.path.isfile(cep_body.get("path") or "") and cep_cors == "file://",
       {"evil_code": evil_res.get("_http_code"), "cep_cors": cep_cors})
+
+# Verify Premiere Pro Dockable Workspace Engine, Editable Timecode & MacBook Pro Deliver Popover CSS in UI
+ui_html = open(os.path.join(ENGINE, "ui", "index.html"), "r", encoding="utf-8").read()
+check("Studio UI embeds Premiere Pro dockable/resizable panel engine, editable SMPTE timecode & overflow-proof Deliver popover",
+      all(tok in ui_html for tok in (
+          'id="spotDockRoot"', 'id="sideResizer"', 'id="stWorkMenu"',
+          'function dockMovePanel(', 'function wireDockSplitter(',
+          'function parsePremiereTimecode(', 'function openInlineTimecodeEditor(',
+          'grid-template-columns:repeat(2,minmax(0,1fr))', 'clampPopoverToViewport',
+      )),
+      "v2.4.2 Studio UI markers verified")
 
 # ------------------------------------------------------------------ 6. Original Library Safety Guarantee
 after_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (SFX_WAV, AMB_WAV, MUS_WAV)}
