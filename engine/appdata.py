@@ -231,7 +231,283 @@ def load_settings():
     s.setdefault("shortcut_preset", "premiere")
     s.setdefault("shortcut_source", "")
     s.setdefault("shortcuts", {})
+    s.setdefault("workspace_state", {})
+    s.setdefault("custom_workspaces", [])
+    s.setdefault("window_bounds", {})
     return s
+
+
+VALID_DOCK_PANELS = ("monitor", "timeline", "cues", "mixer", "fx")
+VALID_DOCK_PRESETS = ("split", "premiere", "vertical", "mixing", "custom")
+
+
+def _clean_dock_tree(node, depth=0):
+    if not isinstance(node, dict) or depth > 7:
+        return None
+    ntype = node.get("type")
+    if ntype == "panel":
+        pid = str(node.get("id") or "").strip()
+        return {"type": "panel", "id": pid} if pid in VALID_DOCK_PANELS else None
+    if ntype in ("row", "col"):
+        raw_kids = node.get("children")
+        if not isinstance(raw_kids, list) or not raw_kids:
+            return None
+        raw_sizes = node.get("sizes") if isinstance(node.get("sizes"), list) else []
+        kids = []
+        sizes = []
+        for idx, ch in enumerate(raw_kids[:8]):
+            cleaned = _clean_dock_tree(ch, depth + 1)
+            if cleaned is not None:
+                kids.append(cleaned)
+                try:
+                    w = float(raw_sizes[idx]) if idx < len(raw_sizes) else 0.5
+                except (TypeError, ValueError):
+                    w = 0.5
+                sizes.append(round(max(0.05, min(20.0, w)), 4))
+        if not kids:
+            return None
+        if len(kids) == 1:
+            return kids[0]
+        tot = sum(sizes) or 1.0
+        return {
+            "type": ntype,
+            "sizes": [round(w / tot, 4) for w in sizes],
+            "children": kids,
+        }
+    return None
+
+
+def _clean_layout_snapshot(raw, base=None):
+    src = raw if isinstance(raw, dict) else {}
+    fb = base if isinstance(base, dict) else {}
+    preset = src.get("preset", fb.get("preset", "split"))
+    if preset not in VALID_DOCK_PRESETS:
+        preset = "split"
+    tree = _clean_dock_tree(src.get("tree")) if "tree" in src else _clean_dock_tree(fb.get("tree"))
+    max_id = str(src.get("max_id", fb.get("max_id", "")) or "").strip()
+    if max_id not in VALID_DOCK_PANELS:
+        max_id = ""
+    try:
+        side_w = int(round(float(src.get("side_width", fb.get("side_width", 258)))))
+    except (TypeError, ValueError):
+        side_w = 258
+    side_w = max(184, min(500, side_w))
+    return {
+        "preset": preset,
+        "tree": tree,
+        "max_id": max_id,
+        "console_open": bool(src.get("console_open", fb.get("console_open", False))),
+        "fx_open": bool(src.get("fx_open", fb.get("fx_open", False))),
+        "side_width": side_w,
+        "side_right": bool(src.get("side_right", fb.get("side_right", False))),
+        "side_collapsed": bool(src.get("side_collapsed", fb.get("side_collapsed", False))),
+    }
+
+
+def _clean_workspace_state(raw, base=None):
+    src = raw if isinstance(raw, dict) else {}
+    fb = base if isinstance(base, dict) else {}
+    snap = _clean_layout_snapshot(src, fb)
+    view = src.get("view", fb.get("view", "search"))
+    if view not in ("search", "video"):
+        view = "search"
+    kind = src.get("kind", fb.get("kind", "sfx"))
+    if kind not in ("sfx", "music"):
+        kind = "sfx"
+    cid = str(src.get("active_custom_id", fb.get("active_custom_id", "")) or "").strip()[:48]
+    snap["view"] = view
+    snap["kind"] = kind
+    snap["active_custom_id"] = cid
+    snap["has_saved"] = bool(src or fb.get("has_saved"))
+    return snap
+
+
+def _clean_custom_workspaces(items):
+    if not isinstance(items, list):
+        return []
+    out = []
+    seen = set()
+    for it in items[:24]:
+        if not isinstance(it, dict):
+            continue
+        wid = re.sub(r"[^a-zA-Z0-9_-]", "", str(it.get("id") or ""))[:40] or ("ws_" + uuid.uuid4().hex[:8])
+        if wid in seen:
+            continue
+        name = re.sub(r"\s+", " ", str(it.get("name") or "").strip())[:44]
+        if not name:
+            continue
+        seen.add(wid)
+        out.append({
+            "id": wid,
+            "name": name,
+            "updated_at": int(it.get("updated_at") or time.time()),
+            "layout": _clean_layout_snapshot(it.get("layout") if isinstance(it.get("layout"), dict) else it),
+        })
+    return out
+
+
+def window_bounds_public(s=None):
+    s = s or load_settings()
+    raw = s.get("window_bounds") if isinstance(s.get("window_bounds"), dict) else {}
+    out = {}
+    try:
+        w = int(raw.get("width") or 0)
+        h = int(raw.get("height") or 0)
+        if 1080 <= w <= 6000 and 680 <= h <= 4000:
+            out["width"] = w
+            out["height"] = h
+    except (TypeError, ValueError):
+        pass
+    try:
+        if "x" in raw and "y" in raw and raw.get("x") is not None and raw.get("y") is not None:
+            x = int(raw["x"])
+            y = int(raw["y"])
+            if -4000 <= x <= 12000 and -2000 <= y <= 8000:
+                out["x"] = x
+                out["y"] = y
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+def set_window_bounds(width=None, height=None, x=None, y=None):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        cur = window_bounds_public(s)
+        try:
+            if width is not None and height is not None:
+                w, h = int(width), int(height)
+                if 1080 <= w <= 6000 and 680 <= h <= 4000:
+                    cur["width"] = w
+                    cur["height"] = h
+        except (TypeError, ValueError):
+            pass
+        try:
+            if x is not None and y is not None:
+                xi, yi = int(x), int(y)
+                if -4000 <= xi <= 12000 and -2000 <= yi <= 8000:
+                    cur["x"] = xi
+                    cur["y"] = yi
+        except (TypeError, ValueError):
+            pass
+        s["window_bounds"] = cur
+        save_settings(s)
+        return cur
+
+
+def workspace_settings_public(s=None):
+    s = s or load_settings()
+    customs = _clean_custom_workspaces(s.get("custom_workspaces"))
+    valid_ids = {c["id"] for c in customs}
+    raw_ws = s.get("workspace_state") if isinstance(s.get("workspace_state"), dict) else {}
+    st = _clean_workspace_state(raw_ws)
+    if st["active_custom_id"] and st["active_custom_id"] not in valid_ids:
+        st["active_custom_id"] = ""
+    return {
+        "state": st,
+        "custom_workspaces": customs,
+        "window_bounds": window_bounds_public(s),
+    }
+
+
+def set_workspace_state(patch):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        cur = _clean_workspace_state(s.get("workspace_state"))
+        merged = _clean_workspace_state(patch if isinstance(patch, dict) else {}, cur)
+        merged["has_saved"] = True
+        customs = _clean_custom_workspaces(s.get("custom_workspaces"))
+        if merged["active_custom_id"] and merged["active_custom_id"] not in {c["id"] for c in customs}:
+            merged["active_custom_id"] = ""
+        s["workspace_state"] = merged
+        s["custom_workspaces"] = customs
+        save_settings(s)
+        return workspace_settings_public(s)
+
+
+def save_custom_workspace(name, layout_state=None, ws_id=None):
+    clean_name = re.sub(r"\s+", " ", str(name or "").strip())[:44]
+    if not clean_name:
+        raise ValueError("Enter a name for your custom workspace.")
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        cur_state = _clean_workspace_state(s.get("workspace_state"))
+        snap = _clean_layout_snapshot(layout_state if isinstance(layout_state, dict) else cur_state, cur_state)
+        snap["preset"] = "custom"
+        customs = _clean_custom_workspaces(s.get("custom_workspaces"))
+        now_ts = int(time.time())
+        target = None
+        if ws_id:
+            target = next((c for c in customs if c["id"] == ws_id), None)
+        if target is None:
+            target = next((c for c in customs if c["name"].lower() == clean_name.lower()), None)
+        if target is not None:
+            target["name"] = clean_name
+            target["updated_at"] = now_ts
+            target["layout"] = snap
+            chosen_id = target["id"]
+        else:
+            if len(customs) >= 24:
+                raise ValueError("You can save up to 24 custom workspaces. Delete an unused workspace first.")
+            chosen_id = "ws_" + uuid.uuid4().hex[:8]
+            customs.append({
+                "id": chosen_id,
+                "name": clean_name,
+                "updated_at": now_ts,
+                "layout": snap,
+            })
+        merged_state = _clean_workspace_state(layout_state if isinstance(layout_state, dict) else {}, cur_state)
+        merged_state.update(snap)
+        merged_state["active_custom_id"] = chosen_id
+        merged_state["has_saved"] = True
+        s["custom_workspaces"] = customs
+        s["workspace_state"] = merged_state
+        save_settings(s)
+        return workspace_settings_public(s), chosen_id
+
+
+def update_custom_workspace(ws_id, layout_state=None, new_name=None):
+    wid = str(ws_id or "").strip()
+    if not wid:
+        raise ValueError("Missing workspace ID.")
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        customs = _clean_custom_workspaces(s.get("custom_workspaces"))
+        target = next((c for c in customs if c["id"] == wid), None)
+        if target is None:
+            raise ValueError("Saved workspace not found.")
+        if new_name is not None:
+            nm = re.sub(r"\s+", " ", str(new_name).strip())[:44]
+            if not nm:
+                raise ValueError("Workspace name cannot be empty.")
+            target["name"] = nm
+        cur_state = _clean_workspace_state(s.get("workspace_state"))
+        if isinstance(layout_state, dict):
+            snap = _clean_layout_snapshot(layout_state, target.get("layout") or cur_state)
+            snap["preset"] = "custom"
+            target["layout"] = snap
+            cur_state.update(snap)
+        cur_state["active_custom_id"] = wid
+        cur_state["has_saved"] = True
+        target["updated_at"] = int(time.time())
+        s["custom_workspaces"] = customs
+        s["workspace_state"] = cur_state
+        save_settings(s)
+        return workspace_settings_public(s)
+
+
+def delete_custom_workspace(ws_id):
+    wid = str(ws_id or "").strip()
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        customs = [c for c in _clean_custom_workspaces(s.get("custom_workspaces")) if c["id"] != wid]
+        cur_state = _clean_workspace_state(s.get("workspace_state"))
+        if cur_state.get("active_custom_id") == wid:
+            cur_state["active_custom_id"] = ""
+        s["custom_workspaces"] = customs
+        s["workspace_state"] = cur_state
+        save_settings(s)
+        return workspace_settings_public(s)
 
 
 def shortcuts_settings_public(s=None):

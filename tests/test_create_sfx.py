@@ -629,18 +629,20 @@ check("Option A (`create_ai` / AI Create) synthesizes 100% offline ONNX 48 kHz W
       {"cues": len(cues_ai), "stems": sess_ai.get("created_sfx_stems"), "exported": (exp_ai.get("export") or {}).get("placed_clips")})
 
 # Zero-Library Smart Fill: wait for any background sync to settle, remove ALL library locations (0 sounds in index!), and verify Smart Fill still builds the entire video soundtrack via Local AI!
-for _ in range(60):
-    st_pre = api("api/status")
-    if not (st_pre.get("sync") or {}).get("running") and not (st_pre.get("sync") or {}).get("queue"):
-        break
-    time.sleep(0.1)
-for loc_item in list((api("api/status").get("locations") or [])):
-    api("api/locations", {"action": "remove", "id": loc_item["id"]})
-for _ in range(40):
+st_zero = {}
+for _ in range(250):
     st_zero = api("api/status")
-    if st_zero.get("files") == 0 and not (st_zero.get("sync") or {}).get("running"):
+    locs_now = list(st_zero.get("locations") or [])
+    sync_now = st_zero.get("sync") or {}
+    if not locs_now and st_zero.get("files") == 0 and not sync_now.get("running"):
         break
-    time.sleep(0.1)
+    if not sync_now.get("running") and not sync_now.get("queue"):
+        for loc_item in locs_now:
+            try:
+                api("api/locations", {"action": "remove", "id": loc_item["id"]})
+            except Exception:
+                pass
+    time.sleep(0.12)
 
 zero_spot = api("api/spot", {"action": "analyze", "path": VID_MP4, "mode": "local", "density": "sparse", "sound_source": "smart"})
 for _ in range(100):

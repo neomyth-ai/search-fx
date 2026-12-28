@@ -534,9 +534,54 @@ def main():
         return
     bridge = Bridge()
     server.DIALOG_BRIDGE = bridge
-    win = webview.create_window(APP_NAME, url, width=1440, height=900, min_size=(1080, 680), js_api=bridge,
-                                background_color="#09090B", text_select=True)
+    wb = A.window_bounds_public()
+    win_kwargs = {
+        "width": wb.get("width", 1440),
+        "height": wb.get("height", 900),
+        "min_size": (1080, 680),
+        "js_api": bridge,
+        "background_color": "#09090B",
+        "text_select": True,
+    }
+    if "x" in wb and "y" in wb:
+        win_kwargs["x"] = wb["x"]
+        win_kwargs["y"] = wb["y"]
+    win = webview.create_window(APP_NAME, url, **win_kwargs)
     bridge.window = win
+
+    _wb_timer = [None]
+
+    def _persist_win_bounds_now():
+        if getattr(bridge, "_mini", False):
+            return
+        try:
+            w = getattr(win, "width", None)
+            h = getattr(win, "height", None)
+            x = getattr(win, "x", None)
+            y = getattr(win, "y", None)
+            A.set_window_bounds(width=w, height=h, x=x, y=y)
+        except Exception:
+            pass
+
+    def _schedule_win_bounds(*_args):
+        if getattr(bridge, "_mini", False):
+            return
+        try:
+            if _wb_timer[0] is not None:
+                _wb_timer[0].cancel()
+        except Exception:
+            pass
+        t = threading.Timer(0.45, _persist_win_bounds_now)
+        t.daemon = True
+        _wb_timer[0] = t
+        t.start()
+
+    try:
+        win.events.resized += _schedule_win_bounds
+        win.events.moved += _schedule_win_bounds
+        win.events.closing += lambda *_a: _persist_win_bounds_now()
+    except Exception:
+        pass
 
     def _quit_for_ota():
         try:

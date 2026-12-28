@@ -894,7 +894,7 @@
     box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px;
     box-sizing:border-box;
   }
-  .work-pop{width:min(336px,calc(100vw - 24px));padding:12px;gap:8px}
+  .work-pop{width:min(378px,calc(100vw - 24px));padding:13px;gap:10px;max-height:min(620px,calc(100vh - 76px));overflow-y:auto}
   html[data-theme="glassmorphism"] .work-pop{
     backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
     -webkit-backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
@@ -915,11 +915,41 @@
     width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
     padding:7px 10px;border-radius:var(--r-btn);border:1px solid var(--b-subtle);
     background:var(--bg-pill);color:var(--ink);font:400 12.5px/1.38 var(--body);
-    cursor:pointer;text-align:left;transition:background .14s,border-color .14s;
+    cursor:pointer;text-align:left;transition:background .14s,border-color .14s;box-sizing:border-box;
   }
   .wp-item:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
   .wp-item.on{background:var(--blue-2);border-color:var(--icon-blue)}
-  .wp-item small{font:400 11.5px/1.35 var(--body);color:var(--mute);display:block}
+  .wp-item small{font:400 12px/1.35 var(--body);color:var(--mute);display:block}
+  #stLayoutGrp{display:flex;width:100%;gap:2px;box-sizing:border-box;overflow:hidden}
+  #stLayoutGrp>.btn.xs{flex:1 1 0;min-width:0;justify-content:center;padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wp-custom-row{
+    display:flex;align-items:center;gap:5px;width:100%;min-width:0;
+  }
+  .wp-custom-row>.wp-item{flex:1 1 0;min-width:0;padding:6px 10px}
+  .wp-custom-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wp-cacts{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}
+  .wp-cbtn{
+    width:28px;height:28px;padding:0;display:inline-flex;align-items:center;justify-content:center;
+    border-radius:var(--r-btn);border:1px solid var(--b-subtle);background:var(--bg-pill);
+    color:var(--mute);cursor:pointer;transition:background .14s,color .14s,border-color .14s;
+  }
+  .wp-cbtn:hover{background:var(--bg-pill-h);color:var(--ink);border-color:var(--b-strong)}
+  .wp-cbtn.del:hover{color:var(--red);border-color:var(--red)}
+  .wp-save-form{
+    display:flex;align-items:center;gap:6px;width:100%;margin-top:2px;
+  }
+  .wp-save-form[hidden]{display:none !important}
+  .wp-save-form input{
+    flex:1 1 0;min-width:0;height:30px;padding:0 9px;border-radius:var(--r-btn);
+    border:1px solid var(--b-strong);background:var(--bg-input,var(--bg-pill));
+    color:var(--ink);font:400 12.5px/1.35 var(--body);outline:none;
+  }
+  .wp-save-form input:focus{border-color:var(--icon-blue)}
+  .wp-empty{
+    font:400 12px/1.42 var(--body);color:var(--mute);padding:6px 9px;
+    border-radius:var(--r-btn);background:var(--bg-pill);border:1px dashed var(--b-subtle);
+  }
+  #stWorkBtnLbl{max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   @media (max-width:1660px){
     body.spotmode #stHdrLufs{display:none}
@@ -2249,26 +2279,38 @@
         </div>
 
         <div class="work-wrap" id="stWorkWrap">
-          <button type="button" class="btn sm" id="stWorkBtn" title="Premiere Pro Workspace Layouts — drag any panel tab to dock or drag borders to resize">
+          <button type="button" class="btn sm" id="stWorkBtn" title="Studio Workspace Layouts — save your own custom layouts; reopens just as you left it">
             <span class="vi sm" data-ico="layout" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="currentColor" fill-opacity=".13"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="10" y1="12" x2="21" y2="12"/></svg></span>
-            <span>Layout</span>
+            <span id="stWorkBtnLbl">Layout</span>
             <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
           <div class="work-pop" id="stWorkMenu" hidden>
             <div class="dp-sec">
-              <div class="dp-title"><span>Workspace Presets</span></div>
+              <div class="dp-title">
+                <span>My Workspaces</span>
+                <button type="button" class="btn xs btn-feat-blue" id="stSaveWorkOpenBtn" title="Save your current panel arrangement, sizes, and open drawers as a reusable workspace">Save Current…</button>
+              </div>
+              <form class="wp-save-form" id="stSaveWorkForm" hidden>
+                <input type="text" id="stSaveWorkInput" maxlength="44" placeholder="Name layout (e.g. My 9:16 Edit)" spellcheck="false" autocomplete="off">
+                <button type="submit" class="btn xs y" id="stSaveWorkConfirmBtn">Save</button>
+                <button type="button" class="btn xs" id="stSaveWorkCancelBtn">Cancel</button>
+              </form>
+              <div class="wp-list" id="stCustomWorkList"></div>
+            </div>
+            <div class="dp-sec">
+              <div class="dp-title"><span>Studio Presets</span></div>
               <div class="wp-list" id="stWorkPresetList">
                 <button type="button" class="wp-item" data-wpreset="split"><span>Spotting Split<small>Monitor + Timeline top · Cue Sheet bottom</small></span></button>
                 <button type="button" class="wp-item" data-wpreset="premiere"><span>Premiere Classic<small>Monitor + Cues top · Full-width Timeline bottom</small></span></button>
                 <button type="button" class="wp-item" data-wpreset="vertical"><span>Vertical 9:16 OTT<small>Tall Left Monitor · Timeline + Cues right</small></span></button>
                 <button type="button" class="wp-item" data-wpreset="mixing"><span>Re-Recording Mix Stage<small>Monitor + Timeline top · Mixer + FX bottom</small></span></button>
               </div>
-              <div class="bgrp" id="stLayoutGrp" title="Quick panel focus" style="width:100%;justify-content:space-between;margin-top:4px">
-                <button type="button" class="btn xs on" data-lay="split">Split</button>
-                <button type="button" class="btn xs" data-lay="premiere">Premiere</button>
-                <button type="button" class="btn xs" data-lay="vertical">9:16</button>
-                <button type="button" class="btn xs" data-lay="cues">Cues Only</button>
-                <button type="button" class="btn xs" data-lay="timeline">Timeline Only</button>
+              <div class="bgrp" id="stLayoutGrp" title="Quick panel focus" style="margin-top:4px">
+                <button type="button" class="btn xs on" data-lay="split" title="Spotting Split layout">Split</button>
+                <button type="button" class="btn xs" data-lay="premiere" title="Premiere Classic layout">Premiere</button>
+                <button type="button" class="btn xs" data-lay="vertical" title="Vertical 9:16 OTT layout">9:16</button>
+                <button type="button" class="btn xs" data-lay="cues" title="Cues Only — focus Cue Sheet">Cues</button>
+                <button type="button" class="btn xs" data-lay="timeline" title="Timeline Only — focus Timeline">Timeline</button>
               </div>
             </div>
             <div class="dp-sec">
@@ -2279,7 +2321,7 @@
                 <button type="button" class="btn xs" id="stSideToggleBtn">Show / Hide (⌘B)</button>
                 <button type="button" class="btn xs y" id="stResetDockBtn">Reset Layout</button>
               </div>
-              <div class="dp-status">Tip: Drag any panel header tab to move or swap windows, or drag any divider left/right &amp; up/down.</div>
+              <div class="dp-status">Auto-saved to disk — reopens the same way you left it.</div>
             </div>
           </div>
         </div>
@@ -3365,6 +3407,7 @@ const S = {
   theme: {theme: 'aurora', color_mode: 'dark', font_family: 'avenir', wallpaper: {mode: 'aurora-mesh', blur: 18, dim: 22}},
   studio: null, extensions: null, tlZoom: 1, stLibRes: [],
   vClock: {playing: false, t: 0, lastAt: 0, raf: 0}, sideCollapsed: false, stLayout: 'split',
+  customWorkspaces: [], activeCustomWorkspaceId: '', _wsHydrated: false, _wsSaveTimer: 0, _wsEditId: '',
   consoleOpen: false, deliverOpen: false, guidePeaks: null, guidePeaksKey: '',
   voRec: {active: false, stream: null, ctx: null, proc: null, chunks: [], startAt: 0},
   shortcuts: {preset: 'premiere', source: '', overrides: {}, discovered: [], recId: '', cat: 'all', q: ''},
@@ -3524,6 +3567,7 @@ async function setMode(k){
     audio.pause();
     S.view = 'video';
     try { localStorage.setItem('searchfx.view', 'video'); } catch (e) {}
+    saveStudioDockPrefs();
     applyMode(!alreadyVid);
     await loadSpotState(false, {forceVideoCheck: alreadyVid});
     if (alreadyVid) toast('Studio workspace synced');
@@ -3536,6 +3580,7 @@ async function setMode(k){
   S.view = 'search';
   S.kind = k;
   try { localStorage.setItem('searchfx.view', 'search'); localStorage.setItem('searchfx.kind', k); } catch (e) {}
+  saveStudioDockPrefs();
   S.f.len = ''; S.f.kind = '';
   document.querySelectorAll('.seg').forEach(seg => { if (seg.dataset.f !== 'ch' && seg.dataset.f !== 'loc') seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === '')); });
   applyMode(true);
@@ -3611,6 +3656,12 @@ async function status(markActive){
     $('#upd').hidden = !s.update_ready || s.sync.running;
     paintPullsCount(s.pulls || 0);
     S.app = !!s.app;
+    if (s.workspace && !S._wsHydrated) {
+      applyWorkspacePayload(s.workspace, {applyModeView: false});
+    } else if (s.workspace && Array.isArray(s.workspace.custom_workspaces)) {
+      S.customWorkspaces = s.workspace.custom_workspaces;
+      renderCustomWorkspacesList();
+    }
     if (S.app) {
       renderApp(s);
       renderSync(s);
@@ -4545,6 +4596,7 @@ function toggleSidebar(){
     S.sideCollapsed = !document.body.classList.contains('side-collapsed');
     document.body.classList.toggle('side-collapsed', S.sideCollapsed);
     document.body.classList.remove('side-open-mobile');
+    saveStudioDockPrefs();
   }
   setTimeout(() => { drawWave(); if (S.view === 'video') { paintSpotTime(); renderSpotView(true); } }, 220);
 }
@@ -6006,29 +6058,129 @@ function ensureCompleteDockTree(tree){
   return clean;
 }
 
-function saveStudioDockPrefs(){
+function currentWorkspaceSnapshot(){
+  return {
+    view: S.view === 'video' ? 'video' : 'search',
+    kind: S.kind === 'music' ? 'music' : 'sfx',
+    preset: S.stLayout || 'split',
+    active_custom_id: S.activeCustomWorkspaceId || '',
+    tree: S.dockTree || makeDockPresetTree(S.stLayout || 'split'),
+    max_id: S.dockMaxId || '',
+    console_open: !!S.consoleOpen,
+    fx_open: !!S.fxOpen,
+    side_width: Math.max(184, Math.min(500, Math.round(S.sideWidth || 258))),
+    side_right: !!S.sideRight,
+    side_collapsed: !!S.sideCollapsed,
+  };
+}
+
+function flushStudioDockPrefsNow(useKeepalive){
+  if (S._wsSaveTimer) {
+    clearTimeout(S._wsSaveTimer);
+    S._wsSaveTimer = 0;
+  }
+  const snap = currentWorkspaceSnapshot();
   try {
-    localStorage.setItem('searchfx.studio_dock_v2', JSON.stringify({
-      preset: S.stLayout || 'split',
-      tree: S.dockTree,
-      sideW: S.sideWidth || 258,
-      sideRight: !!S.sideRight,
-    }));
+    fetch('/api/workspace', {
+      method: 'POST',
+      keepalive: !!useKeepalive,
+      headers: {'Content-Type': 'application/json', 'X-SFX': '1'},
+      body: JSON.stringify({action: 'save_state', state: snap}),
+    }).catch(() => {});
   } catch (e) {}
 }
 
+function saveStudioDockPrefs(opts){
+  const snap = currentWorkspaceSnapshot();
+  try {
+    localStorage.setItem('searchfx.studio_dock_v2', JSON.stringify({
+      preset: snap.preset,
+      activeCustomId: snap.active_custom_id,
+      tree: snap.tree,
+      maxId: snap.max_id,
+      consoleOpen: snap.console_open,
+      fxOpen: snap.fx_open,
+      sideW: snap.side_width,
+      sideRight: snap.side_right,
+      sideCollapsed: snap.side_collapsed,
+      view: snap.view,
+      kind: snap.kind,
+    }));
+  } catch (e) {}
+  if (opts && opts.localOnly) return;
+  if (S._wsSaveTimer) clearTimeout(S._wsSaveTimer);
+  if (opts && opts.immediate) {
+    flushStudioDockPrefsNow(false);
+    return;
+  }
+  S._wsSaveTimer = setTimeout(() => flushStudioDockPrefsNow(false), 220);
+}
+
+window.addEventListener('pagehide', () => {
+  if (S._wsSaveTimer) flushStudioDockPrefsNow(true);
+});
+
+function applyLayoutSnapshotDom(st, opts){
+  if (!st || typeof st !== 'object') return;
+  S.stLayout = st.preset || 'split';
+  S.dockTree = ensureCompleteDockTree(st.tree || makeDockPresetTree(S.stLayout === 'custom' ? 'split' : S.stLayout));
+  S.dockMaxId = (st.max_id && DOCK_PANEL_META[st.max_id]) ? st.max_id : '';
+  const sw = +(st.side_width != null ? st.side_width : st.sideW);
+  if (sw >= 184 && sw <= 500) {
+    S.sideWidth = Math.round(sw);
+    document.documentElement.style.setProperty('--side', S.sideWidth + 'px');
+  }
+  S.sideRight = !!(st.side_right != null ? st.side_right : st.sideRight);
+  document.body.classList.toggle('side-right', S.sideRight);
+  S.sideCollapsed = !!(st.side_collapsed != null ? st.side_collapsed : st.sideCollapsed);
+  if (window.innerWidth > 1080) document.body.classList.toggle('side-collapsed', S.sideCollapsed);
+
+  const wantMix = !!(st.console_open != null ? st.console_open : st.consoleOpen);
+  S.consoleOpen = wantMix;
+  if ($('#stMixDrawer')) $('#stMixDrawer').hidden = !wantMix;
+  if ($('#stConsoleBtn')) $('#stConsoleBtn').classList.toggle('on', wantMix);
+
+  const wantFx = !!(st.fx_open != null ? st.fx_open : st.fxOpen);
+  S.fxOpen = wantFx;
+  if ($('#fxInspector')) $('#fxInspector').hidden = !wantFx;
+  if ($('#stFxBtn')) $('#stFxBtn').classList.toggle('on', wantFx);
+
+  if (!(opts && opts.skipRender)) {
+    renderStudioDock(true);
+    if (wantMix && typeof paintMixConsoleDom === 'function') paintMixConsoleDom();
+    if (wantFx && typeof paintFxInspectorDom === 'function') paintFxInspectorDom();
+  }
+}
+
+function applyWorkspacePayload(ws, opts){
+  if (!ws || typeof ws !== 'object') return false;
+  if (Array.isArray(ws.custom_workspaces)) S.customWorkspaces = ws.custom_workspaces;
+  const st = ws.state;
+  S._wsHydrated = true;
+  if (st && st.has_saved) {
+    S.activeCustomWorkspaceId = st.active_custom_id || '';
+    applyLayoutSnapshotDom(st, {skipRender: !!(opts && opts.skipRender)});
+    if (opts && opts.applyModeView) {
+      if (st.kind === 'music' || st.kind === 'sfx') S.kind = st.kind;
+      if (st.view === 'video') S.view = 'video';
+      else S.view = 'search';
+    }
+    renderCustomWorkspacesList();
+    syncWorkspaceUiHighlights();
+    return true;
+  }
+  renderCustomWorkspacesList();
+  syncWorkspaceUiHighlights();
+  return false;
+}
+
 function loadStudioDockPrefs(){
+  if (S._wsHydrated && S.dockTree) return;
   try {
     const raw = JSON.parse(localStorage.getItem('searchfx.studio_dock_v2') || 'null');
     if (raw && typeof raw === 'object') {
-      S.stLayout = raw.preset || 'split';
-      S.dockTree = ensureCompleteDockTree(raw.tree || makeDockPresetTree(S.stLayout));
-      if (raw.sideW >= 184 && raw.sideW <= 500) {
-        S.sideWidth = Math.round(raw.sideW);
-        document.documentElement.style.setProperty('--side', S.sideWidth + 'px');
-      }
-      S.sideRight = !!raw.sideRight;
-      document.body.classList.toggle('side-right', S.sideRight);
+      S.activeCustomWorkspaceId = raw.activeCustomId || '';
+      applyLayoutSnapshotDom(raw, {skipRender: true});
       return;
     }
   } catch (e) {}
@@ -6285,16 +6437,64 @@ function dockMovePanel(srcId, dstId, zone){
 function toggleMaximizeDockPanel(panelId){
   const target = DOCK_PANEL_META[panelId] ? panelId : 'monitor';
   S.dockMaxId = (S.dockMaxId === target) ? '' : target;
+  saveStudioDockPrefs();
   renderStudioDock(true);
   renderSpotView(true);
 }
 
+function describeCustomWorkspace(cw){
+  const ly = (cw && cw.layout) || {};
+  const parts = [];
+  if (ly.max_id && DOCK_PANEL_META[ly.max_id]) parts.push(DOCK_PANEL_META[ly.max_id].title + ' focused');
+  else parts.push('Custom dock');
+  if (ly.console_open && ly.fx_open) parts.push('Mix + FX');
+  else if (ly.console_open) parts.push('Mix open');
+  else if (ly.fx_open) parts.push('FX open');
+  if (ly.side_collapsed) parts.push('Sidebar hidden');
+  else if (ly.side_right) parts.push('Sidebar right');
+  return parts.join(' · ');
+}
+
+function renderCustomWorkspacesList(){
+  const box = $('#stCustomWorkList');
+  if (!box) return;
+  const list = Array.isArray(S.customWorkspaces) ? S.customWorkspaces : [];
+  if (!list.length) {
+    box.innerHTML = `<div class="wp-empty">Drag panels or dividers how you like, then click Save Current… to keep named layouts here.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(cw => {
+    const isOn = cw.id === S.activeCustomWorkspaceId;
+    return `<div class="wp-custom-row" data-cwid="${esc(cw.id)}">
+      <button type="button" class="wp-item${isOn ? ' on' : ''}" data-cw-apply="${esc(cw.id)}" title="Switch to ${esc(cw.name)} workspace">
+        <span style="min-width:0"><span class="wp-custom-name">${esc(cw.name)}</span><small>${esc(describeCustomWorkspace(cw))}</small></span>
+      </button>
+      <div class="wp-cacts">
+        <button type="button" class="wp-cbtn" data-cw-update="${esc(cw.id)}" title="Overwrite '${esc(cw.name)}' with current panel sizes &amp; arrangement" aria-label="Update saved workspace">${sfxIconSpan('refresh', 'xs')}</button>
+        <button type="button" class="wp-cbtn" data-cw-rename="${esc(cw.id)}" title="Rename '${esc(cw.name)}'" aria-label="Rename saved workspace">${sfxIconSpan('edit', 'xs')}</button>
+        <button type="button" class="wp-cbtn del" data-cw-delete="${esc(cw.id)}" title="Delete '${esc(cw.name)}'" aria-label="Delete saved workspace">${sfxIconSpan('close', 'xs')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function syncWorkspaceUiHighlights(){
+  const activeCustom = S.activeCustomWorkspaceId
+    ? (S.customWorkspaces || []).find(c => c.id === S.activeCustomWorkspaceId)
+    : null;
+  if (!activeCustom && S.activeCustomWorkspaceId) S.activeCustomWorkspaceId = '';
+
   const activeKey = S.dockMaxId === 'cues' ? 'cues'
                   : S.dockMaxId === 'timeline' ? 'timeline'
-                  : (S.stLayout || 'split');
+                  : (activeCustom ? '' : (S.stLayout || 'split'));
   document.querySelectorAll('#stLayoutGrp [data-lay]').forEach(b => b.classList.toggle('on', b.dataset.lay === activeKey));
-  document.querySelectorAll('#stWorkPresetList [data-wpreset]').forEach(b => b.classList.toggle('on', !S.dockMaxId && b.dataset.wpreset === S.stLayout));
+  document.querySelectorAll('#stWorkPresetList [data-wpreset]').forEach(b => b.classList.toggle('on', !S.dockMaxId && !activeCustom && b.dataset.wpreset === S.stLayout));
+  document.querySelectorAll('#stCustomWorkList [data-cw-apply]').forEach(b => b.classList.toggle('on', !!(activeCustom && b.dataset.cwApply === activeCustom.id)));
+  const wLbl = $('#stWorkBtnLbl'), wBtn = $('#stWorkBtn');
+  if (wLbl) wLbl.textContent = activeCustom ? `Layout · ${activeCustom.name}` : 'Layout';
+  if (wBtn) wBtn.title = activeCustom
+    ? `Active workspace: ${activeCustom.name} — click to switch or save custom layouts`
+    : 'Studio Workspace Layouts — save your own custom layouts; reopens just as you left it';
   const sl = $('#stSideLeftBtn'), sr = $('#stSideRightBtn');
   if (sl) sl.classList.toggle('y', !S.sideRight && !document.body.classList.contains('side-collapsed'));
   if (sr) sr.classList.toggle('y', !!S.sideRight && !document.body.classList.contains('side-collapsed'));
@@ -6306,14 +6506,27 @@ function syncWorkspaceUiHighlights(){
   }
 }
 
+function applySavedCustomWorkspace(wsId){
+  const cw = (S.customWorkspaces || []).find(c => c.id === wsId);
+  if (!cw || !cw.layout) return;
+  S.activeCustomWorkspaceId = cw.id;
+  applyLayoutSnapshotDom(cw.layout);
+  saveStudioDockPrefs({immediate: true});
+  syncWorkspaceUiHighlights();
+  setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 40);
+  toast(`Switched to "${cw.name}" workspace`, 1800);
+}
+
 function setStudioLayout(lay){
   if (lay === 'cues' || lay === 'timeline') {
     S.dockMaxId = (S.dockMaxId === lay) ? '' : lay;
+    saveStudioDockPrefs();
     renderStudioDock(true);
     setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 40);
     return;
   }
   S.dockMaxId = '';
+  S.activeCustomWorkspaceId = '';
   const preset = ['split', 'premiere', 'vertical', 'mixing'].includes(lay) ? lay : 'split';
   S.stLayout = preset;
   S.dockTree = makeDockPresetTree(preset);
@@ -6321,7 +6534,7 @@ function setStudioLayout(lay){
     if (!S.consoleOpen) { S.consoleOpen = true; $('#stMixDrawer').hidden = false; $('#stConsoleBtn').classList.add('on'); paintMixConsoleDom(); }
     if (!S.fxOpen) { S.fxOpen = true; $('#fxInspector').hidden = false; $('#stFxBtn').classList.add('on'); paintFxInspectorDom(); }
   }
-  saveStudioDockPrefs();
+  saveStudioDockPrefs({immediate: true});
   renderStudioDock(true);
   setTimeout(() => { paintSpotTime(); renderSpotView(true); }, 40);
 }
@@ -6680,12 +6893,32 @@ async function refreshWorkspace(hardReload){
 
 async function hydrateStudioBoot(){
   let wantStudio = false;
-  try { wantStudio = localStorage.getItem('searchfx.view') === 'video'; } catch (e) {}
-  if (wantStudio) {
-    S.view = 'video';
-    applyMode();
+  let diskHydrated = false;
+  try {
+    const r = await fetch('/api/workspace', {cache: 'no-store'});
+    if (r.ok) {
+      const d = await r.json();
+      if (d && d.workspace) {
+        diskHydrated = applyWorkspacePayload(d.workspace, {applyModeView: true, skipRender: false});
+        if (diskHydrated) wantStudio = (S.view === 'video');
+      }
+    }
+  } catch (e) {}
+  if (!diskHydrated) {
+    try {
+      wantStudio = localStorage.getItem('searchfx.view') === 'video';
+      const sk = localStorage.getItem('searchfx.kind');
+      if (sk === 'music' || sk === 'sfx') S.kind = sk;
+    } catch (e) {}
+    if (wantStudio) S.view = 'video';
   }
+  applyMode(false);
   await loadSpotState(!wantStudio);
+  if (S.view === 'video') {
+    renderStudioDock(true);
+    if (S.consoleOpen) paintMixConsoleDom();
+    if (S.fxOpen) paintFxInspectorDom();
+  }
 }
 
 function renderSpotView(fromPoll){
@@ -7642,6 +7875,7 @@ $('#stConsoleBtn').onclick = () => {
   S.consoleOpen = !S.consoleOpen;
   $('#stMixDrawer').hidden = !S.consoleOpen;
   $('#stConsoleBtn').classList.toggle('on', S.consoleOpen);
+  saveStudioDockPrefs();
   renderStudioDock(true);
   if (S.consoleOpen) sfxSpring($('#stMixDrawer'), {opacity: [0, 1], transform: ['translateY(-6px)', 'translateY(0px)']}, {stiffness: 460, damping: 34});
   paintMixConsoleDom();
@@ -7683,6 +7917,9 @@ if ($('#stWorkBtn')) $('#stWorkBtn').onclick = e => {
   const wm = $('#stWorkMenu');
   wm.hidden = !wm.hidden;
   if (!wm.hidden) {
+    if ($('#stSaveWorkForm')) $('#stSaveWorkForm').hidden = true;
+    S._wsEditId = '';
+    renderCustomWorkspacesList();
     syncWorkspaceUiHighlights();
     clampPopoverToViewport(wm);
     sfxSpring(wm, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
@@ -8176,6 +8413,123 @@ if ($('#stWorkPresetList')) $('#stWorkPresetList').addEventListener('click', e =
   if (!b) return;
   setStudioLayout(b.dataset.wpreset);
   $('#stWorkMenu').hidden = true;
+});
+if ($('#stSaveWorkOpenBtn')) $('#stSaveWorkOpenBtn').onclick = e => {
+  e.stopPropagation();
+  const fm = $('#stSaveWorkForm'), inp = $('#stSaveWorkInput');
+  if (!fm || !inp) return;
+  S._wsEditId = '';
+  const activeCustom = S.activeCustomWorkspaceId
+    ? (S.customWorkspaces || []).find(c => c.id === S.activeCustomWorkspaceId)
+    : null;
+  inp.value = activeCustom ? activeCustom.name : '';
+  inp.placeholder = 'Name layout (e.g. My 9:16 Edit)';
+  $('#stSaveWorkConfirmBtn').textContent = 'Save';
+  fm.hidden = false;
+  setTimeout(() => { inp.focus(); inp.select(); }, 10);
+};
+if ($('#stSaveWorkCancelBtn')) $('#stSaveWorkCancelBtn').onclick = e => {
+  e.stopPropagation();
+  S._wsEditId = '';
+  if ($('#stSaveWorkForm')) $('#stSaveWorkForm').hidden = true;
+};
+if ($('#stSaveWorkForm')) $('#stSaveWorkForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  e.stopPropagation();
+  const inp = $('#stSaveWorkInput');
+  const nm = (inp && inp.value || '').trim();
+  if (!nm) { if (inp) inp.focus(); return; }
+  const isRename = !!S._wsEditId;
+  const payload = isRename
+    ? {action: 'rename_custom', id: S._wsEditId, name: nm}
+    : {action: 'save_custom', name: nm, state: currentWorkspaceSnapshot()};
+  try {
+    const r = await fetch('/api/workspace', {method: 'POST', body: JSON.stringify(payload)});
+    const d = await r.json();
+    if (!d || !d.ok) { toast((d && d.error) || 'Could not save workspace', 2600); return; }
+    if (d.workspace) {
+      S.customWorkspaces = d.workspace.custom_workspaces || [];
+      if (d.id) S.activeCustomWorkspaceId = d.id;
+      else if (d.workspace.state && d.workspace.state.active_custom_id) S.activeCustomWorkspaceId = d.workspace.state.active_custom_id;
+    }
+    if (!isRename) S.stLayout = 'custom';
+    S._wsEditId = '';
+    $('#stSaveWorkForm').hidden = true;
+    renderCustomWorkspacesList();
+    syncWorkspaceUiHighlights();
+    saveStudioDockPrefs({localOnly: true});
+    toast(isRename ? `Renamed workspace to "${nm}"` : `Saved workspace "${nm}"`, 2200);
+  } catch (err) {
+    toast('Could not save workspace', 2400);
+  }
+});
+if ($('#stCustomWorkList')) $('#stCustomWorkList').addEventListener('click', async e => {
+  const applyBtn = e.target.closest('[data-cw-apply]');
+  if (applyBtn) {
+    e.stopPropagation();
+    applySavedCustomWorkspace(applyBtn.dataset.cwApply);
+    $('#stWorkMenu').hidden = true;
+    return;
+  }
+  const updBtn = e.target.closest('[data-cw-update]');
+  if (updBtn) {
+    e.stopPropagation();
+    const wid = updBtn.dataset.cwUpdate;
+    const cw = (S.customWorkspaces || []).find(c => c.id === wid);
+    try {
+      const r = await fetch('/api/workspace', {
+        method: 'POST',
+        body: JSON.stringify({action: 'update_custom', id: wid, state: currentWorkspaceSnapshot()}),
+      });
+      const d = await r.json();
+      if (d && d.ok && d.workspace) {
+        S.customWorkspaces = d.workspace.custom_workspaces || [];
+        S.activeCustomWorkspaceId = wid;
+        S.stLayout = 'custom';
+        renderCustomWorkspacesList();
+        syncWorkspaceUiHighlights();
+        saveStudioDockPrefs({localOnly: true});
+        toast(`Updated "${cw ? cw.name : 'workspace'}" with current layout`, 2200);
+      }
+    } catch (err) {}
+    return;
+  }
+  const renBtn = e.target.closest('[data-cw-rename]');
+  if (renBtn) {
+    e.stopPropagation();
+    const wid = renBtn.dataset.cwRename;
+    const cw = (S.customWorkspaces || []).find(c => c.id === wid);
+    const fm = $('#stSaveWorkForm'), inp = $('#stSaveWorkInput');
+    if (cw && fm && inp) {
+      S._wsEditId = wid;
+      inp.value = cw.name;
+      $('#stSaveWorkConfirmBtn').textContent = 'Rename';
+      fm.hidden = false;
+      setTimeout(() => { inp.focus(); inp.select(); }, 10);
+    }
+    return;
+  }
+  const delBtn = e.target.closest('[data-cw-delete]');
+  if (delBtn) {
+    e.stopPropagation();
+    const wid = delBtn.dataset.cwDelete;
+    const cw = (S.customWorkspaces || []).find(c => c.id === wid);
+    try {
+      const r = await fetch('/api/workspace', {
+        method: 'POST',
+        body: JSON.stringify({action: 'delete_custom', id: wid}),
+      });
+      const d = await r.json();
+      if (d && d.ok && d.workspace) {
+        S.customWorkspaces = d.workspace.custom_workspaces || [];
+        if (S.activeCustomWorkspaceId === wid) S.activeCustomWorkspaceId = '';
+        renderCustomWorkspacesList();
+        syncWorkspaceUiHighlights();
+        saveStudioDockPrefs({localOnly: true});
+        toast(`Removed "${cw ? cw.name : 'workspace'}"`, 1800);
+      }
+    } catch (err) {}
+  }
 });
 if ($('#stSideLeftBtn')) $('#stSideLeftBtn').onclick = () => {
   S.sideRight = false; S.sideCollapsed = false;
@@ -9905,6 +10259,7 @@ function openFxInspector(scope, lane){
   S.fxOpen = true;
   panel.hidden = false;
   if ($('#stFxBtn')) $('#stFxBtn').classList.add('on');
+  saveStudioDockPrefs();
   renderStudioDock(true);
   paintFxInspectorDom();
   if (!wasOpen) sfxSpring(panel, {opacity: [0, 1], transform: ['translateX(16px)', 'translateX(0px)']}, {stiffness: 440, damping: 34});
@@ -9918,6 +10273,7 @@ function toggleFxInspector(){
     S.fxOpen = false;
     panel.hidden = true;
     if ($('#stFxBtn')) $('#stFxBtn').classList.remove('on');
+    saveStudioDockPrefs();
     renderStudioDock(true);
   }
 }
@@ -11009,7 +11365,11 @@ document.addEventListener('keydown', e => {
   if (!$('#createSfxModal').hidden) { if (e.key === 'Escape') closeCreateSfxModal(); return; }
   if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
-  if ($('#stWorkMenu') && !$('#stWorkMenu').hidden && e.key === 'Escape') { $('#stWorkMenu').hidden = true; return; }
+  if ($('#stWorkMenu') && !$('#stWorkMenu').hidden && e.key === 'Escape') {
+    if ($('#stSaveWorkForm') && !$('#stSaveWorkForm').hidden) { S._wsEditId = ''; $('#stSaveWorkForm').hidden = true; return; }
+    $('#stWorkMenu').hidden = true;
+    return;
+  }
   if ($('#spotStyleMenu') && !$('#spotStyleMenu').hidden && e.key === 'Escape') { closeSpotStyleMenu(); return; }
   if ($('#appSettingsMenu') && !$('#appSettingsMenu').hidden && e.key === 'Escape') { closeAppSettingsMenu(); return; }
 

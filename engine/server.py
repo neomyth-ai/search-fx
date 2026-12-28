@@ -1498,6 +1498,7 @@ def status_payload(index):
         s["create_sfx_running"] = bool(STATE["create_sfx"]["job"].get("running"))
         s["editor"] = A.editor_settings_public(cfg)
         s["theme"] = A.theme_settings_public(cfg)
+        s["workspace"] = A.workspace_settings_public(cfg)
         s["shortcuts"] = A.shortcuts_settings_public(cfg)
         s["extensions"] = NX.extensions_status()
         s["studio"] = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
@@ -1696,6 +1697,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/theme":
             cfg = A.theme_settings_public() if APP_MODE else {"theme": "neobrutalism", "color_mode": "light", "font_family": "mono", "wallpaper": {"mode": "none", "blur": 14, "dim": 18}}
             return self._send(200, {"ok": True, "theme": cfg})
+        if u.path == "/api/workspace":
+            ws = A.workspace_settings_public() if APP_MODE else STATE.setdefault("drive_workspace", {"state": {"has_saved": False, "preset": "split"}, "custom_workspaces": []})
+            return self._send(200, {"ok": True, "workspace": ws})
         if u.path == "/api/extensions":
             return self._send(200, {"ok": True, "extensions": NX.ensure_installed_extensions_current()})
         if u.path in ("/api/agent", "/api/agent/schema"):
@@ -1984,6 +1988,39 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, {"ok": True, "theme": th})
         if u.path == "/api/shortcuts":
             return self.shortcuts_action(body)
+        if u.path == "/api/workspace":
+            act = str(body.get("action") or "save_state").strip()
+            if not APP_MODE:
+                dws = STATE.setdefault("drive_workspace", {"state": {"has_saved": False, "preset": "split"}, "custom_workspaces": []})
+                if act == "save_state" and isinstance(body.get("state"), dict):
+                    dws["state"].update(body["state"])
+                    dws["state"]["has_saved"] = True
+                return self._send(200, {"ok": True, "workspace": dws})
+            try:
+                if act == "save_state":
+                    patch = body.get("state") if isinstance(body.get("state"), dict) else body
+                    ws = A.set_workspace_state(patch)
+                    return self._send(200, {"ok": True, "workspace": ws})
+                if act == "save_custom":
+                    ws, wid = A.save_custom_workspace(
+                        name=body.get("name"),
+                        layout_state=body.get("state"),
+                        ws_id=body.get("id"),
+                    )
+                    return self._send(200, {"ok": True, "id": wid, "workspace": ws})
+                if act in ("update_custom", "rename_custom"):
+                    ws = A.update_custom_workspace(
+                        ws_id=body.get("id"),
+                        layout_state=body.get("state") if act == "update_custom" else None,
+                        new_name=body.get("name") if "name" in body else None,
+                    )
+                    return self._send(200, {"ok": True, "workspace": ws})
+                if act == "delete_custom":
+                    ws = A.delete_custom_workspace(body.get("id"))
+                    return self._send(200, {"ok": True, "workspace": ws})
+            except ValueError as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(400, {"ok": False, "error": "unknown workspace action"})
         if u.path == "/api/extensions":
             act = body.get("action") or "status"
             base_root = body.get("base_root") if os.environ.get("SFX_ALLOW_TEST_EXT_ROOT") == "1" else None
