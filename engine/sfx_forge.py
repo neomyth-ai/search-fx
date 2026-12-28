@@ -251,11 +251,14 @@ def _master_and_analyze_pcm(pcm_48k, fade_in_s=0.006, fade_out_s=0.075, target_p
     return arr, peaks, peak_offset
 
 
-def _write_staged_take(pcm_48k, prompt, duration_s, engine_id, engine_label, recipe, out_dir, idx=0):
+def _write_staged_take(pcm_48k, prompt, duration_s, engine_id, engine_label, recipe, out_dir, idx=0,
+                       fade_in_s=None, fade_out_s=None):
+    fi_use = float(fade_in_s) if fade_in_s is not None else (0.08 if duration_s >= 6.0 else 0.005)
+    fo_use = float(fade_out_s) if fade_out_s is not None else (0.24 if duration_s >= 6.0 else 0.075)
     arr, peaks, peak_offset = _master_and_analyze_pcm(
         pcm_48k,
-        fade_in_s=(0.08 if duration_s >= 6.0 else 0.005),
-        fade_out_s=(0.24 if duration_s >= 6.0 else 0.075),
+        fade_in_s=fi_use,
+        fade_out_s=fo_use,
     )
     take_id = "gen_" + uuid.uuid4().hex[:10]
     slug = _clean_slug(prompt)
@@ -640,6 +643,9 @@ def generate_local_onnx_sfx_batch(model_dir, stem_specs, steps=8, seed=-1, out_d
             "prompt": p_clean,
             "dur_s": dur_s,
             "n_vars": n_vars,
+            "lane": str(sp.get("lane") or "hits").lower(),
+            "hero_climax": bool(sp.get("hero_climax")),
+            "style_profile": sp.get("style_profile") if isinstance(sp.get("style_profile"), dict) else None,
             "cross_attn": np.concatenate([text_hidden, dur_emb], axis=1).astype(np.float32),
             "global_embed": dur_emb[:, 0, :].astype(np.float32),
         })
@@ -702,15 +708,83 @@ def generate_local_onnx_sfx_batch(model_dir, stem_specs, steps=8, seed=-1, out_d
             if len(st_44k) > want_44k:
                 st_44k = st_44k[:want_44k]
             st_48k = _resample_stereo(st_44k, SA3_SR, TARGET_SR)
+            st_48k = _polish_generated_take_for_lane(
+                st_48k,
+                lane=item.get("lane") or "hits",
+                style_profile=item.get("style_profile"),
+                hero_climax=bool(item.get("hero_climax")),
+            )
             takes_k.append(_write_staged_take(
-                st_48k, item["prompt"], item["dur_s"],
+                st_48k, item["prompt"], round(len(st_48k) / float(TARGET_SR), 3),
                 engine_id="local_ai", engine_label="Local AI",
                 recipe="Offline Stable Audio 3 SFX · %d steps · Seed %d" % (n_steps, u_seed),
                 out_dir=out_dir, idx=v_idx,
+                fade_in_s=0.18 if item.get("lane") == "ambience" else 0.008,
+                fade_out_s=0.28 if item.get("lane") == "ambience" else 0.075,
             ))
         out_map[item["key"]] = takes_k
     del dec_sess
     return out_map
+
+
+def _polish_generated_take_for_lane(pcm_48k, lane="hits", style_profile=None, hero_climax=False):
+    """Apply fast zero-phase 48 kHz broadcast EQ sculpting & leading dead-air onset trimming tailored to the
+    target lane and active Sound Design Skill (audio-mixer & cinematic-director/genre-playbooks.md rules)."""
+    arr = np.asarray(pcm_48k, dtype=np.float64)
+    if arr.ndim == 1:
+        arr = np.column_stack([arr, arr])
+    n = len(arr)
+    if n < 512:
+        return arr
+
+    ln = str(lane or "hits").lower()
+    st_prof = style_profile if isinstance(style_profile, dict) else {}
+    has_speech = bool(st_prof.get("guide_has_speech"))
+    is_vert = bool(st_prof.get("is_vertical"))
+    forge_pref = str(st_prof.get("forge_profile") or "balanced")
+
+    # 1. Trim excessive leading dead silence (< -44 dBFS) on one-shots & foley so attacks snap frame-accurately
+    if ln in ("hits", "foley", "transitions") and n > int(TARGET_SR * 0.45):
+        env = np.max(np.abs(arr), axis=1)
+        pk = float(np.max(env))
+        if pk > 1e-4:
+            thresh = pk * (0.045 if ln == "hits" else 0.03)
+            hit_i = int(np.argmax(env >= thresh))
+            pre_keep = int(TARGET_SR * (0.018 if ln == "hits" else 0.045))
+            trim_i = max(0, min(int(n * 0.35), hit_i - pre_keep))
+            if trim_i > int(TARGET_SR * 0.04) and (n - trim_i) >= int(TARGET_SR * 0.35):
+                arr = arr[trim_i:]
+                n = len(arr)
+
+    # 2. Zero-phase FFT spectral shaping (gentle musical shelves so sub-rumble is tamed without brickwall artifacts)
+    freqs = np.fft.rfftfreq(n, d=1.0 / float(TARGET_SR))
+    gain = np.ones_like(freqs, dtype=np.float64)
+    if ln == "foley":
+        # Clean sub-95 Hz room mud; add subtle 2.2-5.5 kHz close-mic tactile presence
+        low_mask = freqs < 95.0
+        gain[low_mask] *= 0.36 + 0.64 * np.clip(freqs[low_mask] / 95.0, 0.0, 1.0)
+        pres = np.exp(-0.5 * ((freqs - 3400.0) / 1600.0) ** 2)
+        gain *= (1.0 + 0.18 * pres)
+    elif ln == "ambience":
+        # Clean sub-105 Hz mud under vertical/dialogue cuts and carve a gentle 2-4 kHz voice pocket (audio-mixer rule)
+        cut_hz = 110.0 if (has_speech or is_vert) else 65.0
+        low_mask = freqs < cut_hz
+        gain[low_mask] *= 0.38 + 0.62 * np.clip(freqs[low_mask] / cut_hz, 0.0, 1.0)
+        if has_speech:
+            pocket = np.exp(-0.5 * ((freqs - 2900.0) / 950.0) ** 2)
+            gain *= (1.0 - 0.22 * pocket)
+    elif ln in ("hits", "transitions"):
+        # Clean sub-26 Hz DC while boosting 65-125 Hz small-speaker chest translation & 2.8-5.5 kHz transient snap
+        dc_mask = freqs < 26.0
+        gain[dc_mask] *= 0.35 + 0.65 * np.clip(freqs[dc_mask] / 26.0, 0.0, 1.0)
+        punch_amt = 0.34 if (hero_climax or forge_pref == "heavy" or is_vert) else 0.20
+        body_band = np.exp(-0.5 * ((freqs - 88.0) / 34.0) ** 2)
+        snap_band = np.exp(-0.5 * ((freqs - 3600.0) / 1500.0) ** 2)
+        gain *= (1.0 + punch_amt * body_band + 0.18 * snap_band)
+
+    spec = np.fft.rfft(arr, axis=0)
+    shaped = np.fft.irfft(spec * gain[:, None], n=n, axis=0)
+    return np.asarray(shaped, dtype=np.float64)
 
 
 _GENERIC_PROMPT_WORDS = {
@@ -718,84 +792,358 @@ _GENERIC_PROMPT_WORDS = {
     "deep", "big", "fast", "slow", "short", "long", "close", "distant", "ambient",
     "background", "room", "tone", "hit", "impact", "foley", "transition", "and",
     "with", "the", "for", "from", "into", "over", "under", "cut", "shot", "scene",
+    "steady", "open", "quiet", "dark", "low", "high", "hard", "warm", "cold",
+    "outdoor", "indoor", "large", "small", "cinematic", "natural", "organic",
 }
+
+# Per-cue & category Hollywood Supervising Sound Editor Semantic Guards:
+# `must_any` = required core subject/material tokens (unless pure CLAP audio similarity >= 0.45)
+# `reject`   = hard semantic contradictions (e.g. draft horses for human running, city-library voices for ancient stone temples)
+_NON_CROWD_AMBIENCE_REJECTS = (
+    "voice", "voices", "talking", "speech", "dialogue", "chatter", "chattering",
+    "library", "restaurant", "cafe", "supermarket", "mall", "airport", "applause",
+    "laughter", "laughing", "singing", "music",
+)
+_HUMAN_STEP_REJECTS = (
+    "horse", "horses", "hoof", "hooves", "gallop", "equine", "dog", "paw",
+    "monster", "dinosaur", "mech", "robot", "vehicle", "car", "drum",
+)
+
+CUE_SEMANTIC_GUARDS = {
+    "amb_hall_stone": {
+        "must_any": ("temple", "hall", "stone", "cathedral", "church", "cave", "cavern", "chamber", "crypt", "monastery", "palace", "dungeon"),
+        "reject": _NON_CROWD_AMBIENCE_REJECTS + ("city", "traffic", "street", "bird", "birds", "chorus", "dawn", "office"),
+    },
+    "amb_temple_fire": {
+        "must_any": ("temple", "fire", "torch", "flame", "hearth", "brazier", "stone", "hall", "shrine", "courtyard"),
+        "reject": _NON_CROWD_AMBIENCE_REJECTS + ("city", "traffic", "office", "car"),
+    },
+    "amb_cave_dungeon": {
+        "must_any": ("cave", "cavern", "dungeon", "underground", "tunnel", "drip", "crypt", "mine"),
+        "reject": _NON_CROWD_AMBIENCE_REJECTS + ("city", "traffic", "bird", "chorus", "office"),
+    },
+    "amb_fire_hearth": {
+        "must_any": ("fire", "flame", "flames", "burn", "burning", "campfire", "torch", "hearth", "ember", "crackle", "blaze"),
+        "reject": _NON_CROWD_AMBIENCE_REJECTS + ("traffic", "office"),
+    },
+    "amb_forest_day": {"must_any": ("forest", "wood", "woods", "tree", "trees", "leaves", "jungle", "bush", "bird", "breeze"), "reject": _NON_CROWD_AMBIENCE_REJECTS + ("traffic", "office", "indoor")},
+    "amb_forest_night": {"must_any": ("night", "cricket", "crickets", "forest", "woods", "owl", "wind", "insect"), "reject": _NON_CROWD_AMBIENCE_REJECTS + ("dawn", "morning", "traffic", "office")},
+    "amb_jungle_ancient": {"must_any": ("jungle", "forest", "trees", "leaves", "woods", "tropical", "wind", "wildlife"), "reject": _NON_CROWD_AMBIENCE_REJECTS + ("traffic", "city", "office")},
+    "amb_battlefield_smoke": {"must_any": ("wind", "fire", "ember", "rumble", "smoke", "storm", "dust", "desolate", "barren"), "reject": _NON_CROWD_AMBIENCE_REJECTS + ("office", "library", "restaurant", "dawn", "chorus")},
+    "amb_wind_mountain": {"must_any": ("wind", "gust", "breeze", "mountain", "desert", "howl", "cold", "air"), "reject": _NON_CROWD_AMBIENCE_REJECTS + ("traffic", "office", "indoor")},
+    "amb_rain_night": {"must_any": ("rain", "rainfall", "drizzle", "shower", "wet", "downpour", "storm"), "reject": _NON_CROWD_AMBIENCE_REJECTS},
+    "amb_rain_heavy": {"must_any": ("rain", "downpour", "storm", "rainstorm", "thunder"), "reject": _NON_CROWD_AMBIENCE_REJECTS},
+    "amb_thunder_sky": {"must_any": ("thunder", "storm", "lightning", "rumble", "wind"), "reject": _NON_CROWD_AMBIENCE_REJECTS},
+    "amb_room_quiet": {"must_any": ("room", "interior", "tone", "air", "quiet", "house", "apartment"), "reject": _NON_CROWD_AMBIENCE_REJECTS + ("traffic", "crowd", "thunder", "explosion")},
+    "hit_sword_blade": {
+        "must_any": ("sword", "swords", "blade", "blades", "knife", "dagger", "katana", "saber", "axe", "spear", "steel", "clang", "slash", "shing", "clash", "parry", "weapon"),
+        "reject": ("gun", "gunshot", "pistol", "rifle", "laser", "blaster", "car", "glass", "boing", "gore", "guts", "splatter", "squelch", "drop"),
+    },
+    "hit_mace_heavy": {
+        "must_any": ("mace", "club", "hammer", "smash", "crush", "slam", "impact", "thud", "heavy", "metal", "stone", "armor"),
+        "reject": ("gun", "laser", "ui", "click", "glass", "typing"),
+    },
+    "hit_arrow_bow": {
+        "must_any": ("arrow", "bow", "bowstring", "twang", "whiz", "projectile", "spear", "dart"),
+        "strict_must": True,
+        "reject": ("gun", "rifle", "laser", "car"),
+    },
+    "hit_rock_crumble": {
+        "must_any": ("rock", "rocks", "stone", "boulder", "debris", "rubble", "crumble", "collapse", "smash", "earth", "crack"),
+        "reject": ("glass", "ui", "click", "laser"),
+    },
+    "hit_shockwave_divine": {
+        "must_any": ("boom", "shockwave", "thunder", "explosion", "blast", "impact", "sub", "drop", "surge", "wave"),
+        "reject": ("ui", "click", "typing", "cartoon"),
+    },
+    "hit_body_fall": {
+        "must_any": ("body", "fall", "thud", "drop", "hit", "ground", "floor", "slam", "impact"),
+        "reject": ("gun", "laser", "bell", "glass"),
+    },
+    "hit_punch_fight": {
+        "must_any": ("punch", "body", "fight", "hit", "slap", "kick", "smack", "thud", "combat", "flesh", "impact"),
+        "reject": ("gun", "laser", "car", "bell", "chirp"),
+    },
+    "hit_bell_gong": {
+        "must_any": ("bell", "gong", "chime", "bowl", "cymbal", "temple", "ring", "tolling"),
+        "strict_must": True,
+        "reject": ("gun", "car", "crash", "punch", "explosion"),
+    },
+    "hit_fire_burst": {
+        "must_any": ("fire", "fireball", "flame", "torch", "flare", "ignite", "ignition", "burn", "blaze"),
+        "strict_must": True,
+        "reject": ("water", "splash", "ui", "click", "bell"),
+    },
+    "hit_door_wood": {"must_any": ("door", "wood", "wooden", "creak", "latch", "slam", "close", "cabinet"), "reject": ("gun", "laser", "explosion")},
+    "hit_door_metal": {"must_any": ("gate", "door", "metal", "iron", "steel", "prison", "cell", "clang", "latch"), "reject": ("wood_only", "ui", "bird")},
+    "hit_glass_break": {"must_any": ("glass", "shatter", "window", "bottle", "break", "smash", "shard"), "reject": ("bell", "wood")},
+    "hit_water_splash": {"must_any": ("water", "splash", "plunge", "wave", "liquid", "dive"), "reject": ("fire", "flame", "gun")},
+    "fol_run_chase": {
+        "must_any": ("run", "running", "sprint", "jog", "chase", "footstep", "footsteps", "feet"),
+        "reject": _HUMAN_STEP_REJECTS + ("walk", "walking", "stroll", "slow", "shuffle"),
+    },
+    "fol_walk_stone": {
+        "must_any": ("footstep", "footsteps", "walk", "walking", "step", "steps", "boot", "shoe", "feet"),
+        "reject": _HUMAN_STEP_REJECTS,
+    },
+    "fol_barefoot_dirt": {
+        "must_any": ("footstep", "footsteps", "step", "steps", "dirt", "earth", "sand", "gravel", "mud", "barefoot", "leather", "ground"),
+        "reject": _HUMAN_STEP_REJECTS + ("asphalt", "concrete", "heel", "heels", "metal_stairs"),
+    },
+    "fol_walk_snow": {"must_any": ("snow", "ice", "crust", "footstep", "footsteps", "crunch"), "reject": _HUMAN_STEP_REJECTS},
+    "fol_horse_ride": {"must_any": ("horse", "horses", "hoof", "hooves", "gallop", "trot", "cavalry"), "strict_must": True, "reject": ("car", "motorcycle", "engine")},
+    "fol_cloth_move": {"must_any": ("cloth", "fabric", "robe", "coat", "cape", "clothing", "rustle", "jacket", "movement", "garment"), "reject": ("horse", "car", "gun", "explosion")},
+    "fol_armor_leather": {"must_any": ("armor", "armour", "leather", "strap", "chainmail", "shield", "sheath", "scabbard", "buckle", "gear", "weapon", "metal"), "reject": ("car", "typing", "phone")},
+    "fol_torch_crackle": {"must_any": ("torch", "fire", "flame", "crackle", "lamp", "burn", "ember"), "reject": ("water", "car", "typing")},
+    "fol_birds_wings": {
+        "must_any": ("wing", "wings", "flap", "flapping", "flutter", "bird", "birds", "crow", "pigeon", "eagle", "feather"),
+        "strict_must": True,
+        "reject": ("car", "gun", "explosion", "plastic", "urban", "paper", "horse", "horses", "hoof", "hooves", "gallop", "dog"),
+    },
+    "fol_chains_metal": {"must_any": ("chain", "chains", "shackle", "rattle", "metal", "iron", "clink", "key", "keys"), "reject": ("horse", "bird", "water")},
+    "fol_liquid_pour": {"must_any": ("pour", "pouring", "liquid", "water", "drink", "cup", "glass", "trickle", "splash"), "reject": ("fire", "gun", "car")},
+}
+
+
+def _tokenize_sound_hay(text):
+    raw = str(text or "").lower()
+    # Split camelCase library prefixes like `FEETHors_Draft` or `FOLYMisc_FabricMask` cleanly too!
+    spaced = re.sub(r"([a-z])([A-Z])", r"\1 \2", str(text or "")).lower()
+    toks = set(re.findall(r"[a-z0-9]{3,}", raw + " " + spaced))
+    return raw, toks
+
+
+def _guard_for_cue(cue):
+    bid = str((cue or {}).get("bank_id") or "").strip()
+    if bid in CUE_SEMANTIC_GUARDS:
+        return CUE_SEMANTIC_GUARDS[bid]
+    q_low = ("%s %s" % ((cue or {}).get("label") or "", (cue or {}).get("query") or "")).lower()
+    ln = str((cue or {}).get("lane") or "hits").lower()
+    if "running" in q_low and ("footstep" in q_low or "step" in q_low):
+        return CUE_SEMANTIC_GUARDS["fol_run_chase"]
+    if ("footstep" in q_low or "walking" in q_low) and "horse" not in q_low:
+        return CUE_SEMANTIC_GUARDS["fol_walk_stone"]
+    if ln == "ambience" and "crowd" not in q_low and "market" not in q_low and "chatter" not in q_low:
+        return {"must_any": (), "reject": _NON_CROWD_AMBIENCE_REJECTS}
+    return {"must_any": (), "reject": ()}
+
+
+def count_cue_anchor_matches(cue, text_hay):
+    """Count how many concrete physical subject/material tokens `text_hay` shares with `cue`."""
+    raw_h, cand_toks = _tokenize_sound_hay(text_hay)
+    guard = _guard_for_cue(cue)
+    must_any = tuple(guard.get("must_any") or ())
+    hits = 0
+    if must_any:
+        for m in must_any:
+            if m in cand_toks or (len(m) >= 5 and m in raw_h):
+                hits += 1
+    q_words = {
+        w for w in re.findall(r"[a-z]{3,}", ("%s %s" % (cue.get("label") or "", cue.get("query") or "")).lower())
+        if w not in _GENERIC_PROMPT_WORDS
+    }
+    hits += len(q_words & cand_toks)
+    return hits
+
+
+def offline_record_contradicts_cue(cue, rec_or_cand, style_profile=None):
+    """Return non-empty contradiction reason if an offline library record semantically clashes with `cue`
+    or the active Sound Design Skill / detected World Era (e.g. horse hooves for human running, city library voices
+    for ancient stone temples, modern asphalt/cars in mythic period scenes, or raw 4-ch Ambisonic B-format)."""
+    rec = rec_or_cand or {}
+    hay_str = "%s %s %s %s" % (
+        rec.get("name") or "",
+        rec.get("rel") or "",
+        rec.get("desc") or "",
+        " ".join(rec.get("tags") or ()),
+    )
+    raw_h, toks = _tokenize_sound_hay(hay_str)
+
+    # 1. Reject raw multi-channel (>2ch) or un-decoded Ambisonic B-format files for stereo spotting
+    if int(rec.get("ch") or 2) > 2 or any(b in raw_h for b in ("ambisonic", "b-format", "b_format", "fuma", "ambix")):
+        return "raw multi-channel ambisonic recording"
+
+    # 2. Active Sound Design Skill & World-Era restraint bans (never ban a word the cue/user explicitly asked for!)
+    explicit_q = set(re.findall(r"[a-z0-9]{3,}", ("%s %s" % ((cue or {}).get("query") or "", (cue or {}).get("label") or "")).lower()))
+    inapp = (set((style_profile or {}).get("inappropriate_terms") or ()) | set((cue or {}).get("exclude_terms") or ())) - explicit_q
+    for bad in inapp:
+        b = str(bad).strip().lower()
+        if not b:
+            continue
+        if b in toks or (len(b) >= 5 and b in raw_h):
+            return "clashes with %s world/style restraint (%s)" % ((style_profile or {}).get("short_name") or "era", b)
+
+    # 3. Cue-specific hard semantic contradictions (e.g. FEETHors / Draft Horse on human footsteps, voices in room tone)
+    guard = _guard_for_cue(cue)
+    for rej in (guard.get("reject") or ()):
+        rj = str(rej).strip().lower()
+        if not rj:
+            continue
+        if rj in toks or (len(rj) >= 5 and rj in raw_h) or (rj == "horse" and "feethors" in raw_h):
+            return "contradicts shot subject (%s)" % rj
+    return ""
 
 
 def apply_style_to_sfx_prompt(prompt, lane="hits", style_profile=None):
     """Steer any AI or Hybrid Forger prompt using the active Sound Design Skill's sonic directive."""
-    p = str(prompt or "cinematic sound effect").strip()
+    p = str(prompt or "isolated studio sound effect").strip()
     if not style_profile or not isinstance(style_profile, dict):
         return p
     directive = str(style_profile.get("ai_directive") or "").strip()
     if not directive:
         return p
-    # Avoid duplicating directive if already appended by In-Out Video Analyzer
     low_p = p.lower()
     if directive[:24].lower() in low_p:
         return p
     lane_prefix = {
-        "foley": "close tactile foley: ",
-        "ambience": "continuous environmental ambience: ",
-        "transitions": "cinematic cut transition: ",
-        "hits": "",
+        "foley": "close tactile foley recording: ",
+        "ambience": "continuous environmental room and location air: ",
+        "transitions": "organic cut transition movement: ",
+        "hits": "focused physical impact recording: ",
     }.get(str(lane or "hits").lower(), "")
-    return "%s%s, %s" % (lane_prefix, p, directive)
+    return "%s%s, %s. Isolated sound effect, no music, no speech." % (lane_prefix, p, directive)
 
 
-def evaluate_offline_cue_appropriateness(cue, style_profile=None):
-    """Audit whether the offline library candidate placed on `cue` is truly appropriate for the shot & active
-    Sound Design Skill. Returns `(is_appropriate, reason_if_not)`.
-    Inappropriate offline SFX or foley cues are automatically replaced by the onboarded Local AI model!"""
-    cands = cue.get("candidates") or []
+def build_hollywood_ai_prompt(cue, style_profile=None):
+    """Construct a shot-specific, physically grounded prompt for Stable Audio 3.0 Small SFX combining:
+    1) the cue's physical action & material,
+    2) visual context from the actual shot (environment, framing distance, motion energy, world era), and
+    3) the active Hollywood Sound Design Skill's material & restraint rules (zero generic AI buzzwords)."""
+    ln = str((cue or {}).get("lane") or "hits").lower()
+    base_q = str((cue or {}).get("query") or (cue or {}).get("label") or "physical sound effect").strip()
+    ctx = (cue or {}).get("shot_context") if isinstance((cue or {}).get("shot_context"), dict) else {}
+    era = str(ctx.get("world_era") or (cue or {}).get("world_era") or (style_profile or {}).get("world_era") or "contemporary")
+    motion = str(ctx.get("motion") or "kinetic")
+    framing = str(ctx.get("framing") or "medium/wide")
+    envs = [str(e).lower() for e in (ctx.get("env") or ()) if e]
+    is_climax = bool((cue or {}).get("hero_climax"))
+
+    parts = []
+    if ln == "foley":
+        persp = "Close-mic dry foley stage recording" if framing == "close-up" else "Natural perspective physical foley recording"
+        parts.append("%s of %s" % (persp, base_q))
+    elif ln == "ambience":
+        parts.append("Continuous seamless environmental ambience of %s, steady natural acoustic floor" % base_q)
+    elif ln == "transitions":
+        parts.append("Organic physical transition sound of %s, smooth dynamic swell and crisp stop" % base_q)
+    else:
+        if is_climax or motion == "explosive":
+            parts.append("High-energy close physical impact of %s, sharp transient attack with deep resonant low-end weight" % base_q)
+        else:
+            parts.append("Crisp physical spot sound effect of %s, clean transient attack and natural decay" % base_q)
+
+    # Acoustic space cue from the shot's visual environment (without bleeding unwanted crowd/bird noise into dry hits)
+    if envs and ln in ("hits", "foley"):
+        top_env = envs[0]
+        if any(k in top_env for k in ("temple", "stone hall", "cave", "dungeon")):
+            parts.append("subtle natural stone chamber reflection")
+        elif any(k in top_env for k in ("rain", "ocean", "river", "water")):
+            parts.append("damp wet surface texture")
+        elif any(k in top_env for k in ("forest", "jungle", "village", "mountain", "battlefield")):
+            parts.append("open outdoor earth acoustics")
+
+    if era == "period_mythic":
+        parts.append("authentic ancient iron, bronze, stone, timber, leather and natural fire materials only")
+    elif style_profile and style_profile.get("ai_directive"):
+        parts.append(str(style_profile["ai_directive"]))
+
+    parts.append("clean isolated 48kHz studio sound effect, no music, no speech, no vocals")
+    return ", ".join(parts)
+
+
+def _evaluate_single_candidate(cue, cand, prior_reuse=0, style_profile=None):
+    """Evaluate one offline candidate against Hollywood relevance, skill/era restraint, duration envelope,
+    and calibrated CLAP listening confidence (closing the old BM25 `kw >= 2.4` false-pass loophole)."""
+    ln = str(cue.get("lane") or "hits").lower()
+    contradiction = offline_record_contradicts_cue(cue, cand, style_profile=style_profile)
+    if contradiction:
+        return False, contradiction
+
+    max_reuse = 1 if ln in ("hits", "transitions", "foley") else 2
+    if int(prior_reuse or 0) >= max_reuse:
+        return False, "offline file already used on an earlier shot"
+
+    span = max(0.25, float(cue.get("end") or 2.0) - float(cue.get("start") or 0.0))
+    cand_dur = float(cand.get("dur") or 0.0)
+    bid = str(cue.get("bank_id") or "")
+    is_loco = bid in ("fol_walk_stone", "fol_barefoot_dirt", "fol_run_chase", "fol_walk_snow", "fol_horse_ride")
+    if ln == "ambience" and span >= 2.5 and 0.0 < cand_dur < min(4.0, span * 0.45):
+        return False, "offline ambience too short (%.1fs) for %.1fs scene bed" % (cand_dur, span)
+    if is_loco and span >= 2.0 and 0.0 < cand_dur < min(2.0, span * 0.58):
+        return False, "single-step offline sample (%.2fs) too short for %.1fs movement shot" % (cand_dur, span)
+    if ln == "foley" and span >= 1.4 and 0.0 < cand_dur < min(0.90, span * 0.38):
+        return False, "offline foley clip too short (%.2fs) for %.1fs action" % (cand_dur, span)
+
+    cand_hay = "%s %s %s" % (cand.get("name") or "", cand.get("rel") or "", cand.get("desc") or "")
+    guard = _guard_for_cue(cue)
+    must_any = tuple(guard.get("must_any") or ())
+    _, cand_toks = _tokenize_sound_hay(cand_hay)
+    raw_h = cand_hay.lower()
+
+    snd = float(cand.get("sound") or 0.0)
+    lbl = float(cand.get("label") or 0.0)
+
+    if must_any:
+        must_hits = sum(1 for m in must_any if (m in cand_toks or (len(m) >= 5 and m in raw_h)))
+        strict_must = bool(guard.get("strict_must"))
+        if must_hits == 0 and (strict_must or snd < 0.46):
+            return False, "offline file missing required subject/material (%s)" % "/".join(must_any[:3])
+
+    anchor_hits = count_cue_anchor_matches(cue, cand_hay)
+
+    # Calibrated CLAP neural listening gate (no longer lets weak `snd=0.18..0.28` or accidental BM25 `kw` slip through!)
+    if snd > 0.0 or lbl > 0.0:
+        if ln == "foley":
+            if (snd >= 0.35 and anchor_hits >= 1) or (snd >= 0.305 and anchor_hits >= 2) or snd >= 0.44:
+                return True, ""
+            return False, "weak offline foley acoustic match (CLAP %.2f)" % snd
+        if ln in ("hits", "transitions"):
+            if (snd >= 0.36 and anchor_hits >= 1) or (snd >= 0.315 and anchor_hits >= 2) or snd >= 0.45:
+                return True, ""
+            return False, "weak offline impact acoustic match (CLAP %.2f)" % snd
+        # ambience
+        if (snd >= 0.34 and anchor_hits >= 1) or (snd >= 0.295 and anchor_hits >= 2) or snd >= 0.43:
+            return True, ""
+        return False, "weak offline ambience acoustic match (CLAP %.2f)" % snd
+
+    # Keyword-only unlistened library fallback: require >= 2 concrete non-generic physical subject/material words
+    if anchor_hits >= 2:
+        return True, ""
+    return False, "unlistened offline file lacks strong subject/material match"
+
+
+def evaluate_offline_cue_appropriateness(cue, style_profile=None, promote_alternatives=True):
+    """Audit whether `cue` has a genuinely Hollywood-appropriate offline sound for this shot & Sound Design Skill.
+    If candidate #0 fails (e.g. over-reused or weak acoustic score) and `promote_alternatives` is True, checks
+    candidates #1..#7 for a genuinely strong unused match before triggering bespoke Local AI generation."""
+    cands = list(cue.get("candidates") or [])
     if not cands:
         return False, "no offline match found"
-    top = cands[0]
-    ln = str(cue.get("lane") or "hits").lower()
-    cand_text = ("%s %s" % (top.get("name") or "", top.get("rel") or "")).lower()
 
-    # 1. Sound Design Skill Taboo / Era / Restraint check
-    inapp_terms = set((style_profile or {}).get("inappropriate_terms") or ())
-    if inapp_terms:
-        cand_toks = set(re.findall(r"[a-z0-9_]{3,}", cand_text))
-        for bad in inapp_terms:
-            b_clean = str(bad).strip().lower()
-            if b_clean and (b_clean in cand_toks or b_clean in cand_text):
-                return False, "clashes with %s restraint (%s)" % ((style_profile or {}).get("short_name") or "style", b_clean)
+    used_counts_map = cue.get("_session_used_paths")
+    c0_path = cands[0].get("path") or ""
+    tracked_c0 = int(used_counts_map.get(c0_path, 0)) if isinstance(used_counts_map, dict) else (1 if isinstance(used_counts_map, set) and c0_path in used_counts_map else 0)
+    eff_reuse0 = max(int(cue.get("_prior_reuse") or 0), tracked_c0)
 
-    # 2. Repetitive over-reuse fatigue (>= 2 prior placements of the exact same offline WAV on this cut)
-    if int(cue.get("_prior_reuse") or 0) >= 2:
-        return False, "offline file over-reused on timeline"
-
-    # 3. Duration / envelope appropriateness for continuous foley & ambience portions
-    span = max(0.25, float(cue.get("end") or 2.0) - float(cue.get("start") or 0.0))
-    cand_dur = float(top.get("dur") or 0.0)
-    if ln in ("foley", "ambience") and span >= 1.5 and 0.0 < cand_dur < min(0.55, span * 0.32):
-        return False, "offline clip too short (%.2fs) for %.1fs %s portion" % (cand_dur, span, ln)
-
-    # 4. Acoustic & semantic confidence + material/action alignment
-    snd = float(top.get("sound") or 0.0)
-    lbl = float(top.get("label") or 0.0)
-    kw = float(top.get("kw") or 0.0)
-    q_words = {
-        w for w in re.findall(r"[a-z]{3,}", str(cue.get("query") or cue.get("label") or "").lower())
-        if w not in _GENERIC_PROMPT_WORDS
-    }
-    cand_words = set(re.findall(r"[a-z]{3,}", cand_text))
-    overlap = len(q_words & cand_words)
-
-    # Foley requires concrete physical action/surface alignment or strong CLAP listening score (>= 0.27)
-    if ln == "foley":
-        if snd >= 0.27 or lbl >= 0.31 or (kw >= 2.6 and overlap >= 1) or overlap >= 2:
-            return True, ""
-        if overlap == 1 and (snd >= 0.19 or lbl >= 0.22 or kw >= 1.5):
-            return True, ""
-        return False, "offline foley match lacks physical surface/action fit"
-
-    if snd >= 0.25 or lbl >= 0.29 or kw >= 2.4:
+    ok0, reason0 = _evaluate_single_candidate(
+        cue, cands[0], prior_reuse=eff_reuse0, style_profile=style_profile,
+    )
+    if ok0:
         return True, ""
-    if overlap >= 1 and (snd >= 0.17 or lbl >= 0.20 or kw >= 1.1 or (snd == 0.0 and lbl == 0.0)):
-        return True, ""
-    return False, "weak offline acoustic & keyword match"
+
+    if promote_alternatives and len(cands) > 1:
+        for alt_idx in range(1, min(8, len(cands))):
+            alt = cands[alt_idx]
+            ap = alt.get("path") or ""
+            alt_reuse = int(used_counts_map.get(ap, 0)) if isinstance(used_counts_map, dict) else (1 if isinstance(used_counts_map, set) and ap in used_counts_map else 0)
+            ok_alt, _ = _evaluate_single_candidate(cue, alt, prior_reuse=alt_reuse, style_profile=style_profile)
+            if ok_alt:
+                promoted = [alt] + cands[:alt_idx] + cands[alt_idx + 1:]
+                cue["candidates"] = promoted
+                cue["selected"] = 0
+                return True, ""
+
+    return False, reason0
 
 
 def _cue_has_strong_library_match(cue, style_profile=None):
@@ -807,17 +1155,44 @@ def _stem_dedup_key(cue):
     ln = str(cue.get("lane") or "hits").lower()
     base = str(cue.get("label") or cue.get("query") or ln).strip().lower()
     slug = re.sub(r"[^a-z0-9]+", "_", base).strip("_")
-    return "%s::%s" % (ln, slug[:42] or "cue")
+    ctx = cue.get("shot_context") if isinstance(cue.get("shot_context"), dict) else {}
+    mot = "climax" if cue.get("hero_climax") else ("exp" if ctx.get("motion") == "explosive" else "std")
+    return "%s::%s::%s" % (ln, slug[:36] or "cue", mot)
 
 
 def _target_stem_duration(cues_group, lane):
     spans = [max(0.8, float(c.get("end") or 2.0) - float(c.get("start") or 0.0)) for c in cues_group]
     hi = max(spans) if spans else 2.5
     if lane in ("ambience", "music"):
-        return round(min(10.0, max(4.5, hi)), 1)
+        return round(min(7.5, max(4.5, hi)), 1)
     if lane == "transitions":
-        return round(min(5.0, max(1.8, hi + 0.5)), 1)
-    return round(min(4.5, max(1.6, hi + 0.4)), 1)
+        return round(min(3.6, max(1.6, hi + 0.4)), 1)
+    if lane == "foley":
+        return round(min(4.8, max(1.8, hi + 0.3)), 1)
+    return round(min(3.6, max(1.6, hi + 0.35)), 1)
+
+
+def _rerank_takes_with_clap(takes_list, target_query, index):
+    """When CLAP audio listening is loaded and >=2 AI variations were synthesized, listen to the generated
+    48 kHz WAVs with CLAP and put the highest-scoring acoustic match first!"""
+    if not takes_list or len(takes_list) < 2 or index is None:
+        return takes_list
+    clap = getattr(index, "clap", None)
+    if clap is None or not hasattr(clap, "embed_text") or not hasattr(clap, "embed_audio"):
+        return takes_list
+    paths = [t.get("path") for t in takes_list if t.get("path") and os.path.isfile(t.get("path"))]
+    if len(paths) != len(takes_list):
+        return takes_list
+    try:
+        q_vec = clap.embed_text([str(target_query or "sound effect")])[0]
+        a_vecs = clap.embed_audio(paths)
+        if a_vecs is None or len(a_vecs) != len(takes_list):
+            return takes_list
+        sims = [float(np.dot(a_vecs[i], q_vec)) for i in range(len(takes_list))]
+        order = sorted(range(len(takes_list)), key=lambda i: -sims[i])
+        return [takes_list[i] for i in order]
+    except Exception:
+        return takes_list
 
 
 def auto_create_cues_for_spot_session(
@@ -854,11 +1229,18 @@ def auto_create_cues_for_spot_session(
             for c in target_cues:
                 cue_reasons[id(c)] = "no offline library connected"
         else:
+            session_used_paths = {}
             for c in cues:
                 if c.get("lane") in ("vo", "music"):
                     continue
-                is_app, why_not = evaluate_offline_cue_appropriateness(c, style_profile=style_profile)
-                if not is_app:
+                c["_session_used_paths"] = session_used_paths
+                is_app, why_not = evaluate_offline_cue_appropriateness(c, style_profile=style_profile, promote_alternatives=True)
+                c.pop("_session_used_paths", None)
+                if is_app:
+                    top_p = ((c.get("candidates") or [{}])[0]).get("path")
+                    if top_p:
+                        session_used_paths[top_p] = session_used_paths.get(top_p, 0) + 1
+                else:
                     target_cues.append(c)
                     cue_reasons[id(c)] = why_not
         if not target_cues:
@@ -944,25 +1326,33 @@ def auto_create_cues_for_spot_session(
         for k in ordered_keys:
             grp = groups[k]
             rep_c = grp[0]
-            raw_p = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            ln_k = str(rep_c.get("lane") or "hits").lower()
+            is_hero = any(bool(g_c.get("hero_climax")) for g_c in grp)
+            want_vars = 2 if (len(grp) >= 2 and ln_k in ("hits", "foley")) else 1
             specs.append({
                 "key": k,
-                "prompt": apply_style_to_sfx_prompt(raw_p, lane=rep_c.get("lane") or "hits", style_profile=style_profile),
-                "duration_s": _target_stem_duration(grp, rep_c.get("lane") or "hits"),
-                "variations": 1,
+                "prompt": build_hollywood_ai_prompt(rep_c, style_profile=style_profile),
+                "duration_s": _target_stem_duration(grp, ln_k),
+                "variations": want_vars,
+                "lane": ln_k,
+                "hero_climax": is_hero,
+                "style_profile": style_profile,
             })
         takes_by_key = generate_local_onnx_sfx_batch(
             model_dir=model_dir or sfxgen_model_dir(data_root),
-            stem_specs=specs, steps=8, out_dir=stg, progress=progress,
+            stem_specs=specs, steps=10, out_dir=stg, progress=progress,
         )
+        for k in ordered_keys:
+            if k in takes_by_key and len(takes_by_key[k]) >= 2:
+                rep_q = str(groups[k][0].get("query") or groups[k][0].get("label") or "")
+                takes_by_key[k] = _rerank_takes_with_clap(takes_by_key[k], rep_q, index)
     else:  # cloud_byok
         for idx_k, k in enumerate(ordered_keys):
             grp = groups[k]
             rep_c = grp[0]
             if progress:
                 progress("create_cloud", idx_k + 1, len(ordered_keys))
-            raw_p = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
-            prompt_k = apply_style_to_sfx_prompt(raw_p, lane=rep_c.get("lane") or "hits", style_profile=style_profile)
+            prompt_k = build_hollywood_ai_prompt(rep_c, style_profile=style_profile)
             dur_k = _target_stem_duration(grp, rep_c.get("lane") or "hits")
             takes_by_key[k] = generate_cloud_byok_sfx(
                 api_key=elevenlabs_key, prompt=prompt_k, duration_s=dur_k,

@@ -662,19 +662,25 @@ check("Option A (`smart` / Smart Fill with ZERO sound library folders connected)
 # Create a narrow mismatched offline library (only modern cyber/computer sounds!) and spot with `mythic_epic` + `smart`
 MISMATCH_LIB = os.path.join(W, "Mismatched_Modern_Vault")
 make_stereo_wav(os.path.join(MISMATCH_LIB, "SciFi", "Modern_Cyber_Computer_Laser_Interface.wav"), 880.0, dur=0.35)
-for _ in range(50):
+for _ in range(250):
     st_s = api("api/status")
-    if not (st_s.get("sync") or {}).get("running") and not (st_s.get("sync") or {}).get("queue"):
+    locs_s = list(st_s.get("locations") or [])
+    sync_s = st_s.get("sync") or {}
+    if not locs_s and st_s.get("files") == 0 and not sync_s.get("running"):
         break
-    time.sleep(0.1)
-for loc_item in list((api("api/status").get("locations") or [])):
-    api("api/locations", {"action": "remove", "id": loc_item["id"]})
+    if not sync_s.get("running") and not sync_s.get("queue"):
+        for loc_item in locs_s:
+            try:
+                api("api/locations", {"action": "remove", "id": loc_item["id"]})
+            except Exception:
+                pass
+    time.sleep(0.12)
 api("api/locations", {"action": "add", "path": MISMATCH_LIB, "name": "Mismatched Modern Vault"})
-for _ in range(60):
+for _ in range(120):
     st_mm = api("api/status")
     if st_mm.get("files") == 1 and not (st_mm.get("sync") or {}).get("running"):
         break
-    time.sleep(0.1)
+    time.sleep(0.12)
 
 mm_spot = api("api/spot", {
     "action": "analyze",
@@ -768,6 +774,54 @@ check("Premiere/Resolve `lift_range` clears In->Out without shifting downstream 
       and rip_res.get("ok") is True and io2_shifted is not None
       and abs(float(io2_shifted.get("timeline_in") or 0) - 1.1) < 0.08,
       {"lifted": lift_res.get("lifted_count"), "rippled": rip_res.get("rippled_count"), "io2_new_in": (io2_shifted or {}).get("timeline_in")})
+
+# 7. Hollywood Semantic Guard & Shot-Specific AI Prompting checks (real production regressions)
+import spotter as SP_MOD
+mythic_prof = dict(SP_MOD.SOUND_DESIGN_STYLES_BY_ID["mythic_epic"], world_era="period_mythic", is_vertical=True, guide_has_speech=True)
+ok_horse, why_horse = FG.evaluate_offline_cue_appropriateness(
+    {
+        "bank_id": "fol_run_chase", "lane": "foley", "start": 0.0, "end": 3.5,
+        "label": "Running Footsteps", "query": "fast human running footsteps on dirt gravel ground foley",
+        "candidates": [{"name": "FEETHors_Draft Horse Walk On Grass", "rel": "Animals/FEETHors_Draft Horse Walk.wav", "dur": 4.0, "sound": 0.29, "label": 0.55, "kw": 19.2}],
+    },
+    style_profile=mythic_prof,
+)
+ok_lib_voices, why_lib_voices = FG.evaluate_offline_cue_appropriateness(
+    {
+        "bank_id": "amb_hall_stone", "lane": "ambience", "start": 0.0, "end": 12.0,
+        "label": "Large Stone Hall / Temple", "query": "large reverberant stone hall room tone echoing air",
+        "candidates": [{"name": "room tone, Vyborg, city library, voices", "rel": "Ambience/Vyborg_city_library_voices.wav", "dur": 18.0, "sound": 0.31, "label": 0.27, "kw": 17.6}],
+    },
+    style_profile=mythic_prof,
+)
+ok_dry_whoosh, why_dry_whoosh = FG.evaluate_offline_cue_appropriateness(
+    {
+        "bank_id": "hit_fire_burst", "lane": "hits", "start": 0.0, "end": 2.0,
+        "label": "Fire Flare / Torch Whoosh", "query": "roaring fireball flame whoosh torch flare burst",
+        "candidates": [{"name": "4_Classical_Whoosh_Soft_Elements", "rel": "Whooshes/Classical_Whoosh_Soft.wav", "dur": 1.8, "sound": 0.41, "label": 0.05, "kw": 14.6}],
+    },
+    style_profile=mythic_prof,
+)
+ok_ambisonic, why_ambisonic = FG.evaluate_offline_cue_appropriateness(
+    {
+        "bank_id": "hit_bell_gong", "lane": "hits", "start": 0.0, "end": 2.5,
+        "label": "Temple Bell / Gong Hit", "query": "resonant bronze temple bell chime deep ring",
+        "candidates": [{"name": "AMBISONIC_A SD INT Metal Impact Resonance", "rel": "Raw/AMBISONIC_Metal.wav", "ch": 4, "dur": 2.5, "sound": 0.38, "label": 0.41, "kw": 23.9}],
+    },
+    style_profile=mythic_prof,
+)
+holly_prompt = FG.build_hollywood_ai_prompt(
+    {
+        "bank_id": "hit_sword_blade", "lane": "hits", "hero_climax": True,
+        "label": "Blade / Weapon Clash", "query": "sharp metal sword blade slash clang impact",
+        "shot_context": {"env": ["Firelit Temple / Courtyard"], "motion": "explosive", "framing": "close-up", "world_era": "period_mythic"},
+    },
+    style_profile=mythic_prof,
+)
+check("Hollywood Semantic Guards reject draft-horse footsteps, city-library voices, non-fire whooshes & raw 4ch Ambisonic files, and craft shot-specific physical AI prompts",
+      ok_horse is False and ok_lib_voices is False and ok_dry_whoosh is False and ok_ambisonic is False
+      and "stone chamber" in holly_prompt.lower() and "bronze" in holly_prompt.lower() and "no music" in holly_prompt.lower(),
+      {"horse": why_horse, "library": why_lib_voices, "whoosh": why_dry_whoosh, "ambi": why_ambisonic})
 
 # Verify zero original user sound files were touched
 after_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (WAV_SWORD, WAV_STONE, WAV_HALL, WAV_WHOOSH)}

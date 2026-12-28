@@ -2820,7 +2820,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 target["rejected_ids"] = rej[-16:]
                 parsed = SP.parse_sound_instruction(prompt, prev_query=target.get("query") or "")
                 all_excl = set(target.get("exclude_terms") or ()) | parsed["exclude_terms"]
-                target["exclude_terms"] = sorted(all_excl)
+                target["exclude_terms"] = sorted(all_excl - set(re.findall(r"[a-z0-9]{3,}", parsed["query"].lower())))
+                if parsed["query"].lower() != str(target.get("query") or "").lower():
+                    target.pop("bank_id", None)
                 target["query"] = parsed["query"]
                 target["user_note"] = prompt[:100]
                 if len(targets) == 1 or body.get("rename_label", True):

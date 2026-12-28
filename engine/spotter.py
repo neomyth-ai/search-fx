@@ -80,14 +80,22 @@ SPOT_BANK = [
     ("amb_office_tech", "Office / Control Room Hum", "ambience", "a photo inside an office desk room computer lab or studio", "subtle indoor room tone electronics air vent hum", "steady", -19.5),
     ("amb_industrial", "Industrial Factory / Warehouse", "ambience", "a photo inside an industrial warehouse factory or metal corridor", "industrial machinery hum ventilation drone room tone", "steady", -17.0),
     ("amb_scifi_ship", "Sci-Fi Cockpit / Spaceship", "ambience", "a futuristic sci-fi spaceship interior neon hologram screen", "futuristic sci-fi spaceship cabin low hum drone", "steady", -17.0),
-    ("amb_village_rural", "Open Village / Countryside", "ambience", "a photo of a rural village courtyard dirt road or farmland outdoors", "outdoor countryside gentle breeze and distant rural ambience", "steady", -18.0),
-    ("amb_horror_dark", "Dark Suspense Atmosphere", "ambience", "a dark shadowy horror scene in low light with silhouettes", "dark eerie horror ambient drone low tension texture", "evolving", -17.5),
+    ("amb_village_rural", "Open Village / Countryside", "ambience", "a photo of a rural village courtyard dirt road or farmland outdoors", "outdoor countryside gentle breeze and distant rural ambience", "steady", -18.5),
+    ("amb_horror_dark", "Dark Suspense Atmosphere", "ambience", "a dark shadowy horror scene in low light with silhouettes", "dark eerie horror ambient drone low tension texture", "evolving", -18.0),
+    ("amb_temple_fire", "Firelit Temple / Courtyard", "ambience", "a photo inside an ancient stone temple shrine or palace lit by oil lamps and torches", "ancient stone temple hall with warm crackling fire torches and deep room air", "steady", -18.0),
+    ("amb_jungle_ancient", "Jungle & Ancient Woods", "ambience", "a photo of dense jungle forest ancient trees vines and mist", "dense forest breeze rustling leaves and natural outdoor air", "steady", -18.0),
+    ("amb_battlefield_smoke", "Smoky Battlefield Wind", "ambience", "a photo of a smoky battlefield dusty war ground with fire and embers", "open wind blowing across smoky ground with crackling embers low rumble", "steady", -17.5),
 
     # --- IMPACTS & SPOT HITS (lane = "hits") ---
     ("hit_door_wood", "Wooden Door Creak / Close", "hits", "a photo of a wooden door opening or closing indoors", "wooden door creak and heavy latch close", "one-shot", -6.0),
     ("hit_door_metal", "Heavy Metal Gate / Door", "hits", "a photo of an iron metal gate prison bars or heavy steel door", "heavy metal gate clang iron latch slam", "one-shot", -5.5),
     ("hit_punch_fight", "Body Fight Impact", "hits", "a photo of two people fighting punching kicking or wrestling", "heavy punch body hit fight impact thud", "one-shot", -4.5),
     ("hit_sword_blade", "Blade / Weapon Clash", "hits", "a photo of a warrior holding a sword knife spear or axe weapon", "sharp metal sword blade slash clang impact", "one-shot", -4.5),
+    ("hit_mace_heavy", "Heavy Mace / Blunt Smash", "hits", "a photo of a warrior swinging a heavy mace warhammer club or weapon strike", "massive heavy bronze metal mace smash impact and deep chest thud", "one-shot", -4.0),
+    ("hit_arrow_bow", "Bow Release & Arrow Whiz", "hits", "a photo of an archer shooting a bow and arrow or flying spear", "taut bowstring twang sharp arrow air whiz and wood thud", "one-shot", -5.0),
+    ("hit_rock_crumble", "Stone Smash & Rock Debris", "hits", "a photo of crumbling stone pillar falling rocks rubble or cracked ground", "heavy boulder stone smash rock crack and falling gravel debris", "one-shot", -4.5),
+    ("hit_shockwave_divine", "Shockwave / Energy Burst", "hits", "a photo of a glowing golden aura shockwave energy wave or divine burst", "deep thunderous shockwave boom with rushing wind and low sub", "one-shot", -4.5),
+    ("hit_body_fall", "Heavy Body Fall Thud", "hits", "a photo of a person falling hitting the ground stumbling or knocked down", "heavy body fall thud hitting dirt floor with cloth impact", "one-shot", -5.5),
     ("hit_gunshot", "Gunfire / Muzzle Blast", "hits", "a photo of a person firing a gun rifle pistol or muzzle flash", "loud gunshot firearm blast echo", "one-shot", -3.5),
     ("hit_explosion", "Explosion & Debris Blast", "hits", "a photo of a fiery explosion blast smoke cloud or fireball", "big explosion blast boom debris impact", "one-shot", -3.5),
     ("hit_glass_break", "Shattering Glass", "hits", "a photo of broken shattering glass window or bottle smashing", "glass shatter smash breaking shards", "one-shot", -5.0),
@@ -95,30 +103,54 @@ SPOT_BANK = [
     ("hit_car_crash", "Vehicle Impact / Crash", "hits", "a photo of a car crash collision damaged vehicle sparks", "metal vehicle crash smash impact crunch", "one-shot", -4.5),
     ("hit_table_drop", "Object Slam / Wood Thud", "hits", "a close-up photo of hands slamming a table dropping an object or book", "heavy wooden table thud hand slap impact", "one-shot", -6.5),
     ("hit_water_splash", "Water Splash Impact", "hits", "a photo of water splashing waves crashing or someone falling in water", "big water splash plunge impact", "one-shot", -6.0),
-    ("hit_bell_gong", "Temple Bell / Gong Hit", "hits", "a photo of a brass temple bell gong or ritual shrine", "resonant metal temple bell chime ring", "one-shot", -6.5),
-    ("hit_fire_burst", "Fire Flare / Torch Whoosh", "hits", "a photo of a bright burst of fire flame flare or torch ignition", "fireball flame whoosh flare burst", "one-shot", -5.5),
+    ("hit_bell_gong", "Temple Bell / Gong Hit", "hits", "a photo of a brass temple bell gong or ritual shrine", "resonant bronze temple bell chime deep ring", "one-shot", -6.5),
+    ("hit_fire_burst", "Fire Flare / Torch Whoosh", "hits", "a photo of a bright burst of fire flame flare or torch ignition", "roaring fireball flame whoosh torch flare burst", "one-shot", -5.5),
     ("hit_ui_click", "Screen / UI Pop & Click", "hits", "a screenshot of software interface buttons cursor text or digital screen", "crisp UI button click digital pop", "one-shot", -8.0),
     ("hit_dramatic_boom", "Dramatic Reveal Boom", "hits", "a dramatic extreme close-up face shock eyes or title graphic", "deep cinematic impact boom sub hit", "one-shot", -6.0),
 
     # --- FOLEY & MOVEMENT (lane = "foley") ---
-    ("fol_walk_stone", "Footsteps on Stone / Floor", "foley", "a photo of a person walking down a hallway street or stone floor", "footsteps walking on hard stone floor", "steady", -10.5),
-    ("fol_run_chase", "Running Footsteps", "foley", "a photo of a person running sprinting or chasing outdoors", "fast running footsteps on dirt gravel ground", "steady", -9.5),
-    ("fol_walk_snow", "Footsteps in Snow", "foley", "a photo of a person walking in white snow winter landscape", "footsteps crunching in crusty snow", "steady", -10.0),
-    ("fol_cloth_move", "Cloth & Movement Foley", "foley", "a medium close-up photo of a person turning moving arms coat or cape", "cloth rustle fabric movement foley", "one-shot", -13.0),
-    ("fol_car_drive", "Vehicle Driving Pass-By", "foley", "a photo of a car truck SUV or bus driving on a road", "car engine driving pass by road tires", "evolving", -9.0),
-    ("fol_motorcycle", "Motorcycle Engine", "foley", "a photo of a motorcycle or motorbike rider on a road", "motorcycle engine revving pass by", "evolving", -8.5),
-    ("fol_horse_ride", "Horse Galloping", "foley", "a photo of a horse rider or horses running outdoors", "horse hooves galloping on dirt", "steady", -9.5),
-    ("fol_chains_metal", "Metal Handling / Chains", "foley", "a close-up photo of metal chains tools armor keys or machinery", "metal chain rattle clink handling foley", "one-shot", -10.0),
-    ("fol_paper_write", "Paper / Page Handling", "foley", "a close-up photo of paper documents letters maps or book pages", "paper rustle page turn handling foley", "one-shot", -11.5),
-    ("fol_typing_keys", "Keyboard Typing", "foley", "a close-up photo of hands typing on a laptop or computer keyboard", "mechanical keyboard typing keystrokes", "steady", -11.0),
-    ("fol_birds_wings", "Birds / Wings Flapping", "foley", "a photo of birds flying crows pigeons or wings in the sky", "bird wings flapping flutter takeoff", "one-shot", -10.5),
-    ("fol_liquid_pour", "Pouring Liquid / Drink", "foley", "a close-up photo of pouring water tea wine blood or cup", "liquid pouring into glass splash foley", "one-shot", -10.5),
+    ("fol_walk_stone", "Footsteps on Stone / Floor", "foley", "a full-body photo of a person walking down a hallway street or stone floor", "human footsteps walking on hard stone floor close foley", "steady", -13.0),
+    ("fol_barefoot_dirt", "Steps on Dirt / Earth", "foley", "a full-body photo of barefoot or sandals walking on dirt earth mud or sand", "barefoot and leather footsteps stepping on dry dirt earth grit foley", "steady", -13.0),
+    ("fol_run_chase", "Running Footsteps", "foley", "a full-body action photo of a person sprinting running fast with legs in motion", "fast human running footsteps on dirt gravel ground foley", "steady", -12.0),
+    ("fol_walk_snow", "Footsteps in Snow", "foley", "a full-body photo of a person walking through white snow winter landscape", "human footsteps crunching in crusty snow", "steady", -12.5),
+    ("fol_cloth_move", "Cloth & Movement Foley", "foley", "a medium close-up photo of a person turning shoulders robe coat or cape", "heavy cloth rustle fabric movement foley", "one-shot", -15.0),
+    ("fol_armor_leather", "Armor & Weapon Handling", "foley", "a close-up photo of warrior armor leather straps shield sword hilt or gauntlets", "leather armor creak metal buckle and weapon grip foley", "one-shot", -13.5),
+    ("fol_torch_crackle", "Close Torch & Flame Crackle", "foley", "a close-up photo of a burning hand torch oil lamp or flickering fire", "close torch flame crackle burning oil lamp foley", "steady", -14.5),
+    ("fol_breath_effort", "Physical Effort / Movement", "foley", "a close-up photo of an intense straining warrior or athlete exerting physical effort", "quick cloth whip leather shift physical exertion movement foley", "one-shot", -15.0),
+    ("fol_car_drive", "Vehicle Driving Pass-By", "foley", "a photo of a car truck SUV or bus driving on a road", "car engine driving pass by road tires", "evolving", -10.5),
+    ("fol_motorcycle", "Motorcycle Engine", "foley", "a photo of a motorcycle or motorbike rider on a road", "motorcycle engine revving pass by", "evolving", -10.0),
+    ("fol_horse_ride", "Horse Galloping", "foley", "a photo of a horse and rider galloping or horses running outdoors", "horse hooves galloping on dirt ground", "steady", -11.5),
+    ("fol_chains_metal", "Metal Handling / Chains", "foley", "a close-up photo of metal chains tools iron shackles keys or machinery", "iron metal chain rattle clink handling foley", "one-shot", -12.5),
+    ("fol_paper_write", "Paper / Page Handling", "foley", "a close-up photo of paper documents scroll letters maps or book pages", "paper scroll rustle page turn handling foley", "one-shot", -14.0),
+    ("fol_typing_keys", "Keyboard Typing", "foley", "a close-up photo of hands typing on a laptop or computer keyboard", "mechanical keyboard typing keystrokes", "steady", -13.0),
+    ("fol_birds_wings", "Birds / Wings Flapping", "foley", "a photo of birds flying crows eagles pigeons or wings in the sky", "heavy bird wings flapping flutter takeoff", "one-shot", -12.5),
+    ("fol_liquid_pour", "Pouring Liquid / Water", "foley", "a close-up photo of pouring water tea wine cup or splashing vessel", "liquid water pouring into vessel splash foley", "one-shot", -12.5),
 
     # --- TRANSITIONS & SWEETENERS (lane = "transitions") ---
-    ("trn_whoosh_fast", "Fast Cut / Camera Whoosh", "transitions", "a motion-blurred fast action camera pan or dynamic transition", "fast air whoosh transition pass by", "one-shot", -8.5),
-    ("trn_riser_tense", "Suspense Riser Build", "transitions", "a tense dark dramatic silhouette shadow or suspenseful close-up", "tense cinematic riser swell building to hit", "evolving", -10.0),
-    ("trn_sub_drop", "Deep Sub Drop Transition", "transitions", "a bold title card logo slate or dramatic scene transition", "deep low sub bass drop cinematic transition", "one-shot", -8.0),
+    ("trn_whoosh_fast", "Fast Cut / Air Whip", "transitions", "a motion-blurred fast action camera whip pan or dynamic cut", "fast organic air whip whoosh pass by", "one-shot", -9.5),
+    ("trn_flame_whoosh", "Fire & Air Transition", "transitions", "a fiery motion-blurred whip pan glowing embers or dramatic flame cut", "deep fire flame whoosh air swell transition", "one-shot", -9.5),
+    ("trn_riser_tense", "Suspense Riser Build", "transitions", "a tense dark dramatic silhouette shadow or suspenseful close-up", "low organic tension swell building to cut", "evolving", -11.0),
+    ("trn_sub_drop", "Deep Sub Drop Transition", "transitions", "a bold title card logo slate or dramatic scene transition", "deep low sub bass drop impact transition", "one-shot", -9.0),
 ]
+
+# Contrastive non-foley / static baselines so CLIP never mistakes talking close-ups or static scenery for running footsteps
+VISUAL_CONTRAST_PROMPTS = (
+    "a close-up portrait of a person's face talking listening or looking at someone",
+    "a person standing still or sitting quietly without walking or running",
+    "a static wide establishing shot of empty architecture mountains sky or room",
+    "a title card text graphic logo or dark fade screen",
+)
+
+PERIOD_ERA_BANS = (
+    "asphalt", "concrete", "sneaker", "trainers", "urban", "plastic", "nylon", "velcro",
+    "factory", "industrial", "steam", "machinery", "motor", "turbine", "boiler", "engine",
+    "car", "cars", "truck", "bus", "traffic", "freeway", "highway", "motorcycle", "motorbike",
+    "siren", "police", "ambulance", "gun", "gunshot", "pistol", "rifle", "shotgun", "bullet",
+    "laser", "blaster", "cyber", "scifi", "sci-fi", "spaceship", "robot", "mech",
+    "computer", "keyboard", "typing", "phone", "smartphone", "telephone", "modem",
+    "interface", "digital", "arcade", "8bit", "library", "restaurant", "cafe", "supermarket",
+    "airport", "office", "elevator", "television", "radio", "fluorescent", "aircon", "hvac",
+)
 
 LANE_ORDER = ("vo", "ambience", "hits", "foley", "transitions", "music")
 LANE_META = {
@@ -146,13 +178,16 @@ SOUND_DESIGN_STYLES = [
         "fx_signature": "Stone Hall reverb + warm tape",
         "lane_gains_db": {"ambience": 0.5, "hits": 1.5, "foley": 1.5, "transitions": 0.5, "music": 0.0},
         "boost_ids": (
-            "amb_hall_stone", "amb_fire_hearth", "amb_wind_mountain", "amb_forest_night", "amb_thunder_sky",
-            "amb_crowd_market", "amb_cave_dungeon", "hit_sword_blade", "hit_bell_gong", "hit_fire_burst",
+            "amb_hall_stone", "amb_temple_fire", "amb_jungle_ancient", "amb_battlefield_smoke",
+            "amb_fire_hearth", "amb_wind_mountain", "amb_forest_night", "amb_thunder_sky",
+            "amb_crowd_market", "amb_cave_dungeon", "hit_sword_blade", "hit_mace_heavy", "hit_arrow_bow",
+            "hit_rock_crumble", "hit_shockwave_divine", "hit_body_fall", "hit_bell_gong", "hit_fire_burst",
             "hit_door_wood", "hit_door_metal", "hit_punch_fight", "hit_dramatic_boom", "fol_horse_ride",
-            "fol_birds_wings", "fol_chains_metal", "fol_walk_stone", "fol_cloth_move",
+            "fol_barefoot_dirt", "fol_armor_leather", "fol_torch_crackle", "fol_birds_wings",
+            "fol_chains_metal", "fol_walk_stone", "fol_cloth_move", "trn_flame_whoosh",
         ),
-        "suppress_ids": ("amb_office_tech", "amb_scifi_ship", "hit_ui_click", "fol_typing_keys", "fol_car_drive", "fol_motorcycle"),
-        "exclude_terms": ("modem", "computer", "laser", "cyber", "interface", "smartphone"),
+        "suppress_ids": ("amb_office_tech", "amb_scifi_ship", "amb_city_day", "amb_city_night", "hit_ui_click", "hit_gunshot", "hit_car_crash", "fol_typing_keys", "fol_car_drive", "fol_motorcycle"),
+        "exclude_terms": PERIOD_ERA_BANS,
         "continuous_ambience": True,
         "transitions_mode": "normal",
         "track_fx": {
@@ -532,22 +567,38 @@ def recommend_sound_design_style(info, shots, cues=None, sims=None, guide_has_sp
             if bid in id_weights:
                 scores[sid] -= id_weights[bid] * 0.75
 
-    # Structural cinema & format intelligence (Aspect ratio, ASL cut rhythm, whip cuts, dialogue presence)
-    mythic_hits = sum(id_weights.get(x, 0.0) for x in ("amb_hall_stone", "amb_fire_hearth", "hit_sword_blade", "hit_bell_gong", "fol_horse_ride", "fol_birds_wings", "amb_wind_mountain"))
+    # Structural cinema & format intelligence (Format x Genre/Era separation from cinematic-director/genre-playbooks.md)
+    mythic_hits = sum(id_weights.get(x, 0.0) for x in (
+        "amb_hall_stone", "amb_temple_fire", "amb_jungle_ancient", "amb_battlefield_smoke",
+        "amb_fire_hearth", "hit_sword_blade", "hit_mace_heavy", "hit_arrow_bow",
+        "hit_shockwave_divine", "hit_bell_gong", "fol_horse_ride", "fol_armor_leather",
+        "fol_barefoot_dirt", "fol_torch_crackle", "fol_birds_wings", "amb_wind_mountain",
+    ))
+    modern_hits = sum(id_weights.get(x, 0.0) for x in (
+        "amb_city_day", "amb_city_night", "amb_office_tech", "amb_scifi_ship",
+        "hit_gunshot", "hit_car_crash", "hit_ui_click", "fol_car_drive", "fol_motorcycle", "fol_typing_keys",
+    ))
     horror_hits = sum(id_weights.get(x, 0.0) for x in ("amb_horror_dark", "amb_cave_dungeon", "amb_forest_night", "hit_lightning"))
-    action_hits = sum(id_weights.get(x, 0.0) for x in ("hit_punch_fight", "hit_sword_blade", "hit_gunshot", "hit_explosion", "hit_car_crash", "fol_run_chase"))
+    action_hits = sum(id_weights.get(x, 0.0) for x in ("hit_punch_fight", "hit_sword_blade", "hit_mace_heavy", "hit_rock_crumble", "hit_gunshot", "hit_explosion", "hit_car_crash", "fol_run_chase"))
     scifi_hits = sum(id_weights.get(x, 0.0) for x in ("amb_scifi_ship", "hit_ui_click", "amb_industrial"))
     noir_hits = sum(id_weights.get(x, 0.0) for x in ("amb_city_night", "amb_rain_night", "hit_gunshot"))
     macro_hits = sum(id_weights.get(x, 0.0) for x in ("hit_ui_click", "fol_liquid_pour", "fol_paper_write", "fol_typing_keys"))
 
+    if mythic_hits >= 1.25 and mythic_hits > modern_hits * 1.35:
+        world_era = "period_mythic"
+    elif scifi_hits >= 1.35 and scifi_hits > mythic_hits:
+        world_era = "scifi_futuristic"
+    else:
+        world_era = "contemporary"
+
     if mythic_hits >= 1.2:
-        scores["mythic_epic"] += 3.2 + 0.4 * mythic_hits
+        scores["mythic_epic"] += (4.8 if world_era == "period_mythic" else 3.2) + 0.45 * mythic_hits
     if is_vertical:
-        scores["vertical_ott"] += 3.4 + (1.4 if guide_has_speech else 0.4) + (1.0 if asl <= 3.2 else 0.0)
+        scores["vertical_ott"] += 3.2 + (1.3 if guide_has_speech else 0.4) + (0.9 if asl <= 3.2 else 0.0)
     if horror_hits >= 1.1:
         scores["horror_dread"] += 2.6 + 0.45 * horror_hits
     if action_hits >= 1.2 or asl <= 2.1 or whip_cuts >= 3:
-        scores["action_kinetic"] += 2.2 + (1.2 if asl <= 2.1 else 0.0) + 0.3 * whip_cuts
+        scores["action_kinetic"] += 2.2 + (1.1 if asl <= 2.1 else 0.0) + 0.28 * whip_cuts
     if dur <= 75.0 and (whip_cuts >= 2 or fast_cuts >= max(3, n_shots // 2)):
         scores["trailer_impact"] += 2.3
     if scifi_hits >= 1.3:
@@ -581,6 +632,7 @@ def recommend_sound_design_style(info, shots, cues=None, sims=None, guide_has_sp
         })
     return {
         "recommended_id": best_id,
+        "world_era": world_era,
         "reason": auto_reason,
         "options": options,
     }
@@ -819,10 +871,12 @@ class ClipVision(object):
         norms = np.linalg.norm(out, axis=1, keepdims=True)
         return out / np.maximum(norms, 1e-8)
 
-    def bank_vectors(self):
+    def bank_vectors(self, include_contrast=False):
         sig_h = hashlib.sha1()
         for row in SPOT_BANK:
             sig_h.update((row[0] + "|" + row[3] + "\n").encode("utf-8"))
+        for cp in VISUAL_CONTRAST_PROMPTS:
+            sig_h.update(("CONTRAST|" + cp + "\n").encode("utf-8"))
         try:
             st = os.stat(os.path.join(self.vdir, "onnx/text_model_quantized.onnx"))
             sig_h.update(("%d:%d" % (st.st_size, int(st.st_mtime))).encode("utf-8"))
@@ -830,23 +884,29 @@ class ClipVision(object):
             pass
         sig = sig_h.hexdigest()[:16]
         cache_p = os.path.join(self.vdir, "spot_bank_vectors.npz")
+        n_total = len(SPOT_BANK) + len(VISUAL_CONTRAST_PROMPTS)
+        all_vecs = None
         try:
             if os.path.isfile(cache_p):
                 with np.load(cache_p) as z:
-                    if str(z["sig"]) == sig and z["vecs"].shape == (len(SPOT_BANK), 512):
-                        return z["vecs"].astype(np.float32)
+                    if str(z["sig"]) == sig and z["vecs"].shape == (n_total, 512):
+                        all_vecs = z["vecs"].astype(np.float32)
         except Exception:
-            pass
-        vecs = self.embed_texts([r[3] for r in SPOT_BANK])
-        self._ts = None
-        self._tok = None
-        try:
-            tmp = cache_p + ".%d.tmp.npz" % os.getpid()
-            np.savez(tmp, sig=np.array(sig), vecs=vecs)
-            os.replace(tmp, cache_p)
-        except Exception:
-            pass
-        return vecs
+            all_vecs = None
+        if all_vecs is None:
+            prompts = [r[3] for r in SPOT_BANK] + list(VISUAL_CONTRAST_PROMPTS)
+            all_vecs = self.embed_texts(prompts)
+            self._ts = None
+            self._tok = None
+            try:
+                tmp = cache_p + ".%d.tmp.npz" % os.getpid()
+                np.savez(tmp, sig=np.array(sig), vecs=all_vecs)
+                os.replace(tmp, cache_p)
+            except Exception:
+                pass
+        b_vecs = all_vecs[:len(SPOT_BANK)]
+        c_vecs = all_vecs[len(SPOT_BANK):]
+        return (b_vecs, c_vecs) if include_contrast else b_vecs
 
 
 # ------------------------------------------------------------------ Video & Audio Decoding (macOS AVFoundation + ffmpeg)
@@ -1146,6 +1206,7 @@ def scan_cuts_and_motion(path, info, progress=None):
         inner_hi = max(inner_lo, f1 - 2)
         peak_t = round((t0 + t1) * 0.5, 4)
         peak_strength = 0.0
+        mean_motion = 0.0
         whip_transition = False
         if inner_hi > inner_lo and inner_hi <= len(pix_diff):
             seg = pix_diff[inner_lo:inner_hi] + 0.5 * luma_jump[inner_lo:inner_hi]
@@ -1154,6 +1215,7 @@ def scan_cuts_and_motion(path, info, progress=None):
                 local_med = float(np.median(seg))
                 peak_val = float(seg[rel_k])
                 peak_strength = round(peak_val / max(3.5, local_med + 2.0), 3)
+                mean_motion = round(float(pix_diff[inner_lo:inner_hi].mean()), 3)
                 raw_pt = (inner_lo + rel_k + 0.5) * dt
                 peak_t = round(min(t1 - 0.04, max(t0 + 0.04, round(raw_pt * vid_fps) / vid_fps)), 4)
         if f0 > 0 and f0 - 1 < len(pix_diff):
@@ -1167,11 +1229,12 @@ def scan_cuts_and_motion(path, info, progress=None):
             "mid": round((t0 + t1) * 0.5, 4),
             "peak_t": peak_t,
             "peak_strength": peak_strength,
+            "mean_motion": mean_motion,
             "whip_in": whip_transition,
         })
     if not shots:
         shots = [{"shot": 1, "start": 0.0, "end": dur, "mid": round(dur * 0.5, 4),
-                  "peak_t": round(dur * 0.5, 4), "peak_strength": 1.0, "whip_in": False}]
+                  "peak_t": round(dur * 0.5, 4), "peak_strength": 1.0, "mean_motion": 4.0, "whip_in": False}]
     return shots
 
 
@@ -1283,7 +1346,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
     frames = _decode_frames_at_times(path, times, max_dim=256)
     clip = ClipVision(vdir=vdir)
     try:
-        bank_vecs = clip.bank_vectors()
+        bank_vecs, contrast_vecs = clip.bank_vectors(include_contrast=True)
         img_vecs = clip.embed_images(frames)
     finally:
         clip.close()
@@ -1291,13 +1354,22 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
         progress("vision", len(times), len(times))
 
     raw_sims = img_vecs @ bank_vecs.T  # (N_frames, N_bank)
+    contrast_sims = img_vecs @ contrast_vecs.T  # (N_frames, 4): [portrait_talk, standing_idle, static_scenery, title_slate]
     has_speech = bool(guide["has_audio"] and guide["speech_bins"].any())
     rec = recommend_sound_design_style(info, shots, sims=raw_sims, guide_has_speech=has_speech)
+    world_era = rec.get("world_era") or "contemporary"
     chosen_id = rec["recommended_id"] if (not design_style or design_style == "auto" or design_style not in SOUND_DESIGN_STYLES_BY_ID) else design_style
     style = SOUND_DESIGN_STYLES_BY_ID[chosen_id]
     boost_set = set(style.get("boost_ids") or ())
     suppress_set = set(style.get("suppress_ids") or ())
-    style_excl = list(style.get("exclude_terms") or ())
+    if world_era == "period_mythic":
+        suppress_set = suppress_set | {
+            "amb_city_day", "amb_city_night", "amb_office_tech", "amb_scifi_ship", "amb_industrial",
+            "hit_gunshot", "hit_car_crash", "hit_ui_click", "fol_car_drive", "fol_motorcycle", "fol_typing_keys",
+        }
+        style_excl = list(dict.fromkeys(list(style.get("exclude_terms") or ()) + list(PERIOD_ERA_BANS)))
+    else:
+        style_excl = list(style.get("exclude_terms") or ())
 
     # Steer visual-to-sound similarity matrix using the active Sound Design Style's boost & restraint rules
     sims = raw_sims.copy()
@@ -1305,7 +1377,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
         if row_b[0] in boost_set:
             sims[:, k_b] += 0.032
         elif row_b[0] in suppress_set:
-            sims[:, k_b] -= 0.140
+            sims[:, k_b] -= 0.160
 
     idx_by_lane = {ln: [k for k, r in enumerate(SPOT_BANK) if r[2] == ln and r[0] not in suppress_set] for ln in LANE_ORDER}
     for ln in LANE_ORDER:
@@ -1313,41 +1385,81 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
             idx_by_lane[ln] = [k for k, r in enumerate(SPOT_BANK) if r[2] == ln]
 
     min_peak = {"sparse": 1.85, "balanced": 1.38, "rich": 1.08}.get(density, 1.38)
-    foley_min_sim = {"sparse": 0.255, "balanced": 0.232, "rich": 0.212}.get(density, 0.232)
-    hit_min_sim = {"sparse": 0.242, "balanced": 0.220, "rich": 0.202}.get(density, 0.220)
+    foley_min_sim = {"sparse": 0.262, "balanced": 0.240, "rich": 0.222}.get(density, 0.240)
+    hit_min_sim = {"sparse": 0.244, "balanced": 0.222, "rich": 0.204}.get(density, 0.222)
+    locomotion_ids = {"fol_walk_stone", "fol_barefoot_dirt", "fol_run_chase", "fol_walk_snow", "fol_horse_ride"}
+
+    def _shot_visual_context(frame_idx, sh_obj):
+        top_amb = sorted(idx_by_lane["ambience"], key=lambda j: -float(sims[frame_idx, j]))[:2]
+        env_tags = [SPOT_BANK[j][1] for j in top_amb]
+        ps = float(sh_obj.get("peak_strength") or 0.0)
+        mm = float(sh_obj.get("mean_motion") or 0.0)
+        mot_lbl = "explosive" if ps >= 2.1 else ("kinetic" if (ps >= 1.45 or mm >= 8.5) else ("measured" if mm >= 4.0 else "still"))
+        is_cu = bool(float(contrast_sims[frame_idx, 0]) >= 0.248)
+        return {
+            "env": env_tags,
+            "motion": mot_lbl,
+            "framing": "close-up" if is_cu else "medium/wide",
+            "shot_dur": round(float(sh_obj["end"] - sh_obj["start"]), 2),
+            "world_era": world_era,
+        }
 
     cues = []
-    # 1. AMBIENCE: classify each shot's environment, then merge consecutive shots sharing the same ambience!
-    amb_runs = []
-    min_amb_span = 1.6 if style.get("continuous_ambience") else 0.8
+    # 1. AMBIENCE (Continuity-Glue Rule from cinematic-director/references/sound-and-dialogue.md):
+    # Lay coherent unbroken scene beds (>= 7.5s on multi-shot cuts), absorbing brief cutaways instead of flipping every 1.8s,
+    # and crossfade with 0.45s J-cut pre-laps across real scene location changes.
+    raw_amb = []
     for s_i, sh in enumerate(shots):
         i_mid, _ = shot_frame_map[s_i]
         cand_idxs = idx_by_lane["ambience"]
         best_k = cand_idxs[int(np.argmax(sims[i_mid, cand_idxs]))]
         row = SPOT_BANK[best_k]
         sc = float(sims[i_mid, best_k])
-        # Under Continuity-Glue styles, absorb brief 1-shot micro-cuts (<2.2s) into the running room bed unless strong shift
-        if (amb_runs and (amb_runs[-1]["cid"] == row[0]
-                or (style.get("continuous_ambience") and (sh["end"] - sh["start"]) < 2.2 and (sc - amb_runs[-1]["score"]) < 0.045))):
-            amb_runs[-1]["end"] = sh["end"]
-            amb_runs[-1]["score"] = max(amb_runs[-1]["score"], sc)
-        else:
-            amb_runs.append({
-                "cid": row[0], "label": row[1], "query": row[4], "shape": row[5],
-                "gain_db": row[6], "start": sh["start"], "end": sh["end"], "score": sc,
-            })
+        raw_amb.append({
+            "cid": row[0], "label": row[1], "query": row[4], "shape": row[5],
+            "gain_db": row[6], "start": sh["start"], "end": sh["end"], "score": sc,
+            "ctx": _shot_visual_context(i_mid, sh),
+        })
 
-    for run in amb_runs:
-        if (run["end"] - run["start"]) < min_amb_span and len(amb_runs) > 1:
+    # Smooth out isolated 1-shot cutaway flickers (< 4.8s) inside a continuing scene
+    amb_runs = []
+    hold_thresh = 7.5 if dur >= 16.0 else max(1.8, dur * 0.35)
+    for idx_a, item_a in enumerate(raw_amb):
+        if not amb_runs:
+            amb_runs.append(dict(item_a))
             continue
-        sp_ov = _speech_overlap(guide["speech_bins"], run["start"], run["end"])
-        gain = round(run["gain_db"] - (3.0 if sp_ov > 0.35 else 0.0), 1)
+        prev_a = amb_runs[-1]
+        seg_len = item_a["end"] - item_a["start"]
+        prev_len = prev_a["end"] - prev_a["start"]
+        next_same_as_prev = (idx_a + 1 < len(raw_amb) and raw_amb[idx_a + 1]["cid"] == prev_a["cid"])
+        weak_shift = (item_a["score"] - prev_a["score"]) < 0.055
+        if (item_a["cid"] == prev_a["cid"]
+                or (seg_len < 4.8 and (next_same_as_prev or weak_shift))
+                or (prev_len < hold_thresh and weak_shift)):
+            prev_a["end"] = item_a["end"]
+            prev_a["score"] = max(prev_a["score"], item_a["score"])
+        else:
+            amb_runs.append(dict(item_a))
+
+    # Merge a trailing tiny orphan ambience tail (< 4.0s) into the preceding scene bed
+    if len(amb_runs) >= 2 and (amb_runs[-1]["end"] - amb_runs[-1]["start"]) < min(4.0, dur * 0.25):
+        amb_runs[-2]["end"] = amb_runs[-1]["end"]
+        amb_runs.pop()
+
+    for r_idx, run in enumerate(amb_runs):
+        # J-cut pre-lap (0.45s before picture cut) & L-cut crossfade tail (0.50s past cut) at real location boundaries
+        amb_start = max(0.0, run["start"] - (0.45 if r_idx > 0 else 0.0))
+        amb_end = min(dur, run["end"] + (0.50 if r_idx + 1 < len(amb_runs) else 0.0))
+        sp_ov = _speech_overlap(guide["speech_bins"], amb_start, amb_end)
+        gain = round(run["gain_db"] - (3.5 if sp_ov > 0.32 else 0.0), 1)
         cues.append({
             "bank_id": run["cid"],
             "lane": "ambience",
-            "start": round(run["start"], 4),
-            "hit": round(run["start"], 4),
-            "end": round(run["end"], 4),
+            "start": round(amb_start, 4),
+            "hit": round(amb_start, 4),
+            "end": round(amb_end, 4),
+            "fade_in": 0.48 if r_idx > 0 else 0.20,
+            "fade_out": 0.55 if r_idx + 1 < len(amb_runs) else 0.30,
             "label": run["label"],
             "query": run["query"],
             "shape": run["shape"],
@@ -1355,21 +1467,43 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
             "confidence": round(run["score"], 3),
             "source": "local_vision",
             "exclude_terms": style_excl,
+            "world_era": world_era,
+            "shot_context": run.get("ctx") or {"world_era": world_era},
         })
+
+    # Identify top Climax Strikes for Silence Engineering ("Breath Before the Strike", sound-and-dialogue.md)
+    climax_strike_times = []
+    for sh_cand in sorted(shots, key=lambda x: -float(x.get("peak_strength") or 0.0)):
+        if float(sh_cand.get("peak_strength") or 0.0) < 2.20:
+            break
+        pt = _snap_to_guide_transient(sh_cand["peak_t"], guide["transients"])
+        if pt >= 1.2 and all(abs(pt - prev_ct) >= 16.0 for prev_ct in climax_strike_times):
+            climax_strike_times.append(pt)
+            if len(climax_strike_times) >= max(1, int(dur // 22) + 1):
+                break
 
     # 2. IMPACTS / HITS & FOLEY & TRANSITIONS per shot
     tr_mode = style.get("transitions_mode") or "normal"
     last_hit_t = -99.0
+    last_loco_end = -99.0
+    consec_loco = 0
     for s_i, sh in enumerate(shots):
         i_mid, i_pk = shot_frame_map[s_i]
         shot_dur = sh["end"] - sh["start"]
+        s_ctx = _shot_visual_context(i_pk, sh)
+        portrait_sim = float(contrast_sims[i_mid, 0])
+        idle_sim = float(max(contrast_sims[i_mid, 1], contrast_sims[i_mid, 2]))
+        slate_sim = float(contrast_sims[i_mid, 3])
+        mm = float(sh.get("mean_motion") or 0.0)
 
-        # Transition whoosh / riser at cut boundary when whip-pan motion detected (steered by Design Style!)
+        # Transition whoosh / riser at cut boundary when genuine whip-pan motion detected (steered by Design Style!)
         want_tr = False
         if tr_mode != "none" and s_i > 0:
             if sh["whip_in"]:
                 want_tr = True
-            elif (density == "rich" or tr_mode == "rich") and shot_dur <= 1.9 and s_i % 2 == 1:
+            elif density == "rich" and shot_dur <= 2.1 and s_i % 2 == 1:
+                want_tr = True
+            elif tr_mode == "rich" and shot_dur <= 1.75 and mm >= 6.0 and s_i % 3 == 1:
                 want_tr = True
         if want_tr:
             t_cut = sh["start"]
@@ -1381,7 +1515,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
                 "lane": "transitions",
                 "start": round(max(0.0, t_cut - 0.35), 4),
                 "hit": round(t_cut, 4),
-                "end": round(min(dur, t_cut + 0.9), 4),
+                "end": round(min(dur, t_cut + 0.78), 4),
                 "label": trow[1],
                 "query": trow[4],
                 "shape": trow[5],
@@ -1389,6 +1523,8 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
                 "confidence": round(float(sims[i_mid, tk]), 3),
                 "source": "local_vision",
                 "exclude_terms": style_excl,
+                "world_era": world_era,
+                "shot_context": s_ctx,
             })
 
         # Spot Impact Hit at frame-exact motion peak (snapped to guide audio transient if within 160ms!)
@@ -1398,51 +1534,93 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
         hrow = SPOT_BANK[hk]
         t_hit = _snap_to_guide_transient(sh["peak_t"], guide["transients"])
         strong_motion = sh["peak_strength"] >= min_peak
-        strong_visual = h_sim >= (hit_min_sim + 0.025)
+        strong_visual = (h_sim >= (hit_min_sim + 0.028) and (h_sim - float(contrast_sims[i_pk, 0])) >= -0.008)
         if (strong_motion and h_sim >= hit_min_sim) or strong_visual:
-            if (t_hit - last_hit_t) >= 0.45:
+            if (t_hit - last_hit_t) >= 0.48:
                 sp_ov = _speech_overlap(guide["speech_bins"], max(0.0, t_hit - 0.15), min(dur, t_hit + 0.4))
-                if not (sp_ov > 0.75 and not strong_motion):
+                if not (sp_ov > 0.72 and not strong_motion):
+                    is_climax = any(abs(t_hit - ct) <= 0.12 for ct in climax_strike_times)
                     last_hit_t = t_hit
                     cues.append({
                         "bank_id": hrow[0],
                         "lane": "hits",
                         "start": round(max(0.0, t_hit - 0.25), 4),
                         "hit": round(t_hit, 4),
-                        "end": round(min(dur, t_hit + 1.8), 4),
+                        "end": round(min(dur, t_hit + (2.2 if is_climax else 1.75)), 4),
                         "label": hrow[1],
                         "query": hrow[4],
                         "shape": hrow[5],
-                        "gain_db": round(hrow[6] - (2.5 if sp_ov > 0.4 else 0.0), 1),
+                        "gain_db": round(hrow[6] + (1.2 if is_climax else 0.0) - (2.5 if sp_ov > 0.4 else 0.0), 1),
                         "confidence": round(h_sim, 3),
+                        "hero_climax": is_climax,
                         "source": "local_vision",
                         "exclude_terms": style_excl,
+                        "world_era": world_era,
+                        "shot_context": s_ctx,
                     })
 
-        # Foley / Movement cue when visual foley similarity is strong
-        fol_idxs = idx_by_lane["foley"]
-        fk = fol_idxs[int(np.argmax(sims[i_mid, fol_idxs]))]
-        f_sim = float(sims[i_mid, fk])
-        frow = SPOT_BANK[fk]
-        if f_sim >= foley_min_sim and shot_dur >= 0.9:
+        # Foley / Movement cue: Contrastive CLIP + physical motion gate prevents spamming Running Footsteps on static close-ups!
+        fol_order = sorted(idx_by_lane["foley"], key=lambda j: -float(sims[i_mid, j]))
+        chosen_fol = None
+        for fk in fol_order[:3]:
+            frow = SPOT_BANK[fk]
+            f_sim = float(sims[i_mid, fk])
+            if f_sim < foley_min_sim or slate_sim > f_sim + 0.02:
+                continue
+            fid = frow[0]
+            if fid in locomotion_ids:
+                # Locomotion (walking/running/galloping) requires real body motion AND non-portrait framing!
+                need_mm = 7.2 if fid == "fol_run_chase" else 4.2
+                need_pk = 1.45 if fid == "fol_run_chase" else 1.12
+                if portrait_sim > f_sim - 0.004 or idle_sim > f_sim + 0.008:
+                    continue
+                if mm < need_mm and sh["peak_strength"] < need_pk:
+                    continue
+                if consec_loco >= 2 and (sh["start"] - last_loco_end) <= 0.5:
+                    continue  # avoid wall-to-wall non-stop footstep loops across 3+ consecutive cuts
+            else:
+                # Object / cloth / handling foley still needs slight movement or clear visual dominance over empty scenery
+                if idle_sim > f_sim + 0.018 and mm < 2.5:
+                    continue
+            chosen_fol = (fk, frow, f_sim)
+            break
+
+        if chosen_fol is not None and shot_dur >= 0.95:
+            fk, frow, f_sim = chosen_fol
             sp_ov = _speech_overlap(guide["speech_bins"], sh["start"], sh["end"])
             f_start = sh["start"]
-            f_end = min(sh["end"], sh["start"] + min(shot_dur, 6.0))
-            t_fhit = round(round((f_start + 0.12) * vid_fps) / vid_fps, 4)
-            cues.append({
-                "bank_id": frow[0],
-                "lane": "foley",
-                "start": round(f_start, 4),
-                "hit": min(round(f_end, 4), t_fhit),
-                "end": round(f_end, 4),
-                "label": frow[1],
-                "query": frow[4],
-                "shape": frow[5],
-                "gain_db": round(frow[6] - (3.0 if sp_ov > 0.4 else 0.0), 1),
-                "confidence": round(f_sim, 3),
-                "source": "local_vision",
-                "exclude_terms": style_excl,
-            })
+            f_end = min(sh["end"], sh["start"] + min(shot_dur, 4.8))
+            # Silence Engineering: leave a 0.42s quiet breath right before any climax hero strike!
+            for ct in climax_strike_times:
+                if f_start < ct <= f_end + 0.15 and (ct - 0.42) > f_start + 0.5:
+                    f_end = round(ct - 0.42, 4)
+                elif (ct - 0.45) <= f_start < ct:
+                    f_start = min(f_end, round(ct + 0.25, 4))
+            if (f_end - f_start) >= 0.65:
+                if frow[0] in locomotion_ids:
+                    consec_loco = (consec_loco + 1) if (sh["start"] - last_loco_end) <= 0.5 else 1
+                    last_loco_end = sh["end"]
+                else:
+                    consec_loco = 0
+                t_fhit = round(round((f_start + 0.10) * vid_fps) / vid_fps, 4)
+                cues.append({
+                    "bank_id": frow[0],
+                    "lane": "foley",
+                    "start": round(f_start, 4),
+                    "hit": min(round(f_end, 4), t_fhit),
+                    "end": round(f_end, 4),
+                    "label": frow[1],
+                    "query": frow[4],
+                    "shape": frow[5],
+                    "gain_db": round(frow[6] - (3.0 if sp_ov > 0.38 else 0.0), 1),
+                    "confidence": round(f_sim, 3),
+                    "source": "local_vision",
+                    "exclude_terms": style_excl,
+                    "world_era": world_era,
+                    "shot_context": _shot_visual_context(i_mid, sh),
+                })
+        else:
+            consec_loco = 0
 
     return sorted(cues, key=lambda c: (c["hit"], LANE_ORDER.index(c["lane"]))), rec
 
@@ -1693,7 +1871,8 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
     exclude_indices = set(exclude_indices or ())
     style_inapp = set((style_profile or {}).get("inappropriate_terms") or ())
     style_pref = set((style_profile or {}).get("prefer_terms") or ())
-    exclude_terms = set(exclude_terms or ()) | style_inapp
+    explicit_q_toks = set(re.findall(r"[a-z0-9]{3,}", ("%s %s" % (cue.get("query") or "", cue.get("label") or "")).lower()))
+    exclude_terms = (set(exclude_terms or ()) | style_inapp) - explicit_q_toks
     ln = cue["lane"]
     q = cue["query"]
     dur_need = max(0.3, float(cue["end"]) - float(cue["start"]))
@@ -1720,7 +1899,7 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
     if not hits and ln == "music":
         hits = index.search(q, pool_k, {}, explain=True)
 
-    # Keep Search FX's relevance ranking primary; use shape/duration only as a gentle tie-breaker
+    # Rank offline hits using semantic subject/material fit + CLAP acoustic confidence + anti-contradiction filters
     want_shape = cue.get("shape")
     scored = []
     for rank, h in enumerate(hits):
@@ -1729,21 +1908,30 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
         r = index.recs[h["i"]]
         if _record_matches_exclusions(r, exclude_terms):
             continue
+        # Reject raw multi-channel (>2ch) Ambisonic B-format recordings for stereo timeline spotting
+        rec_hay = ("%s %s %s" % (r.get("name") or "", r.get("rel") or "", r.get("desc") or "")).lower()
+        if int(r.get("ch") or 2) > 2 or any(b in rec_hay for b in ("ambisonic", "b-format", "b_format", "fuma", "ambix")):
+            continue
+        if FG.offline_record_contradicts_cue(cue, r, style_profile=style_profile):
+            continue
         p = index.path(r)
         if not os.path.isfile(p):
             continue
-        bonus = 0.0
+        snd_sc = float(h.get("sound") or 0.0)
+        lbl_sc = float(h.get("label") or 0.0)
+        anchor_hits = FG.count_cue_anchor_matches(cue, rec_hay)
+        bonus = 0.42 * snd_sc + 0.18 * lbl_sc + min(0.48, 0.18 * anchor_hits)
         if want_shape and r.get("kind") == want_shape:
             bonus += 0.08
         if ln == "ambience" and float(r.get("dur") or 0) >= dur_need:
-            bonus += 0.12
+            bonus += 0.14
         if style_pref:
-            rec_toks = set(re.findall(r"[a-z0-9]{3,}", ("%s %s %s" % (r.get("name") or "", r.get("rel") or "", r.get("desc") or "")).lower()))
+            rec_toks = set(re.findall(r"[a-z0-9]{3,}", rec_hay))
             pref_hits = len(rec_toks & style_pref)
             if pref_hits:
-                bonus += min(0.32, 0.12 * pref_hits)
-        reuse_pen = 0.22 * float(used_counts.get(h["i"], 0))
-        scored.append((bonus - reuse_pen - 0.24 * rank, h, r, p))
+                bonus += min(0.24, 0.09 * pref_hits)
+        reuse_pen = 0.24 * float(used_counts.get(h["i"], 0))
+        scored.append((bonus - reuse_pen - 0.22 * rank, h, r, p))
     scored.sort(key=lambda x: -x[0])
 
     cands = []
@@ -1922,8 +2110,16 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         engine_used = "local_vision"
 
     rec = vision_rec or recommend_sound_design_style(info, shots, cues=raw_cues, guide_has_speech=has_speech)
+    world_era = rec.get("world_era") or "contemporary"
     resolved_style_id = rec["recommended_id"] if (req_style == "auto" or req_style not in SOUND_DESIGN_STYLES_BY_ID) else req_style
-    active_style_profile = SOUND_DESIGN_STYLES_BY_ID.get(resolved_style_id) or SOUND_DESIGN_STYLES[0]
+    active_style_profile = dict(SOUND_DESIGN_STYLES_BY_ID.get(resolved_style_id) or SOUND_DESIGN_STYLES[0])
+    active_style_profile["world_era"] = world_era
+    active_style_profile["guide_has_speech"] = has_speech
+    active_style_profile["is_vertical"] = bool(int(info.get("height") or 0) > int(info.get("width") or 0))
+    if world_era == "period_mythic":
+        active_style_profile["inappropriate_terms"] = tuple(dict.fromkeys(
+            tuple(active_style_profile.get("inappropriate_terms") or ()) + PERIOD_ERA_BANS
+        ))
 
     if progress:
         progress("match", 0, len(raw_cues))
@@ -1982,6 +2178,7 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         "created_at": time.time(),
         "video": info,
         "shots": shots,
+        "world_era": world_era,
         "guide_has_speech": has_speech,
         "cues": matched,
     }
