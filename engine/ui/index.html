@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Search FX · NeoMyth.ai</title>
 <script src="/vendor/motion.js"></script>
+<script src="/vendor/icon_packs.js"></script>
 <style>
   /* ==========================================================================
      SELF-HOSTED PURE REGULAR (400) STUDIO WEBFONTS (OFL-1.1, 100% OFFLINE)
@@ -24,7 +25,8 @@
      SEARCH FX & SEARCHFX STUDIO v2.2 — QUIET STUDIO CONSOLE ARCHITECTURE
      ========================================================================== */
   :root{
-    --side:264px;--deck-h:308px;--wp-blur:18px;--wp-dim:.22;
+    --side:268px;--deck-h:308px;--wp-blur:18px;--wp-dim:.22;
+    --ico-xs:13.5px;--ico-sm:15px;--ico-md:16px;--ico-lg:18px;
     --tc-bg:var(--bg-track);--tc-ink:var(--yellow);
     --body:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,sans-serif;
     --head:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,sans-serif;
@@ -418,20 +420,28 @@
     .btn:hover .vi svg,.home:hover .vi svg,.pb:hover svg,#themeBtn:hover .vi svg,#tourBtn:hover .vi svg{transform:none!important}
   }
 
-  /* Crisp Consistent 1.8px Stroke Vector Icons — Signature Studio Blue Across All Surfaces */
-  .vi{width:15px;height:15px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:-2px;color:var(--icon-blue)}
-  .vi svg{width:100%;height:100%;display:block;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .vi.sm{width:14px;height:14px}
-  .vi.lg{width:18px;height:18px}
-  .logo svg{color:var(--icon-blue-on-light)}
+  /* Theme-Matched 6-Pack Vector Icon Engine — Optical Grid & Signature Studio Blue */
+  .vi{
+    width:var(--ico-md);height:var(--ico-md);
+    display:inline-flex;align-items:center;justify-content:center;
+    flex:0 0 auto;line-height:1;vertical-align:middle;color:var(--icon-blue);
+  }
+  .vi.xs{width:var(--ico-xs);height:var(--ico-xs)}
+  .vi.sm{width:var(--ico-sm);height:var(--ico-sm)}
+  .vi.lg{width:var(--ico-lg);height:var(--ico-lg)}
+  .vi svg{width:100%;height:100%;display:block;flex-shrink:0}
+  .vi svg:not(.sfx-ico){stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  svg.pk-neu{filter:drop-shadow(0 1px 0 rgba(255,255,255,.34))}
+  html[data-mode="dark"] svg.pk-neu{filter:drop-shadow(0 1px 1px rgba(0,0,0,.46))}
+  .logo svg,.logo .vi{color:var(--icon-blue-on-light)}
   html[data-theme="bento"][data-mode="light"] .logo svg,
   html[data-theme="glassmorphism"][data-mode="light"] .logo svg,
   html[data-theme="neumorphism"][data-mode="light"] .logo svg,
   html[data-theme="cinema"][data-mode="light"] .logo svg{color:#ffffff}
-  .searchbox .s-ico,.ks-search svg,.audio-slate svg{color:var(--icon-blue)!important}
+  .searchbox .s-ico,.ks-search .vi,.ks-search svg,.audio-slate svg{color:var(--icon-blue)!important}
   .mon-exp-btn .vi{color:#4da6ff}
-  .play svg,.pb svg{color:var(--icon-blue)}
-  .row.playing .play svg,.pb.big svg{color:var(--icon-blue-on-light)}
+  .play svg,.pb svg,.play .vi,.pb .vi{color:var(--icon-blue)}
+  .row.playing .play svg,.row.playing .play .vi,.pb.big svg,.pb.big .vi{color:var(--icon-blue-on-light)}
   html[data-theme="aurora"][data-mode="light"] .row.playing .play svg,
   html[data-theme="aurora"][data-mode="light"] .pb.big svg{color:#4da6ff}
   html[data-theme="bento"][data-mode="light"] .row.playing .play svg,
@@ -442,7 +452,7 @@
   html[data-theme="neumorphism"][data-mode="light"] .pb.big svg,
   html[data-theme="cinema"][data-mode="light"] .row.playing .play svg,
   html[data-theme="cinema"][data-mode="light"] .pb.big svg,
-  .pb.on svg{color:#ffffff}
+  .pb.on svg,.pb.on .vi{color:#ffffff}
   .tl-smb:not(.solo):not(.mute):not(.lock) svg,.sc-mk:not(.on) svg{color:var(--icon-blue)}
   .btn.y .vi{color:var(--icon-blue-on-light)}
   html[data-theme="aurora"][data-mode="light"] .btn.y .vi{color:#4da6ff}
@@ -450,7 +460,38 @@
   html[data-theme="glassmorphism"][data-mode="light"] .btn.y .vi,
   html[data-theme="neumorphism"][data-mode="light"] .btn.y .vi,
   html[data-theme="cinema"][data-mode="light"] .btn.y .vi,
-  .btn.danger:hover .vi,.btn.rec-on .vi,.btn.nle:hover .vi{color:#ffffff}
+  .btn.okb .vi,.btn.danger:hover .vi,.btn.rec-on .vi,.btn.nle:hover .vi{color:#ffffff}
+
+  /* Liquid Glass Color Specular Contrast Adaptation on Filled Blue & Light/Dark Primary Surfaces */
+  .btn-feat-blue svg.pk-lg g,
+  .pb.on svg.pk-lg g,
+  .tl-smb.lock svg.pk-lg g,
+  .sc-mk.on svg.pk-lg g,
+  .btn.okb svg.pk-lg g,
+  .btn.danger:hover svg.pk-lg g,
+  .btn.nle:hover svg.pk-lg g,
+  html[data-theme="glassmorphism"][data-mode="light"] .btn.y svg.pk-lg g,
+  html[data-theme="glassmorphism"][data-mode="light"] .logo svg.pk-lg g,
+  html[data-theme="glassmorphism"][data-mode="light"] .pb.big svg.pk-lg g,
+  html[data-theme="glassmorphism"][data-mode="light"] .row.playing .play svg.pk-lg g{
+    fill:#ffffff!important;stroke:rgba(255,255,255,.55)!important;
+  }
+  .btn-feat-blue svg.pk-lg .lg-back,
+  .pb.on svg.pk-lg .lg-back,
+  .btn.okb svg.pk-lg .lg-back,
+  html[data-theme="glassmorphism"][data-mode="light"] .btn.y svg.pk-lg .lg-back,
+  html[data-theme="glassmorphism"][data-mode="light"] .logo svg.pk-lg .lg-back,
+  html[data-theme="glassmorphism"][data-mode="light"] .pb.big svg.pk-lg .lg-back,
+  html[data-theme="glassmorphism"][data-mode="light"] .row.playing .play svg.pk-lg .lg-back{opacity:.36!important}
+  .btn-feat-blue svg.pk-lg .lg-body,
+  .btn.okb svg.pk-lg .lg-body,
+  html[data-theme="glassmorphism"][data-mode="light"] .btn.y svg.pk-lg .lg-body,
+  html[data-theme="glassmorphism"][data-mode="light"] .pb.big svg.pk-lg .lg-body{fill-opacity:.26!important}
+  html[data-mode="light"] svg.pk-lg .lg-fg{fill:url(#sfxLgFgOnLight)}
+  html[data-theme="glassmorphism"][data-mode="dark"] .btn.y svg.pk-lg .lg-fg,
+  html[data-theme="glassmorphism"][data-mode="dark"] .logo svg.pk-lg .lg-fg,
+  html[data-theme="glassmorphism"][data-mode="dark"] .pb.big svg.pk-lg .lg-fg,
+  html[data-theme="glassmorphism"][data-mode="dark"] .row.playing .play svg.pk-lg .lg-fg{fill:url(#sfxLgFgOnLight)!important}
 
   /* Flagship Studio Feature Buttons (FX & Mix — Always Signature Blue, Illuminated Active State When Open) */
   .btn.btn-feat-blue,
@@ -578,12 +619,14 @@
   body.spotmode .shell{grid-template-rows:auto minmax(0,1fr)}
 
   .topbar{
-    grid-column:1/-1;min-height:50px;
+    grid-column:1/-1;min-height:52px;
     display:flex;align-items:center;justify-content:space-between;gap:12px;
     background:var(--bg-topbar);color:var(--ink);
     border-bottom:1px solid var(--b-subtle);border-radius:var(--r-shell);
-    padding:6px 14px;z-index:25;
+    padding:7px 14px;z-index:25;
   }
+  .topbar .btn.sm,.topbar .spot-dens,.topbar .spot-eng{min-height:32px}
+  .tb-sep{width:1px;height:18px;background:var(--b-subtle);flex:0 0 1px;margin:0 2px}
   html[data-theme="glassmorphism"] .topbar,
   html[data-theme="bento"] .topbar,
   html[data-theme="neobrutalism"] .topbar{border:var(--b-card);box-shadow:var(--sh-s)}
@@ -623,7 +666,7 @@
     background:transparent;border:0;flex:0 0 auto;
   }
   .mode{
-    display:inline-flex;align-items:center;gap:6px;padding:6px 12px;
+    min-height:32px;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;
     border:1px solid transparent;border-radius:var(--r-btn);background:var(--bg-pill);color:var(--mute);
     cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,border-color .15s;
   }
@@ -730,9 +773,13 @@
   .wp-item small{font:400 11.5px/1.35 var(--body);color:var(--mute);display:block}
 
   @media (max-width:1560px){
-    body.spotmode .topbar{gap:8px;padding:6px 11px}
-    body.spotmode .tb-left{gap:7px}
-    body.spotmode .mode{padding:5px 9px;gap:5px}
+    body.spotmode .topbar{gap:6px;padding:6px 10px}
+    body.spotmode .tb-left{gap:6px}
+    body.spotmode .tb-right{gap:5px}
+    body.spotmode .studio-rtools{gap:5px;padding-right:5px}
+    body.spotmode .mode{padding:5px 8px;gap:4px}
+    body.spotmode #spotEngineBtn span:not(.vi){display:none}
+    body.spotmode #spotEngineBtn{padding:0 8px;min-width:32px;justify-content:center;flex:0 0 auto}
     body.spotmode #shortcutsBtn .ub-lbl,body.spotmode #themeBtn .ub-lbl,body.spotmode #tourBtn .ub-lbl,body.spotmode #miniBtn .ub-lbl{display:none}
     body.spotmode #shortcutsBtn,body.spotmode #themeBtn,body.spotmode #tourBtn,body.spotmode #miniBtn{padding:0 7px}
     html[data-font="mono"] body.spotmode #stHdrLufs{display:none}
@@ -773,8 +820,9 @@
   .ph-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
   .ph{font:400 12.5px/1.4 var(--body);color:var(--mute)}
 
-  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-  .stat{display:flex;flex-direction:column;gap:2px;background:var(--bg-pill);border-radius:var(--r-card);padding:7px 8px}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .stat{display:flex;flex-direction:column;gap:2px;background:var(--bg-pill);border-radius:var(--r-card);padding:7px 10px;min-width:0}
+  .stat.b{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px}
   html[data-theme="neobrutalism"] .stat{border:2px solid var(--b-strong);background:var(--paper)}
   .stat .tl{font:400 12px/1.35 var(--body);color:var(--mute)}
   .stat .tv{font:400 13px/1.38 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--ink)}
@@ -874,22 +922,23 @@
   .list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:0;background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);padding:2px 0}
   .list:empty{display:none}
   .row{
-    flex:none;display:grid;grid-template-columns:36px minmax(0,1fr) auto;
+    flex:none;display:grid;grid-template-columns:38px minmax(0,1fr) auto;
     grid-template-areas:"play name tech" "play sub acts";
-    column-gap:12px;align-items:center;
+    column-gap:14px;row-gap:3px;align-items:center;
     border-bottom:1px solid var(--b-subtle);
-    padding:10px 14px;transition:background .12s;
+    padding:11px 16px;transition:background .12s;
   }
   .row:last-child{border-bottom:0}
   .row:hover{background:var(--paper-2)}
   .row.sel{background:color-mix(in srgb,var(--yellow) 11%,var(--paper))}
   .play{
-    grid-area:play;width:34px;height:34px;border-radius:50%;border:1px solid var(--b-strong);
+    grid-area:play;width:36px;height:36px;border-radius:50%;border:1px solid var(--b-strong);
     background:var(--paper-2);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0;
-    transition:background .14s,border-color .14s;
+    transition:background .14s,border-color .14s,box-shadow .14s;
   }
   .play:hover{border-color:var(--yellow);background:var(--yellow-2)}
-  .play svg{width:14px;height:14px;fill:currentColor}
+  .play svg{width:15px;height:15px;display:block}
+  .play svg:not(.sfx-ico){fill:currentColor}
   .row.playing .play{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
   .name{grid-area:name;font:400 14px/1.42 var(--body);word-break:break-word}
   .sub{grid-area:sub;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:2px;min-width:0}
@@ -992,10 +1041,12 @@
   }
   .dock-grip:hover{color:var(--ink)}
   .dock-grip:active{cursor:grabbing}
-  .dock-dots{width:11px;height:11px;flex:0 0 11px;opacity:.55;color:var(--mute)}
+  .dock-dots{width:11px;height:11px;flex:0 0 11px;opacity:.58;color:var(--mute);display:inline-flex;align-items:center;justify-content:center}
+  .dock-dots svg{width:100%;height:100%;display:block}
   .dock-grip:hover .dock-dots{opacity:1;color:var(--icon-blue)}
-  .dock-picon{width:13px;height:13px;flex:0 0 13px;color:var(--icon-blue);display:inline-flex}
-  .dock-picon svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .dock-picon{width:13.5px;height:13.5px;flex:0 0 13.5px;color:var(--icon-blue);display:inline-flex;align-items:center;justify-content:center}
+  .dock-picon svg{width:100%;height:100%;display:block}
+  .dock-picon svg:not(.sfx-ico){fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
   .dock-ptitle{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
   .dock-phint{font:400 10.5px/1 var(--body);color:var(--mute);opacity:0;transition:opacity .14s;white-space:nowrap}
   .dock-hdr:hover .dock-phint{opacity:.78}
@@ -1006,7 +1057,8 @@
     font:400 12px/1 var(--body);
   }
   .dock-hbtn:hover{background:var(--bg-pill-h);color:var(--ink)}
-  .dock-hbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+  .dock-hbtn svg{width:12.5px;height:12.5px;display:block}
+  .dock-hbtn svg:not(.sfx-ico){fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
   .dock-leaf.is-max .dock-hdr{background:var(--blue-2);border-bottom-color:color-mix(in srgb,var(--icon-blue) 40%,var(--b-subtle))}
 
   /* Live Left/Right (ew-resize) & Up/Down (ns-resize) Panel Splitters */
@@ -1177,8 +1229,15 @@
     outline:none;text-align:center;
   }
 
-  /* ---- Container-Responsive Adaptations When User Resizes Panels Narrower ---- */
+  /* ---- Container-Responsive Adaptations & Multi-Layout Icon Formatting ---- */
   .mix-drawer{overflow-y:auto;overflow-x:hidden}
+  .dock-leaf>.mix-drawer{padding:7px 12px!important;gap:11px}
+  .dock-leaf>.mix-drawer .mx-col{gap:5px}
+  .dock-leaf>.mix-drawer .mx-tog{padding:4px 8px}
+  .dock-leaf>.mix-drawer .mx-meter{height:30px}
+  .dock-leaf>.mix-drawer .mx-strip{padding:4px 3px;gap:3px}
+  .dock-leaf>.mix-drawer .mx-stat{padding:4px 8px}
+  .dock-leaf>.mix-drawer .mx-stat b{font-size:13.5px}
   @container (max-width:650px){
     .mix-drawer{grid-template-columns:minmax(0,1fr)!important;gap:10px}
     .mx-col+.mx-col{border-left:0!important;border-top:1px solid var(--b-subtle);padding-left:0!important;padding-top:10px}
@@ -1189,12 +1248,23 @@
     .scue:not(:hover):not(.sel) .sc-col4{display:none}
     .alt-mw{display:none}
   }
+  @container (max-width:580px){
+    .st-tbl .bgrp .btn span:not(.vi){display:none}
+    .st-tbl .bgrp .btn{padding:2px 6px;min-width:27px;justify-content:center}
+  }
   @container (max-width:440px){
     .tl-ruler,.tl-row{grid-template-columns:102px minmax(0,1fr)}
     .scue{grid-template-columns:68px minmax(0,1fr)}
     .sc-col3{display:none}
     #stLayoutGrp{flex-wrap:wrap}
     #stLayoutGrp .btn.xs{padding:3px 6px}
+  }
+  @container (max-width:360px){
+    .tc-dur{display:none}
+  }
+  @container (max-width:310px){
+    .spot-ctrl-l .btn span:not(.vi){display:none}
+    .spot-ctrl-l .btn{padding:3px 7px;min-width:27px;justify-content:center}
   }
 
   .spot-mon{
@@ -1248,7 +1318,8 @@
   .tl-tick.min{height:3px;opacity:.45}
   .tl-ticklbl{position:absolute;top:2px;font:400 12px/1.35 var(--mono);color:var(--mute);transform:translateX(4px);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
   .tl-mkr{position:absolute;top:1px;bottom:1px;width:16px;margin-left:-8px;cursor:pointer;z-index:8;display:grid;place-items:center}
-  .tl-mkr svg{width:12px;height:12px;fill:currentColor;stroke:currentColor;stroke-width:1.6}
+  .tl-mkr svg{width:13px;height:13px;display:block}
+  .tl-mkr svg:not(.sfx-ico){fill:currentColor;stroke:currentColor;stroke-width:1.6}
   .tl-mkr.c-gold{color:#e09624}.tl-mkr.c-red{color:#dc5042}.tl-mkr.c-emerald{color:#3aa873}.tl-mkr.c-cyan{color:#4d94d6}.tl-mkr.c-violet{color:#d97559}
 
   .tl-lanes{position:relative;display:flex;flex-direction:column;gap:3px}
@@ -1269,7 +1340,8 @@
     padding:0;cursor:pointer;display:grid;place-items:center;
   }
   .tl-smb:hover{background:var(--bg-pill-h);color:var(--ink)}
-  .tl-smb svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:1.9}
+  .tl-smb svg{width:12px;height:12px;display:block}
+  .tl-smb svg:not(.sfx-ico){stroke:currentColor;fill:none;stroke-width:1.9}
   .tl-smb.solo{background:var(--yellow);color:var(--yellow-ink)}
   .tl-smb.mute{background:var(--red);color:#ffffff}
   .tl-smb.lock{background:var(--amber);color:#140d02}
@@ -1469,7 +1541,8 @@
   }
   .pb:hover{background:var(--bg-pill-h)}
   .pb[disabled]{opacity:.4;pointer-events:none}
-  .pb svg{width:15px;height:15px;fill:currentColor}
+  .pb svg{width:16px;height:16px;display:block}
+  .pb svg:not(.sfx-ico){fill:currentColor}
   .pb.big{width:42px;height:42px;flex-basis:42px;background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
   .pb.big svg{width:18px;height:18px}
   .pb.on{background:var(--blue);color:#ffffff;border-color:transparent}
@@ -1550,6 +1623,12 @@
   .th-mini i{display:block;height:5px;border-radius:99px}
   .th-card b{font:400 13px/1.38 var(--body)}
   .th-card span{font:400 12px/1.4 var(--body);color:var(--mute)}
+  .th-pack{
+    display:inline-flex;align-items:center;gap:5px;align-self:flex-start;
+    font:400 11px/1.3 var(--mono);color:var(--icon-blue);
+    background:var(--bg-pill);border:1px solid var(--b-subtle);border-radius:var(--r-badge);
+    padding:2px 7px;margin-top:2px;
+  }
   .fn-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:8px 0 12px}
   .fn-card{background:var(--paper-2);border:1.5px solid var(--b-subtle);border-radius:9px;padding:8px;cursor:pointer;text-align:center}
   .fn-card.on{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
@@ -1650,6 +1729,34 @@
 </style>
 </head>
 <body>
+<svg id="sfxIconDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true">
+  <defs>
+    <linearGradient id="sfxLgBack" x1="12%" y1="8%" x2="88%" y2="92%">
+      <stop offset="0%" stop-color="#85ebff" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#0068e6" stop-opacity="0.24"/>
+    </linearGradient>
+    <linearGradient id="sfxLgBody" x1="8%" y1="6%" x2="92%" y2="94%">
+      <stop offset="0%" stop-color="#b4f4ff" stop-opacity="0.38"/>
+      <stop offset="52%" stop-color="#2997ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0052cc" stop-opacity="0.28"/>
+    </linearGradient>
+    <linearGradient id="sfxLgFg" x1="14%" y1="8%" x2="86%" y2="94%">
+      <stop offset="0%" stop-color="#9ff0ff"/>
+      <stop offset="48%" stop-color="#4bb0ff"/>
+      <stop offset="100%" stop-color="#1982ff"/>
+    </linearGradient>
+    <linearGradient id="sfxLgFgOnLight" x1="14%" y1="8%" x2="86%" y2="94%">
+      <stop offset="0%" stop-color="#1d87ff"/>
+      <stop offset="52%" stop-color="#005cd6"/>
+      <stop offset="100%" stop-color="#003f9e"/>
+    </linearGradient>
+    <linearGradient id="sfxLgRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.94"/>
+      <stop offset="46%" stop-color="#bde8ff" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.16"/>
+    </linearGradient>
+  </defs>
+</svg>
 <div id="wpLayer" class="wp-layer" data-wp="aurora-mesh" aria-hidden="true"><div class="wp-scrim" id="wpScrim"></div></div>
 <div class="theme-ambient" id="themeAmbient" aria-hidden="true">
   <svg class="amb-svg amb-aurora" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
@@ -1680,10 +1787,10 @@
   <header class="topbar">
     <div class="tb-left">
       <button class="icon-pill" id="sideToggleBtn" title="Toggle Sidebar (⌘B)" aria-label="Toggle Sidebar">
-        <span class="vi"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="3" y="4" width="6.2" height="16" rx="2" fill="currentColor" fill-opacity=".18" stroke="none"/><line x1="9.2" y1="4.5" x2="9.2" y2="19.5"/></svg></span>
+        <span class="vi" data-ico="sidebar" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="3" y="4" width="6.2" height="16" rx="2" fill="currentColor" fill-opacity=".18" stroke="none"/><line x1="9.2" y1="4.5" x2="9.2" y2="19.5"/></svg></span>
       </button>
       <a class="brand" id="brand" href="/" title="Home (h)">
-        <div class="logo" id="brandLogo" aria-hidden="true">
+        <div class="logo" id="brandLogo" data-ico="brandWave" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round">
             <circle cx="12" cy="12" r="9.5" stroke-opacity=".16" stroke-width="1.2"/>
             <path d="M4.5 12v.1M7.5 8.6v6.8M10.5 5.2v13.6M13.5 7.4v9.2M16.5 9.2v5.6M19.5 11.2v1.6"/>
@@ -1694,6 +1801,7 @@
           <div class="by">NeoMyth.ai</div>
         </div>
       </a>
+      <span class="tb-sep" aria-hidden="true"></span>
       <div class="modes" id="modes" role="tablist" aria-label="Workspace mode">
         <span class="mode-pill-bg" id="modeSlidePill" aria-hidden="true"></span>
         <button class="mode on" data-kind="sfx" role="tab" aria-selected="true" title="Sound Effects Library (t)">
@@ -1711,19 +1819,19 @@
     <div class="tb-center">
       <div class="tb-search-wrap" id="searchTopTools">
         <label class="searchbox">
-          <svg class="s-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.6" fill="currentColor" fill-opacity=".12"/><path d="M15.8 15.8L20.5 20.5"/></svg>
+          <span class="vi sm s-ico" data-ico="search" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.6" fill="currentColor" fill-opacity=".12"/><path d="M15.8 15.8L20.5 20.5"/></svg></span>
           <input id="q" autocomplete="off" spellcheck="false" placeholder="Describe the sound: slow wooden door creak in a stone hall">
           <button class="go" id="go" type="button">Search</button>
         </label>
         <button class="home" id="home" title="Clear search and filters (h)">
-          <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" fill="currentColor" fill-opacity=".14"/><path d="M9.5 20.5v-5.8h5v5.8"/></svg></span>
+          <span class="vi sm" data-ico="home" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" fill="currentColor" fill-opacity=".14"/><path d="M9.5 20.5v-5.8h5v5.8"/></svg></span>
           <span class="ub-lbl">Home</span>
         </button>
       </div>
 
       <div class="tb-spot-wrap" id="spotTopTools">
         <button class="btn y sm" id="spotPickBtn" title="Pick an .mp4 or .mov cut to spot sound effects onto">
-          <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="2.8" fill="currentColor" fill-opacity=".15"/><polygon points="10.2,8.8 15.8,12 10.2,15.2" fill="currentColor" stroke="none"/></svg></span>
+          <span class="vi sm" data-ico="film" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="2.8" fill="currentColor" fill-opacity=".15"/><polygon points="10.2,8.8 15.8,12 10.2,15.2" fill="currentColor" stroke="none"/></svg></span>
           <span>Load Video…</span>
         </button>
         <span class="spot-vmeta" id="spotVidMeta" hidden></span>
@@ -1733,7 +1841,7 @@
           <option value="rich">Rich</option>
         </select>
         <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with selected density" hidden>
-          <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
+          <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
           <span>Re-Spot</span>
         </button>
         <button class="spot-eng" id="spotEngineBtn" title="Configure Local Offline Vision AI or optional Gemini Flash Turbo">Vision AI</button>
@@ -1743,20 +1851,20 @@
     <div class="tb-right">
       <div class="studio-rtools" id="studioRightTools">
         <button type="button" class="btn sm btn-feat-blue" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⇧5)">
-          <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
+          <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
           <span>FX</span>
           <span class="lufs-pill" id="stHdrFxCnt" hidden>0</span>
         </button>
 
         <button type="button" class="btn sm btn-feat-blue" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar (⇧6)">
-          <span class="vi sm"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
+          <span class="vi sm" data-ico="sliders" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
           <span>Mix</span>
           <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
         </button>
 
         <div class="work-wrap" id="stWorkWrap">
           <button type="button" class="btn sm" id="stWorkBtn" title="Premiere Pro Workspace Layouts — drag any panel tab to dock or drag borders to resize">
-            <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="currentColor" fill-opacity=".13"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="10" y1="12" x2="21" y2="12"/></svg></span>
+            <span class="vi sm" data-ico="layout" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="currentColor" fill-opacity=".13"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="10" y1="12" x2="21" y2="12"/></svg></span>
             <span>Layout</span>
           </button>
           <div class="work-pop" id="stWorkMenu" hidden>
@@ -1785,7 +1893,7 @@
         <div class="deliver-wrap">
           <button type="button" class="btn sm y" id="stDeliverBtn" title="Master Broadcast Video & WAV, or send timeline to Premiere Pro & DaVinci Resolve">
             <span>Deliver</span>
-            <span class="vi sm"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+            <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
           <div class="deliver-pop" id="stDeliverMenu" hidden>
             <div class="dp-sec">
@@ -1797,15 +1905,15 @@
                 <option value="cinema_dynamic">Cinema Dynamic (-24.0 LUFS / -2.0 dBTP)</option>
               </select>
               <button class="btn y" id="stMixdownBtn" title="Two-pass loudnorm 48 kHz 24-bit Master WAV + M&E Stem + 3 Bus Stems + Lossless Video">
-                <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg></span>
+                <span class="vi sm" data-ico="download" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><polyline points="7 10 12 15 17 10"/><path d="M4 19h16"/></svg></span>
                 <span>Master Video &amp; 48k WAV</span>
               </button>
             </div>
             <div class="dp-sec">
               <div class="dp-title"><span>Premiere Pro &amp; DaVinci Resolve Handoff</span></div>
               <div class="dp-grid">
-                <button class="btn sm w dragh" id="spotDragPremiere" title="Drag straight into Adobe Premiere Pro">⤢ Premiere .xml</button>
-                <button class="btn sm w dragh" id="spotDragResolve" title="Drag straight into DaVinci Resolve">⤢ Resolve .fcpxml</button>
+                <button class="btn sm w dragh" id="spotDragPremiere" title="Drag straight into Adobe Premiere Pro"><span class="vi xs" data-ico="external" aria-hidden="true"></span><span>Premiere .xml</span></button>
+                <button class="btn sm w dragh" id="spotDragResolve" title="Drag straight into DaVinci Resolve"><span class="vi xs" data-ico="external" aria-hidden="true"></span><span>Resolve .fcpxml</span></button>
                 <button class="btn sm" id="spotOpenPremiere" title="Send timeline directly to Premiere Pro">Open in Premiere</button>
                 <button class="btn sm" id="spotOpenResolve" title="Import timeline directly into DaVinci Resolve">Open in Resolve</button>
                 <button class="btn sm" id="spotExportBtn" title="Export self-contained WAV + XML + FCPXML folder">Export Folder…</button>
@@ -1818,30 +1926,30 @@
       </div>
 
       <button class="home projbtn" id="projBtn" title="Pin episode SFX folder & configure 1-click Premiere / Resolve drop" hidden>
-        <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" fill="currentColor" fill-opacity=".16"/></svg></span>
+        <span class="vi sm" data-ico="folder" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" fill="currentColor" fill-opacity=".16"/></svg></span>
         <span class="ub-lbl">Project SFX</span>
       </button>
       <button type="button" class="icon-pill" id="refreshAppBtn" title="Refresh Workspace &amp; Studio (⌘R · Shift-click for Hard Reload)" aria-label="Refresh Workspace">
-        <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.1 5.4"/><polyline points="20 4.5 20 11 13.5 11"/></svg></span>
+        <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.1 5.4"/><polyline points="20 4.5 20 11 13.5 11"/></svg></span>
       </button>
       <button type="button" class="home keysbtn" id="shortcutsBtn" title="Keyboard Shortcuts &amp; NLE Importer (⌥⌘K)" aria-label="Keyboard Shortcuts">
-        <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.6" fill="currentColor" fill-opacity=".15"/><path d="M6.5 9.6h.01M10.2 9.6h.01M13.8 9.6h.01M17.5 9.6h.01M6.5 12.8h.01M12 12.8h.01M17.5 12.8h.01M8 15.7h8"/></svg></span>
+        <span class="vi sm" data-ico="keyboard" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.6" fill="currentColor" fill-opacity=".15"/><path d="M6.5 9.6h.01M10.2 9.6h.01M13.8 9.6h.01M17.5 9.6h.01M6.5 12.8h.01M12 12.8h.01M17.5 12.8h.01M8 15.7h8"/></svg></span>
         <span class="ub-lbl">Shortcuts</span>
       </button>
       <button class="home themebtn" id="themeBtn" title="Visual Worlds &amp; Typography Studio" aria-label="Themes">
-        <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2.8 2.8 0 0 0 2.8-2.8c0-1.4-1-2.2-1-3.3 0-1.2 1.1-2 2.4-2h3.5A9 9 0 0 0 12 3z" fill="currentColor" fill-opacity=".15"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
+        <span class="vi sm" data-ico="palette" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2.8 2.8 0 0 0 2.8-2.8c0-1.4-1-2.2-1-3.3 0-1.2 1.1-2 2.4-2h3.5A9 9 0 0 0 12 3z" fill="currentColor" fill-opacity=".15"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
         <span class="ub-lbl">Themes</span>
       </button>
       <button class="home tourbtn" id="tourBtn" title="Guided setup & macOS permissions" hidden>
-        <span class="vi sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".13"/><polygon points="16.2,7.8 13.5,13.5 7.8,16.2 10.5,10.5" fill="currentColor" fill-opacity=".28"/></svg></span>
+        <span class="vi sm" data-ico="compass" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="currentColor" fill-opacity=".13"/><polygon points="16.2,7.8 13.5,13.5 7.8,16.2 10.5,10.5" fill="currentColor" fill-opacity=".28"/></svg></span>
         <span class="ub-lbl">Setup</span>
       </button>
       <button class="home minibtn" id="floatPinBtn" title="Keep floating Mini-Dock above Premiere Pro & DaVinci Resolve" hidden>
-        <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" fill="currentColor" fill-opacity=".16"/><line x1="12" y1="15" x2="12" y2="21"/></svg></span>
+        <span class="vi sm" data-ico="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" fill="currentColor" fill-opacity=".16"/><line x1="12" y1="15" x2="12" y2="21"/></svg></span>
         <span class="ub-lbl">Pinned</span>
       </button>
       <button class="home minibtn" id="miniBtn" title="Toggle compact NLE Companion Dock (⌘\)" hidden>
-        <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.8"/><rect x="13.8" y="6.8" width="4.8" height="10.4" rx="1.2" fill="currentColor" stroke="none"/></svg></span>
+        <span class="vi sm" data-ico="dock" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.8"/><rect x="13.8" y="6.8" width="4.8" height="10.4" rx="1.2" fill="currentColor" stroke="none"/></svg></span>
         <span class="ub-lbl">Mini</span>
       </button>
     </div>
@@ -1852,12 +1960,12 @@
       <div class="ph-row"><span class="ph">Library</span></div>
       <div class="stats">
         <div class="stat y"><span class="tl">Sounds</span><span class="tv" id="tSounds">…</span></div>
-        <div class="stat b"><span class="tl">Engine</span><span class="tv" id="tMode">…</span></div>
         <div class="stat g"><span class="tl">Synced</span><span class="tv" id="tUpdated">…</span></div>
+        <div class="stat b"><span class="tl">Engine</span><span class="tv" id="tMode">…</span></div>
       </div>
       <div class="libacts">
         <button class="btn y sm" id="checkBtn" title="Scan for sounds added, moved or removed">
-          <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
+          <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
           <span>Check for new sounds</span>
         </button>
         <div class="librow">
@@ -1866,7 +1974,7 @@
         </div>
         <div class="pullsbox" id="pullsBox">
           <button class="btn w sm" id="pullsBtn" title="Show starred pulls shortlist (v)">
-            <span class="vi sm"><svg viewBox="0 0 24 24"><polygon points="12 2.8 14.9 8.6 21.3 9.5 16.6 14 17.7 20.4 12 17.4 6.3 20.4 7.4 14 2.7 9.5 9.1 8.6" fill="currentColor" fill-opacity=".18"/></svg></span>
+            <span class="vi sm" data-ico="star" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="12 2.8 14.9 8.6 21.3 9.5 16.6 14 17.7 20.4 12 17.4 6.3 20.4 7.4 14 2.7 9.5 9.1 8.6" fill="currentColor" fill-opacity=".18"/></svg></span>
             <span>Pulls (<span id="cPulls">0</span>)</span>
           </button>
           <button class="btn y sm" id="pullsCopyBtn" title="Copy starred sounds into episode folder" hidden>Copy…</button>
@@ -1913,7 +2021,7 @@
         </div>
         <div class="st-pbar">
           <select id="stProjSel" title="Active SearchFX Studio Project" aria-label="Active Studio Project"></select>
-          <button class="btn sm" id="stProjMenuBtn" title="Project settings, folders & delete" aria-label="Project options">⋯</button>
+          <button class="btn sm" id="stProjMenuBtn" title="Project settings, folders & delete" aria-label="Project options"><span class="vi sm" data-ico="more" aria-hidden="true"></span></button>
         </div>
         <div class="st-acts">
           <button class="btn xs" id="stNewProjBtn" title="Create new project">+ Project</button>
@@ -1967,7 +2075,7 @@
 
     <section class="welcome" id="welcome" hidden>
       <div class="wcard">
-        <h1>Welcome to <span>Search FX</span></h1>
+        <h1>Welcome to Search FX</h1>
         <p>Find any sound or score cue by describing how it sounds on set — then spot, mix, polish dialogue, and master broadcast video or Premiere and DaVinci timelines.</p>
         <div class="wsteps"><span>Connect sound drives</span><span>Offline AI listens once</span><span>Search, spot &amp; master</span></div>
         <div class="wbtns">
@@ -2028,7 +2136,7 @@
             <line x1="216" y1="7" x2="216" y2="75" stroke="var(--red)" stroke-width="1.8"/>
             <polygon points="212,7 220,7 216,13" fill="var(--red)"/>
           </svg>
-          <h2>Drop Any Cut. <span>Mix &amp; Master in One Studio.</span></h2>
+          <h2>Drop any cut. Mix and master in one studio.</h2>
           <p>SearchFX Studio adapts to vertical 9:16 reels or widescreen cinema cuts, spots your sound library offline, polishes dialogue with continuous room tone, carves a 2–4 kHz voice pocket in your music, and masters lossless broadcast video or Premiere and Resolve timelines.</p>
           <div class="wsteps">
             <span>Drop 9:16 or 16:9 video cut</span>
@@ -2051,7 +2159,7 @@
               <div class="mon-hud">
                 <span class="ar-pill" id="spotArBadge">16:9</span>
                 <button type="button" class="mon-exp-btn" id="spotTheaterBtn" title="Maximize / Restore Program Monitor (~)" aria-label="Expand monitor">
-                  <span class="vi sm"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
+                  <span class="vi sm" data-ico="expand" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>
                 </button>
               </div>
               <video id="spotVid" playsinline preload="metadata" crossorigin="anonymous"></video>
@@ -2063,9 +2171,9 @@
             </div>
             <div class="spot-ctrl">
               <div class="spot-ctrl-l">
-                <button type="button" class="btn xs y" id="spotPlayBtn" title="Play / Pause (Space)">Play</button>
-                <button type="button" class="btn xs" id="spotMarkFrameBtn" title="Drop marked frame pin without stopping (m)">Pin</button>
-                <button type="button" class="btn xs" id="spotAddCueBtn" title="Add sound or music cue at playhead">+ Cue</button>
+                <button type="button" class="btn xs y" id="spotPlayBtn" title="Play / Pause (Space)"><span class="vi xs" data-ico="play" aria-hidden="true"></span><span id="spotPlayLbl">Play</span></button>
+                <button type="button" class="btn xs" id="spotMarkFrameBtn" title="Drop marked frame pin without stopping (m)"><span class="vi xs" data-ico="flag" aria-hidden="true"></span><span>Pin</span></button>
+                <button type="button" class="btn xs" id="spotAddCueBtn" title="Add sound or music cue at playhead"><span class="vi xs" data-ico="waveformPlus" aria-hidden="true"></span><span>+ Cue</span></button>
               </div>
               <span class="spot-tc-wrap" id="spotTcWrap">
                 <button type="button" class="tc-pill" id="spotTc" title="Click to type Premiere timecode (HH:MM:SS:FF, 11412, or +12 frames) · Drag left/right to scrub">00:00:00:00</button>
@@ -2083,40 +2191,38 @@
               <div class="st-tbl">
                 <div class="bgrp">
                   <button class="btn xs" id="stUndoBtn" title="Undo timeline edit (⌘Z)" aria-label="Undo" disabled>
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H12"/></svg></span>
-                    <span></span>
+                    <span class="vi xs" data-ico="undo" aria-hidden="true"></span><span class="undo-cnt" hidden></span>
                   </button>
                   <button class="btn xs" id="stRedoBtn" title="Redo timeline edit (⇧⌘Z)" aria-label="Redo" disabled>
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H12"/></svg></span>
-                    <span></span>
+                    <span class="vi xs" data-ico="redo" aria-hidden="true"></span><span class="undo-cnt" hidden></span>
                   </button>
                 </div>
                 <div class="bgrp">
                   <button class="btn xs" id="stSplitBtn" title="Split selected clip at playhead (⌘K)">
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.8" fill="currentColor" fill-opacity=".18"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor" fill-opacity=".18"/><line x1="20" y1="4" x2="8.6" y2="15.4"/><line x1="8.6" y1="8.6" x2="20" y2="20"/></svg></span>
+                    <span class="vi xs" data-ico="scissors" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6.5" cy="6.5" r="2.8" fill="currentColor" fill-opacity=".18"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor" fill-opacity=".18"/><line x1="20" y1="4" x2="8.6" y2="15.4"/><line x1="8.6" y1="8.6" x2="20" y2="20"/></svg></span>
                     <span>Split</span>
                   </button>
                   <button class="btn xs" id="stDupBtn" title="Duplicate selected clip">
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.3" fill="currentColor" fill-opacity=".16"/><path d="M5.5 15.5H4.8A1.8 1.8 0 0 1 3 13.7V4.8A1.8 1.8 0 0 1 4.8 3h8.9a1.8 1.8 0 0 1 1.8 1.8v.7"/></svg></span>
+                    <span class="vi xs" data-ico="copy" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2.3" fill="currentColor" fill-opacity=".16"/><path d="M5.5 15.5H4.8A1.8 1.8 0 0 1 3 13.7V4.8A1.8 1.8 0 0 1 4.8 3h8.9a1.8 1.8 0 0 1 1.8 1.8v.7"/></svg></span>
                     <span>Dup</span>
                   </button>
                   <button class="btn xs" id="stAddMarkerBtn" title="Add SMPTE marker at playhead (M)">
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4.2h12.5l-2.8 4.3 2.8 4.3H5z" fill="currentColor" fill-opacity=".2"/></svg></span>
+                    <span class="vi xs" data-ico="flag" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4.2h12.5l-2.8 4.3 2.8 4.3H5z" fill="currentColor" fill-opacity=".2"/></svg></span>
                     <span>Marker</span>
                   </button>
                 </div>
                 <div class="bgrp">
                   <button class="btn xs" id="stRecVoBtn" title="Record scratch Voice-Over from Mac microphone at playhead">
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fill-opacity=".2"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></span>
+                    <span class="vi xs" data-ico="mic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" fill-opacity=".2"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></span>
                     <span id="stRecVoLbl">Rec VO</span>
                   </button>
                   <button class="btn xs" id="stImportVoBtn" title="Import ElevenLabs or ADR voice file onto VO track at playhead">
-                    <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M4 12h3l2-4 3 8 2.5-5 1.5 1h4"/><path d="M18 5v4M16 7h4"/></svg></span>
+                    <span class="vi xs" data-ico="waveformPlus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h3l2-4 3 8 2.5-5 1.5 1h4"/><path d="M18 5v4M16 7h4"/></svg></span>
                     <span>+ VO</span>
                   </button>
                 </div>
                 <button class="btn xs y" id="stAutoScoreBtn" title="Auto-pick and place a matching Music / Score cue from your library">
-                  <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor" fill-opacity=".25"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor" fill-opacity=".25"/></svg></span>
+                  <span class="vi xs" data-ico="music" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor" fill-opacity=".25"/><circle cx="17.5" cy="16" r="2.5" fill="currentColor" fill-opacity=".25"/></svg></span>
                   <span>Auto-Score</span>
                 </button>
                 <label class="switch" title="Dynamic 2–4 kHz Voice-Pocket music ducking under speech"><input type="checkbox" id="stAutoDuckChk" checked><span class="sw"></span>Pocket</label>
@@ -2257,7 +2363,7 @@
               <button class="btn xs y" id="rapidNextAltBtn">Next Take</button>
               <button class="btn xs w" id="rapidDescBtn">Change…</button>
               <button class="btn xs" id="rapidMuteBtn">Mute &amp; Skip</button>
-              <button class="btn xs okb" id="rapidApproveBtn">Keep &amp; Next →</button>
+              <button class="btn xs okb" id="rapidApproveBtn"><span>Keep &amp; Next</span><span class="vi xs" data-ico="chevronRight" aria-hidden="true"></span></button>
             </div>
           </div>
 
@@ -2290,7 +2396,7 @@
                 <button type="button" class="btn xs on" data-fxscope="clip" title="Sculpt only the selected timeline clip">Clip</button>
                 <button type="button" class="btn xs" data-fxscope="track" title="Apply shared Bus FX to the entire track">Track</button>
               </div>
-              <button type="button" class="icon-pill" id="fxCloseBtn" title="Close FX Inspector (⌘I)" aria-label="Close FX Inspector">×</button>
+              <button type="button" class="icon-pill" id="fxCloseBtn" title="Close FX Inspector (⌘I)" aria-label="Close FX Inspector"><span class="vi xs" data-ico="close" aria-hidden="true"></span></button>
             </div>
 
             <div class="fxi-bar">
@@ -2420,7 +2526,7 @@
               <div class="fxi-sec">
                 <div class="fxi-shdr">
                   <span class="fxi-sname">Pitch &amp; Reverse Riser</span>
-                  <button type="button" class="btn xs" id="fxReverseBtn" title="Flip audio backwards into a cinematic reverse whoosh/riser">⇄ Reverse</button>
+                  <button type="button" class="btn xs" id="fxReverseBtn" title="Flip audio backwards into a cinematic reverse whoosh/riser"><span class="vi xs" data-ico="loop" aria-hidden="true"></span><span>Reverse</span></button>
                 </div>
                 <div class="fx-scrub" data-fxk="pitch_st" data-min="-12" data-max="12" data-def="0" data-fmt="st"><div class="fx-sfill"></div><span class="fx-slbl">Pitch / Varispeed</span><span class="fx-sval">0.0 st</span></div>
               </div>
@@ -2457,11 +2563,11 @@
 
   <div class="player" role="region" aria-label="Player">
     <div class="transport">
-      <button class="pb" id="pPrev" title="Previous result" aria-label="Previous result"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+      <button class="pb" id="pPrev" data-ico="prev" title="Previous result" aria-label="Previous result"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
       <button class="pb big" id="pPlay" title="Play / pause (space)" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
-      <button class="pb" id="pNext" title="Next result" aria-label="Next result"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
-      <button class="pb sep" id="pRestart" title="Play from start (r)" aria-label="Play from start"><svg viewBox="0 0 24 24"><path d="M12 4V1L7 5.5 12 10V7a5.5 5.5 0 1 1-5.5 5.5H4A8 8 0 1 0 12 4z"/></svg></button>
-      <button class="pb" id="pLoop" title="Loop (l)" aria-label="Loop" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
+      <button class="pb" id="pNext" data-ico="next" title="Next result" aria-label="Next result"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+      <button class="pb sep" id="pRestart" data-ico="restart" title="Play from start (r)" aria-label="Play from start"><svg viewBox="0 0 24 24"><path d="M12 4V1L7 5.5 12 10V7a5.5 5.5 0 1 1-5.5 5.5H4A8 8 0 1 0 12 4z"/></svg></button>
+      <button class="pb" id="pLoop" data-ico="loop" title="Loop (l)" aria-label="Loop" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 7h10v3l4-4-4-4v3H5v6h2zM17 17H7v-3l-4 4 4 4v-3h12v-6h-2z"/></svg></button>
     </div>
     <div class="mid">
       <div class="now" id="now"><span class="idle">Nothing playing. Pick a sound and press Space.</span></div>
@@ -2490,14 +2596,14 @@
           </div>
         </div>
         <div class="edr">
-          <button class="btn xs y dragh" id="pDragClip" title="Drag trimmed/pitched clip straight into Premiere or Resolve" hidden>⤢ Drag Clip</button>
-          <button class="btn xs nle" id="pDropNle" title="Copy to Project SFX folder & send to Premiere / Resolve (d)" disabled>⇥ NLE</button>
+          <button class="btn xs y dragh" id="pDragClip" title="Drag trimmed/pitched clip straight into Premiere or Resolve" hidden><span class="vi xs" data-ico="external" aria-hidden="true"></span><span>Drag Clip</span></button>
+          <button class="btn xs nle" id="pDropNle" title="Copy to Project SFX folder & send to Premiere / Resolve (d)" disabled><span class="vi xs" data-ico="download" aria-hidden="true"></span><span>NLE</span></button>
         </div>
       </div>
     </div>
     <div class="rightc">
       <div class="vol">
-        <button class="pb" id="pMute" title="Mute (m)" aria-label="Mute"><svg viewBox="0 0 24 24" id="volIcon"><path d="M3 9v6h4l5 5V4L7 9z"/><path d="M14.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M17 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg></button>
+        <button class="pb" id="pMute" title="Mute (m)" aria-label="Mute"><span class="vi" id="volIcon" data-ico="volume" aria-hidden="true"></span></button>
         <input type="range" id="vol" min="0" max="1" step="0.01" value="1" aria-label="Volume">
       </div>
       <label class="switch" title="Play each sound as you move to it"><input type="checkbox" id="auto" checked><span class="sw"></span>Auto-play</label>
@@ -2509,16 +2615,16 @@
 <div class="modal tourm" id="tourModal" hidden>
   <div class="tourdlg" role="dialog" aria-modal="true" aria-label="Search FX Setup and Tour">
     <div class="tour-top">
-      <h2>Search <span>FX</span> · Setup &amp; Permissions</h2>
-      <button class="btn sm" id="tourClose" title="Close setup & tour">Close ✕</button>
+      <h2>Search FX Setup &amp; Permissions</h2>
+      <button class="btn sm" id="tourClose" title="Close setup & tour"><span>Close</span><span class="vi xs" data-ico="close" aria-hidden="true"></span></button>
     </div>
     <div class="tour-tabs" id="tourTabs"></div>
     <div class="tour-body" id="tourBody"></div>
     <div class="tour-foot">
-      <button class="btn" id="tourBack">← Back</button>
+      <button class="btn" id="tourBack"><span class="vi xs" data-ico="chevronLeft" aria-hidden="true"></span><span>Back</span></button>
       <div class="right">
         <button class="btn" id="tourSkip">Close</button>
-        <button class="btn y" id="tourNext">Next →</button>
+        <button class="btn y" id="tourNext"><span>Next</span><span class="vi xs" data-ico="chevronRight" aria-hidden="true"></span></button>
       </div>
     </div>
   </div>
@@ -2544,7 +2650,7 @@
         <div class="ks-imp-btns">
           <input type="file" id="ksFileInput" accept=".kys,.txt,.commandset,.json" hidden>
           <button type="button" class="btn sm y" id="ksImportFileBtn" title="Import your existing Premiere Pro (.kys), DaVinci Resolve (.txt), Final Cut Pro (.commandset), or Search FX (.json) shortcuts">
-            <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg></span>
+            <span class="vi sm" data-ico="upload" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg></span>
             <span>Import My NLE Shortcuts…</span>
           </button>
           <button type="button" class="btn sm" id="ksExportBtn" title="Save your current shortcuts as a portable .json file">Export .json</button>
@@ -2558,7 +2664,7 @@
 
       <div class="ks-filter-row">
         <label class="ks-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M16 16l5 5"/></svg>
+          <span class="vi sm" data-ico="search" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M16 16l5 5"/></svg></span>
           <input type="text" id="ksSearchInput" autocomplete="off" spellcheck="false" placeholder="Search actions or keys (e.g. split, shuttle, overwrite, marker, Cmd+K)…">
         </label>
         <div class="ks-tabs" id="ksCatTabs">
@@ -2588,27 +2694,51 @@ const $ = s => document.querySelector(s);
 { const _fetch = window.fetch.bind(window);
   window.fetch = (u, o) => { o = o || {}; if (String(o.method || 'GET').toUpperCase() === 'POST') o.headers = Object.assign({'X-SFX': '1'}, o.headers || {}); return _fetch(u, o); }; }
 
+function activeThemeId(){
+  return (typeof S !== 'undefined' && S && S.theme && S.theme.theme)
+    || document.documentElement.dataset.theme
+    || 'aurora';
+}
+function sfxIconSvg(name, themeOverride){
+  const packs = window.SFX_ICON_PACKS || {};
+  const th = themeOverride || activeThemeId();
+  const pack = packs[th] || packs.aurora || {};
+  return pack[name] || (packs.aurora && packs.aurora[name]) || '';
+}
+function sfxIconSpan(name, sizeCls){
+  const cls = sizeCls ? `vi ${sizeCls}` : 'vi sm';
+  return `<span class="${cls}" data-ico="${name}" aria-hidden="true">${sfxIconSvg(name)}</span>`;
+}
 const VSVG = {
-  folder: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" fill="currentColor" fill-opacity=".16"/></svg></span>',
-  folderOpen: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v1H6.5L4 18.5V8z"/><path d="M6.5 11H21l-2.3 7.5a2 2 0 0 1-1.9 1.5H4.5a1.5 1.5 0 0 1-1.4-2z" fill="currentColor" fill-opacity=".18"/></svg></span>',
-  film: '<span class="vi sm"><svg viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="2.8" fill="currentColor" fill-opacity=".15"/><polygon points="10.2,8.8 15.8,12 10.2,15.2" fill="currentColor" stroke="none"/></svg></span>',
-  lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.2" fill="currentColor" fill-opacity=".16"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
-  unlock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2.2" fill="currentColor" fill-opacity=".14"/><path d="M8 11V7a4 4 0 0 1 7.4-2"/></svg>',
-  flag: '<svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h13l-3 4.5L18 13H5" fill="currentColor" fill-opacity=".18"/></svg>',
-  flagSpan: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M5 3v18"/><path d="M5 4h13l-3 4.5L18 13H5" fill="currentColor" fill-opacity=".18"/></svg></span>',
-  edit: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" fill="currentColor" fill-opacity=".15"/></svg></span>',
-  sun: '<span class="vi sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="currentColor" fill-opacity=".2"/><path d="M12 2v2.2M12 19.8V22M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M2 12h2.2M19.8 12H22M4.9 19.1l1.5-1.5M17.6 6.4l1.5-1.5"/></svg></span>',
-  moon: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="currentColor" fill-opacity=".18"/></svg></span>',
-  pin: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" fill="currentColor" fill-opacity=".18"/><line x1="12" y1="15" x2="12" y2="21"/></svg></span>',
-  dock: '<span class="vi sm"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.8"/><rect x="13.8" y="6.8" width="4.8" height="10.4" rx="1.2" fill="currentColor" stroke="none"/></svg></span>',
-  expand: '<span class="vi sm"><svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg></span>',
-  palette: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2.8 2.8 0 0 0 2.8-2.8c0-1.4-1-2.2-1-3.3 0-1.2 1.1-2 2.4-2h3.5A9 9 0 0 0 12 3z" fill="currentColor" fill-opacity=".16"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>',
-  plugin: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M19 11h-1.5V7.5A1.5 1.5 0 0 0 16 6h-3.5V4.5a2 2 0 1 0-4 0V6H5a1.5 1.5 0 0 0-1.5 1.5v3.8H5a2 2 0 1 1 0 4H3.5V19A1.5 1.5 0 0 0 5 20.5h3.8V19a2 2 0 1 1 4 0v1.5H16a1.5 1.5 0 0 0 1.5-1.5v-3.5H19a2 2 0 1 0 0-4z" fill="currentColor" fill-opacity=".16"/></svg></span>',
-  bolt: '<span class="vi sm"><svg viewBox="0 0 24 24"><polygon points="13 2 4 14 11 14 10 22 20 10 13 10" fill="currentColor" fill-opacity=".22"/></svg></span>',
-  eye: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7-10-7-10-7z" fill="currentColor" fill-opacity=".14"/><circle cx="12" cy="12" r="3"/></svg></span>',
-  alert: '<span class="vi sm"><svg viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" fill="currentColor" fill-opacity=".16"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>',
-  star: '<span class="vi sm"><svg viewBox="0 0 24 24"><polygon points="12 2.8 14.9 8.6 21.3 9.5 16.6 14 17.7 20.4 12 17.4 6.3 20.4 7.4 14 2.7 9.5 9.1 8.6"/></svg></span>',
-  starFill: '<span class="vi sm"><svg viewBox="0 0 24 24"><polygon points="12 2.8 14.9 8.6 21.3 9.5 16.6 14 17.7 20.4 12 17.4 6.3 20.4 7.4 14 2.7 9.5 9.1 8.6" fill="currentColor"/></svg></span>',
+  get folder()     { return sfxIconSpan('folder', 'sm'); },
+  get folderOpen() { return sfxIconSpan('folderOpen', 'sm'); },
+  get film()       { return sfxIconSpan('film', 'sm'); },
+  get lock()       { return sfxIconSvg('lock'); },
+  get unlock()     { return sfxIconSvg('unlock'); },
+  get flag()       { return sfxIconSvg('flag'); },
+  get flagSpan()   { return sfxIconSpan('flag', 'sm'); },
+  get edit()       { return sfxIconSpan('edit', 'sm'); },
+  get sun()        { return sfxIconSpan('sun', 'sm'); },
+  get moon()       { return sfxIconSpan('moon', 'sm'); },
+  get pin()        { return sfxIconSpan('pin', 'sm'); },
+  get dock()       { return sfxIconSpan('dock', 'sm'); },
+  get expand()     { return sfxIconSpan('expand', 'sm'); },
+  get collapse()   { return sfxIconSpan('collapse', 'sm'); },
+  get palette()    { return sfxIconSpan('palette', 'sm'); },
+  get plugin()     { return sfxIconSpan('plugin', 'sm'); },
+  get bolt()       { return sfxIconSpan('bolt', 'sm'); },
+  get eye()        { return sfxIconSpan('eye', 'sm'); },
+  get alert()      { return sfxIconSpan('alert', 'sm'); },
+  get star()       { return sfxIconSpan('star', 'sm'); },
+  get starFill()   { return sfxIconSpan('starFill', 'sm'); },
+  get more()       { return sfxIconSpan('more', 'xs'); },
+  get close()      { return sfxIconSpan('close', 'xs'); },
+  get check()      { return sfxIconSpan('check', 'xs'); },
+  get external()   { return sfxIconSpan('external', 'xs'); },
+  get download()   { return sfxIconSpan('download', 'xs'); },
+  get chevronLeft(){ return sfxIconSpan('chevronLeft', 'xs'); },
+  get chevronRight(){ return sfxIconSpan('chevronRight', 'xs'); },
+  get play()       { return sfxIconSpan('play', 'xs'); },
 };
 
 const S = {
@@ -2629,6 +2759,23 @@ const S = {
 };
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 
+let _sfxBootReady = false;
+function syncAllThemeIcons(){
+  if (!window.SFX_ICON_PACKS) return;
+  const th = activeThemeId();
+  document.querySelectorAll('[data-ico]').forEach(el => {
+    const key = el.getAttribute('data-ico');
+    const svg = sfxIconSvg(key, th);
+    if (svg) el.innerHTML = svg;
+  });
+  if (_sfxBootReady && $('#pPlay')) {
+    renderPlayer();
+    if (S.res && S.res.length && S.view !== 'video') render(false);
+    if (S.studio) renderStudioSidebar();
+    if (S.spot && S.spot.session && S.view === 'video') renderSpotView(true);
+  }
+}
+
 function applyThemeDom(th){
   if (!th || typeof th !== 'object') return;
   S.theme = Object.assign({}, S.theme, th);
@@ -2642,6 +2789,7 @@ function applyThemeDom(th){
   h.style.setProperty('--wp-blur', (wp.blur != null ? wp.blur : 18) + 'px');
   h.style.setProperty('--wp-dim', ((wp.dim != null ? wp.dim : 22) / 100).toFixed(2));
   try { localStorage.setItem('searchfx.theme', JSON.stringify(S.theme)); } catch (e) {}
+  syncAllThemeIcons();
   setTimeout(() => {
     if (typeof drawWave === 'function') drawWave();
     if (typeof syncModeSlidePill === 'function') syncModeSlidePill();
@@ -2683,10 +2831,10 @@ function adaptPlatformChrome() {
 }
 adaptPlatformChrome();
 const ICON = {
-  play: '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
-  pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>',
-  vol: '<path d="M3 9v6h4l5 5V4L7 9z"/><path d="M14.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M17 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
-  mute: '<path d="M3 9v6h4l5 5V4L7 9z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>'
+  get play()  { return sfxIconSvg('play') || '<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z"/></svg>'; },
+  get pause() { return sfxIconSvg('pause') || '<svg viewBox="0 0 24 24"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>'; },
+  get vol()   { return sfxIconSvg('volume'); },
+  get mute()  { return sfxIconSvg('volumeMute'); },
 };
 const EXAMPLES = {
   sfx: ['distant thunder rolling', 'old wooden door creak', 'crowd murmur in a hall', 'footsteps on gravel', 'big trailer boom', 'sci-fi power down', 'metal chain rattle', 'rain on a tin roof', 'horse galloping', 'whoosh pass by'],
@@ -2959,7 +3107,7 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.2');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.3');
   requestAnimationFrame(syncModeSlidePill);
   const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
@@ -2973,7 +3121,7 @@ function renderApp(s){
   }
   $('#locList').innerHTML = S.locs.map(l => {
     const cls = !l.enabled ? 'off' : !l.online ? 'offline' : (l.syncing || l.queued) ? 'busy' : '';
-    return `<div class="loc ${cls}" data-id="${esc(l.id)}"><span class="dot"></span><div class="ln"><div class="lt"><b title="${esc(l.name)}">${esc(l.name)}</b><span class="lc">${l.loaded ? l.files.toLocaleString() : '—'}</span></div><div class="lp">${esc(l.path)}</div><div class="ls">${esc(locLine(l))}</div></div><button class="lmenu" title="Options for ${esc(l.name)}" aria-label="Options">⋯</button></div>`;
+    return `<div class="loc ${cls}" data-id="${esc(l.id)}"><span class="dot"></span><div class="ln"><div class="lt"><b title="${esc(l.name)}">${esc(l.name)}</b><span class="lc">${l.loaded ? l.files.toLocaleString() : '—'}</span></div><div class="lp">${esc(l.path)}</div><div class="ls">${esc(locLine(l))}</div></div><button class="lmenu" title="Options for ${esc(l.name)}" aria-label="Options">${VSVG.more}</button></div>`;
   }).join('');
   const names = S.locs.filter(l => l.loaded).map(l => l.name);
   $('#locSeg').hidden = names.length < 2;
@@ -3283,8 +3431,8 @@ function render(animateRows){
   if (lg) lg.classList.toggle('live-pulse', !!(S.playing != null && !audio.paused));
   if (S.view === 'video') { $('#empty').hidden = true; return; }
   $('#empty').hidden = !!(S.res.length || q || S.mode === 'similar' || S.mode === 'pulls');
-  if (S.mode === 'similar') bar.innerHTML = `<h2>More like this</h2><span class="count">${S.res.length}</span><span class="like">${esc(S.like.name)}</span><button class="btn sm" id="back">← Back to results</button>`;
-  else if (S.mode === 'pulls') bar.innerHTML = `<h2>Starred pulls</h2><span class="count">${S.res.length}</span>${S.res.length ? '<button class="btn sm y" id="barCopyPulls">Copy pulls to folder…</button><button class="btn sm" id="barClearPulls">Clear</button>' : '<span class="muted">Star any sound (P) to shortlist it for your cut.</span>'}<button class="btn sm" id="back">← Back</button>`;
+  if (S.mode === 'similar') bar.innerHTML = `<h2>More like this</h2><span class="count">${S.res.length}</span><span class="like">${esc(S.like.name)}</span><button class="btn sm" id="back">${VSVG.chevronLeft}<span>Back to results</span></button>`;
+  else if (S.mode === 'pulls') bar.innerHTML = `<h2>Starred pulls</h2><span class="count">${S.res.length}</span>${S.res.length ? '<button class="btn sm y" id="barCopyPulls">Copy pulls to folder…</button><button class="btn sm" id="barClearPulls">Clear</button>' : '<span class="muted">Star any sound (P) to shortlist it for your cut.</span>'}<button class="btn sm" id="back">${VSVG.chevronLeft}<span>Back</span></button>`;
   else bar.innerHTML = q ? (S.res.length ? `<h2>${S.kind === 'music' ? 'Music' : 'Results'}</h2><span class="count">${S.res.length}</span>` : '<h2>Nothing found</h2><span class="muted">Try describing it differently.</span>') : '';
   const b = $('#back'); if (b) b.onclick = () => { if (q) run(); else home(); };
   const bcp = $('#barCopyPulls'); if (bcp) bcp.onclick = exportPulls;
@@ -3301,8 +3449,8 @@ function render(animateRows){
     const starBtn = `<button class="star${r.starred ? ' on' : ''}" data-a="star" title="${r.starred ? 'Remove from pulls (p)' : 'Star for pulls (p)'}" aria-pressed="${r.starred ? 'true' : 'false'}">${r.starred ? VSVG.starFill : VSVG.star}</button>`;
     const nleLbl = (S.editor && S.editor.nle_label) ? S.editor.nle_label : 'NLE';
     const hasCustomClip = S.playing === r.i && ((S.trim && S.trim.i === r.i) || S.pitchSt !== 0);
-    const dragBtn = canDrag ? `<button class="btn xs y dragh" data-a="drag" title="Drag straight onto Premiere Pro, DaVinci Resolve or Finder">${hasCustomClip ? 'Drag Clip' : 'Drag'}</button>` : '';
-    const dropBtn = S.app ? `<button class="btn xs nle" data-a="nledrop" title="Copy into Project SFX folder & send to ${esc(nleLbl)}">${esc(nleLbl)}</button>` : '';
+    const dragBtn = canDrag ? `<button class="btn xs y dragh" data-a="drag" title="Drag straight onto Premiere Pro, DaVinci Resolve or Finder">${VSVG.external}<span>${hasCustomClip ? 'Drag Clip' : 'Drag'}</span></button>` : '';
+    const dropBtn = S.app ? `<button class="btn xs nle" data-a="nledrop" title="Copy into Project SFX folder & send to ${esc(nleLbl)}">${VSVG.download}<span>${esc(nleLbl)}</span></button>` : '';
     return `<div class="row${k === S.sel ? ' sel' : ''}${S.playing === r.i ? ' playing' : ''}" data-k="${k}" title="${esc(r.path)}">
       <button class="play" data-a="play" title="Play (space)" aria-label="${playingNow ? 'Pause' : 'Play'}">${playingNow ? ICON.pause : ICON.play}</button>
       <div class="name">${esc(r.name)}${flag}</div>
@@ -3507,17 +3655,18 @@ function renderPlayer(){
   const canDrag = !!(window.pywebview && window.pywebview.api && window.pywebview.api.drag_file);
   const spec = has ? activeClipSpec(S.playing) : {custom: false};
   $('#pDragClip').hidden = !(canDrag && has);
-  $('#pDragClip').textContent = spec.custom ? '⤢ Drag Sub-Clip' : '⤢ Drag';
+  $('#pDragClip').innerHTML = `${VSVG.external}<span>${spec.custom ? 'Drag Sub-Clip' : 'Drag'}</span>`;
   const nleLbl = (S.editor && S.editor.nle_label) ? S.editor.nle_label : 'NLE';
   $('#pDropNle').hidden = !S.app;
   $('#pDropNle').disabled = !has && S.sel < 0;
-  $('#pDropNle').textContent = spec.custom ? `⇥ Clip → ${nleLbl}` : `⇥ ${nleLbl}`;
+  $('#pDropNle').innerHTML = `${VSVG.download}<span>${spec.custom ? 'Clip to ' + esc(nleLbl) : esc(nleLbl)}</span>`;
   $('#pitchLbl').textContent = `${S.pitchSt > 0 ? '+' : ''}${S.pitchSt} st`;
   $('#pitchBox').classList.toggle('shifted', S.pitchSt !== 0);
   paintTrimOverlay();
   $('#pLoop').classList.toggle('on', audio.loop); $('#pLoop').setAttribute('aria-pressed', audio.loop ? 'true' : 'false');
   const silent = audio.muted || audio.volume === 0;
-  $('#volIcon').innerHTML = silent ? ICON.mute : ICON.vol;
+  const vEl = $('#volIcon');
+  if (vEl) { vEl.setAttribute('data-ico', silent ? 'volumeMute' : 'volume'); vEl.innerHTML = silent ? ICON.mute : ICON.vol; }
   $('#pMute').classList.toggle('on', silent);
   const v = silent ? 0 : audio.volume; $('#vol').value = v; $('#vol').style.setProperty('--v', Math.round(v * 100) + '%');
 }
@@ -3986,7 +4135,7 @@ function paintTour(){
   ).join('');
   $('#tourTabs').querySelectorAll('.tour-tab').forEach(b => b.onclick = () => { S.tourStep = +b.dataset.step; paintTour(); });
   $('#tourBack').hidden = step === 0;
-  $('#tourNext').textContent = step === 4 ? 'Finish & Start Creating' : 'Next →';
+  $('#tourNext').innerHTML = step === 4 ? '<span>Finish &amp; Start Creating</span>' : `<span>Next</span>${VSVG.chevronRight}`;
   const body = $('#tourBody');
   if (step === 0) {
     body.innerHTML = `
@@ -5060,8 +5209,15 @@ function paintSpotTime(){
   }
   const playingNow = isSpotPlaying() || !!SpotAudio.wantPlay;
   const wantLbl = playingNow ? 'Pause' : 'Play';
-  const pb = $('#spotPlayBtn');
-  if (pb && pb.textContent !== wantLbl) pb.textContent = wantLbl;
+  const wantIco = playingNow ? 'pause' : 'play';
+  const pb = $('#spotPlayBtn'), pLbl = $('#spotPlayLbl');
+  if (pLbl && pLbl.textContent !== wantLbl) {
+    pLbl.textContent = wantLbl;
+    const pIco = pb && pb.querySelector('[data-ico]');
+    if (pIco) { pIco.setAttribute('data-ico', wantIco); pIco.innerHTML = sfxIconSvg(wantIco); }
+  } else if (pb && !pLbl && pb.textContent !== wantLbl) {
+    pb.textContent = wantLbl;
+  }
   if (playingNow && sess.cues && sess.cues.length) {
     const live = sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0) && c.lane !== 'ambience' && c.lane !== 'music')
               || sess.cues.find(c => !c.muted && cur >= (+c.timeline_in || +c.start || 0) && cur <= (+c.timeline_out || +c.end || 0));
@@ -5113,17 +5269,17 @@ function updateMonitorAspect(w, h, hasVideoOnline, title, isCloudOffline){
 // ================================================================== Premiere Pro Dockable & Resizable Studio Workspace + Editable Timecode
 const DOCK_ALL_IDS = ['monitor', 'timeline', 'cues', 'mixer', 'fx'];
 const DOCK_PANEL_META = {
-  monitor:  {elId: 'spotMon',        title: 'Program Monitor',   closable: false, icon: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><polygon points="10,9 15.5,12 10,15" fill="currentColor" stroke="none"/>'},
-  timeline: {elId: 'spotTlPanel',    title: 'Timeline',          closable: false, icon: '<line x1="3" y1="7" x2="15" y2="7"/><line x1="7" y1="12" x2="21" y2="12"/><line x1="4" y1="17" x2="17" y2="17"/><line x1="12" y1="3" x2="12" y2="21"/>'},
-  cues:     {elId: 'spotSheetPanel', title: 'Cue Sheet',         closable: false, icon: '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>'},
-  mixer:    {elId: 'stMixDrawer',    title: 'Audio Track Mixer', closable: true,  icon: '<line x1="5" y1="20" x2="5" y2="4"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="19" y1="20" x2="19" y2="4"/><circle cx="5" cy="14" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="19" cy="15" r="2"/>'},
-  fx:       {elId: 'fxInspector',    title: 'Effect Controls',   closable: true,  icon: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'},
+  monitor:  {elId: 'spotMon',        title: 'Program Monitor',   closable: false, ico: 'film'},
+  timeline: {elId: 'spotTlPanel',    title: 'Timeline',          closable: false, ico: 'timeline'},
+  cues:     {elId: 'spotSheetPanel', title: 'Cue Sheet',         closable: false, ico: 'list'},
+  mixer:    {elId: 'stMixDrawer',    title: 'Audio Track Mixer', closable: true,  ico: 'sliders'},
+  fx:       {elId: 'fxInspector',    title: 'Effect Controls',   closable: true,  ico: 'fx'},
 };
 
 function makeDockPresetTree(preset){
   if (preset === 'premiere') {
     return {type: 'row', sizes: [0.73, 0.27], children: [
-      {type: 'col', sizes: [0.48, 0.20, 0.32], children: [
+      {type: 'col', sizes: [0.40, 0.30, 0.30], children: [
         {type: 'row', sizes: [0.35, 0.65], children: [{type: 'panel', id: 'monitor'}, {type: 'panel', id: 'cues'}]},
         {type: 'panel', id: 'mixer'},
         {type: 'panel', id: 'timeline'},
@@ -5134,7 +5290,7 @@ function makeDockPresetTree(preset){
   if (preset === 'vertical') {
     return {type: 'row', sizes: [0.24, 0.51, 0.25], children: [
       {type: 'panel', id: 'monitor'},
-      {type: 'col', sizes: [0.46, 0.22, 0.32], children: [
+      {type: 'col', sizes: [0.39, 0.31, 0.30], children: [
         {type: 'panel', id: 'timeline'},
         {type: 'panel', id: 'mixer'},
         {type: 'panel', id: 'cues'},
@@ -5150,7 +5306,7 @@ function makeDockPresetTree(preset){
     ]};
   }
   return {type: 'row', sizes: [0.73, 0.27], children: [
-    {type: 'col', sizes: [0.46, 0.22, 0.32], children: [
+    {type: 'col', sizes: [0.39, 0.31, 0.30], children: [
       {type: 'row', sizes: [0.30, 0.70], children: [{type: 'panel', id: 'monitor'}, {type: 'panel', id: 'timeline'}]},
       {type: 'panel', id: 'mixer'},
       {type: 'panel', id: 'cues'},
@@ -5270,27 +5426,20 @@ function dockTopoSig(vNode){
 function createDockLeafHeader(panelId){
   const meta = DOCK_PANEL_META[panelId];
   const isMax = S.dockMaxId === panelId;
+  const maxIco = isMax ? 'collapse' : 'expand';
   const hdr = document.createElement('div');
   hdr.className = 'dock-hdr';
   hdr.dataset.pid = panelId;
   hdr.innerHTML = `
     <div class="dock-grip" data-dock-drag="${panelId}" title="Drag onto any other Studio window to swap or dock Left, Right, Above, or Below · Double-click to maximize">
-      <svg class="dock-dots" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
-        <circle cx="3.5" cy="2.5" r="1.1"/><circle cx="8.5" cy="2.5" r="1.1"/>
-        <circle cx="3.5" cy="6" r="1.1"/><circle cx="8.5" cy="6" r="1.1"/>
-        <circle cx="3.5" cy="9.5" r="1.1"/><circle cx="8.5" cy="9.5" r="1.1"/>
-      </svg>
-      <span class="dock-picon"><svg viewBox="0 0 24 24">${meta.icon}</svg></span>
+      <span class="dock-dots" data-ico="grip" aria-hidden="true">${sfxIconSvg('grip')}</span>
+      <span class="dock-picon" data-ico="${meta.ico}" aria-hidden="true">${sfxIconSvg(meta.ico)}</span>
       <span class="dock-ptitle">${esc(meta.title)}</span>
       <span class="dock-phint">Drag to dock</span>
     </div>
     <div class="dock-hbtns">
-      <button type="button" class="dock-hbtn" data-dock-max="${panelId}" title="${isMax ? 'Restore multi-panel workspace (~)' : 'Maximize ' + esc(meta.title) + ' (~)'}" aria-label="Maximize or restore panel">
-        ${isMax
-          ? '<svg viewBox="0 0 24 24"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'
-          : '<svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>'}
-      </button>
-      ${meta.closable ? `<button type="button" class="dock-hbtn" data-dock-close="${panelId}" title="Hide ${esc(meta.title)}" aria-label="Close panel">×</button>` : ''}
+      <button type="button" class="dock-hbtn" data-dock-max="${panelId}" data-ico="${maxIco}" title="${isMax ? 'Restore multi-panel workspace (~)' : 'Maximize ' + esc(meta.title) + ' (~)'}" aria-label="Maximize or restore panel">${sfxIconSvg(maxIco)}</button>
+      ${meta.closable ? `<button type="button" class="dock-hbtn" data-dock-close="${panelId}" data-ico="close" title="Hide ${esc(meta.title)}" aria-label="Close panel">${sfxIconSvg('close')}</button>` : ''}
     </div>`;
   return hdr;
 }
@@ -5498,6 +5647,12 @@ function syncWorkspaceUiHighlights(){
   const sl = $('#stSideLeftBtn'), sr = $('#stSideRightBtn');
   if (sl) sl.classList.toggle('y', !S.sideRight && !document.body.classList.contains('side-collapsed'));
   if (sr) sr.classList.toggle('y', !!S.sideRight && !document.body.classList.contains('side-collapsed'));
+  const thBtnIco = $('#spotTheaterBtn [data-ico]');
+  if (thBtnIco) {
+    const k = S.dockMaxId === 'monitor' ? 'collapse' : 'expand';
+    thBtnIco.setAttribute('data-ico', k);
+    thBtnIco.innerHTML = sfxIconSvg(k);
+  }
 }
 
 function setStudioLayout(lay){
@@ -5953,12 +6108,12 @@ function renderSpotView(fromPoll){
   const ub = $('#stUndoBtn'), rdb = $('#stRedoBtn');
   if (ub) {
     ub.disabled = !(stSnap.undo_count > 0);
-    const usp = ub.querySelector('span:last-child');
+    const usp = ub.querySelector('.undo-cnt');
     if (usp) { usp.textContent = stSnap.undo_count ? `${stSnap.undo_count}` : ''; usp.hidden = !(stSnap.undo_count > 0); }
   }
   if (rdb) {
     rdb.disabled = !(stSnap.redo_count > 0);
-    const rsp = rdb.querySelector('span:last-child');
+    const rsp = rdb.querySelector('.undo-cnt');
     if (rsp) { rsp.textContent = stSnap.redo_count ? `${stSnap.redo_count}` : ''; rsp.hidden = !(stSnap.redo_count > 0); }
   }
   const wrapEl = $('#spotTlWrap');
@@ -6155,7 +6310,7 @@ function renderSpotView(fromPoll){
     const gainTxt = `${(+c.gain_db || -6) > 0 ? '+' : ''}${(+c.gain_db || -6).toFixed(1)} dB`;
     rowsOut.push(`<div class="scue${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}" data-cid="${esc(c.id)}">
       <div class="sc-col1">
-        <button class="sc-mk${c.marked ? ' on' : ''}" data-ca="mark" title="${c.marked ? 'Unmark cue' : 'Mark cue for batch swap'}" aria-pressed="${c.marked ? 'true' : 'false'}">${c.marked ? '✓' : '<span class="vi sm">' + VSVG.flag + '</span>'}</button>
+        <button class="sc-mk${c.marked ? ' on' : ''}" data-ca="mark" title="${c.marked ? 'Unmark cue' : 'Mark cue for batch swap'}" aria-pressed="${c.marked ? 'true' : 'false'}">${c.marked ? VSVG.check : VSVG.flagSpan}</button>
         <button class="sc-tc" data-ca="jump" title="Jump & audition">${pclock((c.hit || 0) + (c.nudge_sec || 0), durV)}</button>
       </div>
       <div class="sc-col2">
@@ -6168,13 +6323,13 @@ function renderSpotView(fromPoll){
         <span class="sc-rest">${c.approved ? '<span class="sc-ok-dot">✓</span>' : ''}<span>${esc(gainTxt)}</span></span>
         <div class="sc-tools">
           <button class="btn xs btn-feat-blue${spMeta.length ? ' on' : ''}" data-ca="fx" title="Sculpt Reverb, Echo, EQ, Worldizer & Reverse FX (⇧5)">FX</button>
-          ${cands.length > 1 ? '<button class="btn xs" data-ca="prev_alt" title="Previous take (b)">‹</button><button class="btn xs y" data-ca="next_alt" title="Next alternative sound (n)">Next</button>' : ''}
+          ${cands.length > 1 ? `<button class="btn xs" data-ca="prev_alt" title="Previous take (b)">${VSVG.chevronLeft}</button><button class="btn xs y" data-ca="next_alt" title="Next alternative sound (n)">Next</button>` : ''}
           <button class="btn xs" data-ca="describe" title="Describe a replacement sound (c)">Change</button>
-          <button class="btn xs${c.approved ? ' y' : ''}" data-ca="approve" title="Approve cue">✓</button>
+          <button class="btn xs${c.approved ? ' y' : ''}" data-ca="approve" title="Approve cue">${VSVG.check}</button>
           <button class="btn xs" data-ca="nudge" data-df="-2" title="Nudge 2 frames earlier">-2f</button>
           <button class="btn xs" data-ca="nudge" data-df="2" title="Nudge 2 frames later">+2f</button>
           <button class="btn xs${c.muted ? ' y' : ''}" data-ca="mute">${c.muted ? 'Unmute' : 'Mute'}</button>
-          <button class="btn xs danger" data-ca="del" title="Remove cue">×</button>
+          <button class="btn xs danger" data-ca="del" title="Remove cue">${VSVG.close}</button>
         </div>
       </div>
     </div>`);
@@ -7233,11 +7388,15 @@ async function openThemeStudio(){
         </div>
       </div>
       <div class="th-grid">
-        ${CANOPY_THEMES.map(t => `<button type="button" class="th-card${th.theme === t.id ? ' on' : ''}" data-th="${t.id}">
+        ${CANOPY_THEMES.map(t => {
+          const pk = (window.SFX_ICON_PACK_META && window.SFX_ICON_PACK_META[t.id]) || {label: 'Studio Vectors'};
+          return `<button type="button" class="th-card${th.theme === t.id ? ' on' : ''}" data-th="${t.id}">
           <div class="th-mini">${t.svg}</div>
           <b>${esc(t.name)}</b>
           <span>${esc(t.desc)}</span>
-        </button>`).join('')}
+          <span class="th-pack">${sfxIconSpan('fx', 'xs')}${esc(pk.label)}</span>
+        </button>`;
+        }).join('')}
       </div>
       <span class="flabel">Bundled Regular 400 Typeface</span>
       <div class="fn-grid">
@@ -7332,7 +7491,7 @@ function renderStudioSidebar(){
         <span class="fb">
           <button type="button" class="st-ib" data-fa="sub" data-fid="${esc(f.id)}" title="New Subfolder">+Sub</button>
           <button type="button" class="st-ib" data-fa="ep" data-fid="${esc(f.id)}" title="New Episode">+Ep</button>
-          <button type="button" class="st-ib" data-fa="menu" data-fid="${esc(f.id)}" title="Folder options">⋯</button>
+          <button type="button" class="st-ib" data-fa="menu" data-fid="${esc(f.id)}" title="Folder options">${VSVG.more}</button>
         </span>
       </div>`;
       for (const ep of fEps) {
@@ -7340,7 +7499,7 @@ function renderStudioSidebar(){
         out += `<div class="st-ep${active ? ' on' : ''}" style="margin-left:${pad + 12}px" data-eid="${esc(ep.id)}">
           <span class="en" title="${esc(ep.name)}">${VSVG.film}<span>${esc(ep.name)}</span></span>
           <span class="em">${ep.cue_count || 0}c · ${dur(ep.duration || 0)}</span>
-          <button type="button" class="st-ib" data-ea="menu" data-eid="${esc(ep.id)}" title="Episode options">⋯</button>
+          <button type="button" class="st-ib" data-ea="menu" data-eid="${esc(ep.id)}" title="Episode options">${VSVG.more}</button>
         </div>`;
       }
       out += renderFolderBranch(f.id, depth + 1);
@@ -7355,7 +7514,7 @@ function renderStudioSidebar(){
     html += `<div class="st-ep${active ? ' on' : ''}" data-eid="${esc(ep.id)}">
       <span class="en">${VSVG.film}<span>${esc(ep.name)}</span></span>
       <span class="em">${ep.cue_count || 0}c · ${dur(ep.duration || 0)}</span>
-      <button type="button" class="st-ib" data-ea="menu" data-eid="${esc(ep.id)}">⋯</button>
+      <button type="button" class="st-ib" data-ea="menu" data-eid="${esc(ep.id)}">${VSVG.more}</button>
     </div>`;
   }
   if (!eps.length) html += `<div class="am-sub" style="padding:6px 4px">No cuts in ${esc(proj.name)} yet. Click + Episode to load a video cut.</div>`;
@@ -7487,7 +7646,7 @@ async function runStudioDrawerSearch(){
     list.innerHTML = S.stLibRes.map((r, idx) => `<div class="st-ditem" data-idx="${idx}">
       <div style="min-width:0"><b title="${esc(r.name)}">${esc(r.name)}</b><span>${dur(r.dur)} · ${esc(r.library || r.supplier || mode)}</span></div>
       <div style="display:flex;gap:4px;flex:none">
-        <button type="button" class="btn xs" data-da="play" title="Audition">▶</button>
+        <button type="button" class="btn xs" data-da="play" title="Audition">${VSVG.play}</button>
         <button type="button" class="btn xs y" data-da="drop" title="Drop onto timeline at playhead">+ Drop</button>
       </div>
     </div>`).join('');
@@ -9037,7 +9196,7 @@ document.addEventListener('click', e => {
     if (a.tagName === 'BUTTON' || (a.tagName === 'INPUT' && ['checkbox', 'radio', 'range', 'button'].includes(a.type))) a.blur();
   }, 0);
 });
-loadPlayer(); renderPlayer(); hydrateStudioBoot(); status(true); facets(); if (S.view !== 'video') $('#q').focus();
+_sfxBootReady = true; syncAllThemeIcons(); loadPlayer(); renderPlayer(); hydrateStudioBoot(); status(true); facets(); if (S.view !== 'video') $('#q').focus();
 </script>
 </body>
 </html>

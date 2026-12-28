@@ -75,7 +75,7 @@ SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
 CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
 FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
 
-ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "build_index.py", "ui/index.html")
+ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "build_index.py", "ui/index.html", "ui/vendor/icon_packs.js")
 STUDIO = ST.StudioManager(SUPPORT)
 EXT_TOKEN = uuid.uuid4().hex
 

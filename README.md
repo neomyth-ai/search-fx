@@ -4,17 +4,17 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on macOS &amp; Windows 10/11. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.2/Search-FX-2.4.2-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.4.2-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.4.2 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.3/Search-FX-2.4.3-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.4.3-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.4.3 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.2/Search-FX-2.4.2-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.4.2-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.4.2 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.3/Search-FX-2.4.3-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.4.3-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.4.3 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.2/Search-FX-2.4.2-Windows-x64.zip">
-      <img src="https://img.shields.io/badge/Download%20v2.4.2-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.4.2 Windows 10/11 x64 ZIP" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.3/Search-FX-2.4.3-Windows-x64.zip">
+      <img src="https://img.shields.io/badge/Download%20v2.4.3-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.4.3 Windows 10/11 x64 ZIP" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.4.2">
-      <img src="https://img.shields.io/badge/Release-v2.4.2%206%20Visual%20Worlds%20%2B%20LiquidGlass%20%2B%20Neumorphic-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.4.2" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.4.3">
+      <img src="https://img.shields.io/badge/Release-v2.4.3%206%20Theme%20Icon%20Packs%20%2B%20Liquid%20Glass%20%2B%20Dockable%20Studio-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.4.3" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -48,9 +48,9 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **6 Complete Visual &amp; Material Worlds, Duotone Studio Blue Vectors &amp; Spring Motion (`NEW in v2.4.2`):**
-  - **6 Complete Spatial &amp; Material Transformations (Not Color Swaps):** Morph live via View Transitions across **Apple LiquidGlass · visionOS Spatial** (26px optical refraction, full-perimeter specular glass rims, floating squircle platters &amp; spatial oceans), **Apple Studio Pro · XDR Graphite** (flush edge-to-edge anodized aluminum), **Neumorphic Tactile Studio** (monolithic ceramic &amp; dark slate clay with physically extruded convex buttons and debossed concave input/timeline wells), **Neo-Brutalist Zine Print** (`2px` drafting ink &amp; `4px` hard mechanical offset shadows), **Analog SSL Mixing Console** (recessed fader desk &amp; engraved square keycaps), and **Swiss Bento Gallery** (modular Kyoto paper islands) — each in **Light &amp; Dark mode** with **5 self-hosted pure Regular `400` typefaces**.
-  - **Duotone Signature Studio Blue Vector System &amp; Motion-Graphic Centerpieces:** Every icon across the header, sidebar, transport, timeline tools, and modals uses custom multi-layered Studio Blue optical vectors alongside permanent WCAG AA blue **`FX`** and **`Mix`** hero controls, interactive **Acoustic Resonance Lens** &amp; **Cinema Multi-Track** vector illustrations, rounded-capsule waveforms, and silky **Framer Motion** spring choreography (`0%` background CPU &amp; full `prefers-reduced-motion` support).
+- **6 Theme-Matched Open-Source Icon Packs, Premiere Pro Dockable Panels &amp; Editable Timecode (`NEW in v2.4.3`):**
+  - **6 Complete Spatial &amp; Material Transformations + 6 Dedicated Vector Icon Systems (`348` Offline SVGs):** Morph live across **Apple LiquidGlass · visionOS Spatial** (*Liquid Glass Color* multi-plane translucent glass with top-left specular rims), **Apple Studio Pro · XDR Graphite** (*Heroicons v2* precision vectors), **Neumorphic Tactile Studio** (*Phosphor Duotone* two-plane soft relief), **Neo-Brutalist Zine Print** (*Remix Icon* solid drafting ink), **Analog SSL Mixing Console** (*Lucide* `1.85px` CAD hardware schematics), and **Swiss Bento Gallery** (*Phosphor Light* minimalist hairlines) — each in **Light &amp; Dark mode** with **5 self-hosted pure Regular `400` typefaces**.
+  - **Premiere Pro Dockable/Resizable Studio Panels, Editable SMPTE Timecode &amp; Container-Responsive Icon Bars:** Resize any Studio window left/right or up/down, drag panel tabs across 5 live drop zones, click or drag SMPTE timecode (`HH:MM:SS:FF`, `11412`, or `+12` frames), and enjoy optical icon alignment that adapts cleanly across widescreen, 9:16 vertical, narrow resized bins, and compact Mini-Dock layouts.
 - **Adobe Premiere Pro Default Keyboard Shortcuts &amp; Pre-Existing NLE Shortcut Importer (`v2.3.4`):**
   - **Muscle-Memory Premiere Pro Defaults Out of the Box:** Ships with **68 Adobe Premiere Pro keyboard shortcuts** active by default — `Space` Play/Stop, `J / K / L` multi-speed shuttle (`1× → 1.5× → 2× → 3×`), `← / →` 1-frame step (`⇧← / ⇧→` 5-frame step), `↑ / ↓` Previous/Next Edit or result, `I / O` Mark In/Out (`⌥X` Clear In/Out, `⇧I / ⇧O` Go to In/Out), `.` Overwrite to Premiere/Resolve, `,` Insert onto active Studio timeline, `⌘K` (`Ctrl+K`) Add Edit / Razor Split, `M` Add Marker (`⇧M` Next Marker), `[` / `]` `-1 / +1 dB` Clip Gain, `⇧⌘E` Enable/Mute clip, `= / - / \` Zoom In / Out / Zoom-to-Sequence, `⇧5` Effect Controls (8-Module FX Inspector), `⇧6` Audio Track Mixer (6-Bus Console), `⌥⌘C / ⌥⌘V` Copy/Paste FX Attributes, and `⌥⌘K` (`Alt+Ctrl+K`) Keyboard Shortcuts Sheet.
   - **Interactive Menu Sheet &amp; 1-Click Custom Key Rebinding:** Open from the top **`Shortcuts`** bar button or **`Search FX → Keyboard Shortcuts… (⌥⌘K)`** (`Help → Keyboard Shortcuts Reference… ⌘/`) to search by action or key, click any keycap to rebind (`Delete` to unbind, automatic conflict resolution), switch between **4 NLE Presets** (*Adobe Premiere Pro · DaVinci Resolve · Final Cut Pro · Search FX Classic*), or export/share `.json` profiles.
@@ -125,10 +125,10 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 ## How To Use It
 
 1. **Install on macOS or Windows 10/11:**
-   - **macOS:** Open `Search-FX-2.4.2-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.4.2-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+   - **macOS:** Open `Search-FX-2.4.3-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.4.3-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
      - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX**.
      - *Using a third-party DMG helper (such as Vorssaint)?* Select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
-   - **Windows 10 / 11 (64-bit):** Unzip `Search-FX-2.4.2-Windows-x64.zip` anywhere you keep your apps (for example `Desktop`, `Documents`, or `C:\Users\<You>\Apps\Search FX`) and double-click **`Search FX.exe`** (optionally run **`Create Desktop & Start Menu Shortcut.cmd`** once to pin Search FX to your Start Menu and Desktop — zero Administrator rights needed).
+   - **Windows 10 / 11 (64-bit):** Unzip `Search-FX-2.4.3-Windows-x64.zip` anywhere you keep your apps (for example `Desktop`, `Documents`, or `C:\Users\<You>\Apps\Search FX`) and double-click **`Search FX.exe`** (optionally run **`Create Desktop & Start Menu Shortcut.cmd`** once to pin Search FX to your Start Menu and Desktop — zero Administrator rights needed).
      - *First open on Windows:* Because Search FX is free and open-source without a paid commercial code-signing certificate, Windows Defender SmartScreen may show *"Windows protected your PC"* once — click **More info → Run anyway**. All future updates install in **1 click directly inside Search FX**.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
 3. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
@@ -221,11 +221,11 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.4.2 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.4.2 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.4.3 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.4.3 (Intel).dmg
 
 # 4. Cross-build Search FX for Windows 10/11 (x86_64) from macOS or Linux ($0 free ziglang cross-compiler)
-bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.4.2-Windows-x64.zip
+bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.4.3-Windows-x64.zip
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.

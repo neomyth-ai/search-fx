@@ -49,8 +49,8 @@ ver_txt = open(os.path.join(REPO, "VERSION"), "r", encoding="utf-8").read().stri
 studio_lic_p = os.path.join(REPO, "STUDIO-LICENSE.txt")
 mit_lic_p = os.path.join(REPO, "LICENSE")
 studio_lic_txt = open(studio_lic_p, "r", encoding="utf-8").read() if os.path.isfile(studio_lic_p) else ""
-check("VERSION matches STUDIO_VERSION (2.4.2) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
-      ver_txt == "2.4.2" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
+check("VERSION matches STUDIO_VERSION (2.4.3) and dual license (MIT LICENSE + NeoMyth STUDIO-LICENSE.txt) is present",
+      ver_txt == "2.4.3" and ver_txt == ST.STUDIO_VERSION and os.path.isfile(mit_lic_p)
       and "Commercial Redistribution" in studio_lic_txt and "NeoMyth.ai" in studio_lic_txt,
       ver_txt)
 
@@ -199,6 +199,15 @@ with urllib.request.urlopen(SRV_URL + "vendor/motion.js", timeout=10) as mr:
 check("Offline Framer Motion (motion@15.0.3) spring bundle loads from /vendor/motion.js",
       "javascript" in (m_ct or "") and len(m_js) > 50000 and b"Motion" in m_js,
       {"bytes": len(m_js), "ct": m_ct})
+
+with urllib.request.urlopen(SRV_URL + "vendor/icon_packs.js", timeout=10) as ir:
+    ip_js, ip_ct = ir.read(), ir.headers.get("Content-Type")
+ip_txt = ip_js.decode("utf-8", "replace")
+check("Offline 6-theme Vector Icon Pack engine (348 SVGs across Liquid Glass, Heroicons, Phosphor, Remix & Lucide) loads from /vendor/icon_packs.js",
+      "javascript" in (ip_ct or "") and len(ip_js) > 120000
+      and all(pk in ip_txt for pk in ('"glassmorphism":', '"aurora":', '"neumorphism":', '"neobrutalism":', '"cinema":', '"bento":'))
+      and all(ik in ip_txt for ik in ('"brandWave":', '"fx":', '"sliders":', '"scissors":', '"play":', '"pause":', '"grip":')),
+      {"bytes": len(ip_js), "ct": ip_ct})
 
 with urllib.request.urlopen(SRV_URL + "fonts/schibsted-grotesk-400-latin.woff2", timeout=10) as fr1, \
      urllib.request.urlopen(SRV_URL + "fonts/jetbrains-mono-400-latin.woff2", timeout=10) as fr2:
@@ -560,16 +569,17 @@ check("0600 runtime_server.json token grants CORS access to local Premiere CEP p
       and os.path.isfile(cep_body.get("path") or "") and cep_cors == "file://",
       {"evil_code": evil_res.get("_http_code"), "cep_cors": cep_cors})
 
-# Verify Premiere Pro Dockable Workspace Engine, Editable Timecode & MacBook Pro Deliver Popover CSS in UI
+# Verify Premiere Pro Dockable Workspace Engine, Editable Timecode, 6 Theme Icon Packs & MacBook Pro Deliver Popover CSS in UI
 ui_html = open(os.path.join(ENGINE, "ui", "index.html"), "r", encoding="utf-8").read()
-check("Studio UI embeds Premiere Pro dockable/resizable panel engine, editable SMPTE timecode & overflow-proof Deliver popover",
+check("Studio UI embeds Premiere Pro dockable/resizable panel engine, editable SMPTE timecode, 6-pack live icon switcher & overflow-proof Deliver popover",
       all(tok in ui_html for tok in (
           'id="spotDockRoot"', 'id="sideResizer"', 'id="stWorkMenu"',
           'function dockMovePanel(', 'function wireDockSplitter(',
           'function parsePremiereTimecode(', 'function openInlineTimecodeEditor(',
           'grid-template-columns:repeat(2,minmax(0,1fr))', 'clampPopoverToViewport',
+          '/vendor/icon_packs.js', 'id="sfxIconDefs"', 'function syncAllThemeIcons(',
       )),
-      "v2.4.2 Studio UI markers verified")
+      "v2.4.3 Studio UI markers verified")
 
 # ------------------------------------------------------------------ 6. Original Library Safety Guarantee
 after_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (SFX_WAV, AMB_WAV, MUS_WAV)}
