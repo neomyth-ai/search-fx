@@ -112,6 +112,9 @@ def run_worker(argv):
     elif name == "spotter":
         import spotter
         spotter.main(args)
+    elif name in ("sfx_forge", "sfxgen"):
+        import sfx_forge
+        sfx_forge.main(args)
     elif name == "mcp":
         import mcp_server
         mcp_server.main(args)

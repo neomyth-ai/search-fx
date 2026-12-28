@@ -312,6 +312,7 @@
   html[data-theme="glassmorphism"] .player,
   html[data-theme="glassmorphism"] .dlg,
   html[data-theme="glassmorphism"] .ks-dlg,
+  html[data-theme="glassmorphism"] .cfx-dlg,
   html[data-theme="glassmorphism"] .tourdlg,
   html[data-theme="glassmorphism"] .deliver-pop,
   html[data-theme="glassmorphism"] .style-pop,
@@ -335,6 +336,7 @@
   html[data-theme="neumorphism"] .fx-insp{border-radius:var(--r-panel);margin-left:0}
   html[data-theme="neumorphism"] .searchbox,
   html[data-theme="neumorphism"] .ks-search,
+  html[data-theme="neumorphism"] .cfx-in,
   html[data-theme="neumorphism"] .st-dbar input,
   html[data-theme="neumorphism"] .dlg input[type=text],
   html[data-theme="neumorphism"] .scrub .track,
@@ -688,6 +690,7 @@
 
   /* Center Command Stage */
   .tb-center{flex:1 1 180px;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+  body.spotmode .tb-center{flex:1 1 auto;min-width:max-content;overflow:visible}
   .tb-search-wrap{display:flex;align-items:center;gap:8px;width:100%;max-width:560px;min-width:180px}
   .searchbox{
     flex:1;min-width:150px;height:36px;display:flex;align-items:center;gap:8px;
@@ -709,7 +712,7 @@
   /* Quiet Studio Episode Context Bar — Centered & Grouped into Clean Spotting Pod */
   .tb-spot-wrap{
     display:flex;align-items:center;justify-content:center;gap:8px;
-    flex-wrap:nowrap;min-width:0;width:auto;max-width:100%;overflow:hidden;
+    flex-wrap:nowrap;min-width:max-content;width:auto;max-width:none;overflow:visible;
   }
   .spot-vmeta{display:none!important}
   .spot-pod{
@@ -914,29 +917,34 @@
   .wp-item.on{background:var(--blue-2);border-color:var(--icon-blue)}
   .wp-item small{font:400 11.5px/1.35 var(--body);color:var(--mute);display:block}
 
-  @media (max-width:1580px){
+  @media (max-width:1660px){
     body.spotmode #stHdrLufs{display:none}
+    body.spotmode .ds-pill{display:none}
   }
-  @media (max-width:1460px){
+  @media (max-width:1540px){
     body.spotmode .topbar{gap:8px;padding:6px 10px}
     body.spotmode .tb-left{gap:6px}
     body.spotmode .tb-right{gap:5px}
     body.spotmode .studio-rtools{gap:5px;padding-right:6px}
-    body.spotmode .mode{padding:4px 8px;gap:4px}
-    .ds-pill{display:none}
+    body.spotmode .mode{padding:4px 9px;gap:5px}
+  }
+  @media (max-width:1420px){
+    body.spotmode .cfx-open-btn .cfx-btn-lbl{display:none}
+    body.spotmode .cfx-open-btn{padding:4px 8px}
+    body.spotmode .spot-vmeta{max-width:105px}
+  }
+  @media (max-width:1380px){
+    .by{display:none}
+    body.spotmode #appSettingsBtn .ub-lbl{display:none}
+    body.spotmode #appSettingsBtn{padding:0 8px}
+    body.spotmode #stWorkBtn>span:nth-child(2){display:none}
+    body.spotmode #stWorkBtn{padding:4px 8px}
+    body.spotmode .mode .mc{display:none}
   }
   @media (max-width:1320px){
     #themeBtn .ub-lbl{display:none}
     #themeBtn{padding:0 8px}
   }
-  @media (max-width:1180px){
-    #spotRerunBtn span:last-child,#appSettingsBtn .ub-lbl{display:none}
-    #spotRerunBtn{padding:4px 8px}
-    #appSettingsBtn{padding:0 8px}
-    .scue:hover .alt-mw,.scue.sel .alt-mw{display:none}
-    .ds-facts{grid-template-columns:1fr}
-  }
-  @media (max-width:1380px){ .by{display:none} }
   @media (max-width:1260px){
     #home .ub-lbl{display:none}
     #home{padding:0 8px}
@@ -1828,6 +1836,128 @@
   .ks-hint{font:400 12px/1.4 var(--body);color:var(--mute)}
   .ks-foot-btns{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 
+  /* ---- 3-Engine Sound Creation Studio Modal (#createSfxModal) ---- */
+  .cfx-open-btn{flex:0 0 auto}
+  .cfx-dlg{
+    width:min(780px,100%);max-height:min(88vh,740px);
+    display:flex;flex-direction:column;gap:12px;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
+    box-shadow:var(--sh);padding:18px 22px 16px;overflow:hidden;box-sizing:border-box;
+  }
+  .cfx-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .cfx-title-wrap{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .cfx-title-wrap h2{font:400 20px/1.3 var(--display);margin:0;color:var(--ink)}
+  .cfx-sub{font:400 12.5px/1.38 var(--body);color:var(--mute)}
+  .cfx-engines{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  }
+  .cfx-eng{
+    display:flex;flex-direction:column;align-items:flex-start;gap:3px;
+    padding:9px 12px;border-radius:var(--r-card);border:1px solid var(--b-subtle);
+    background:var(--bg-pill);color:var(--ink);cursor:pointer;text-align:left;
+    transition:background .14s,border-color .14s;
+  }
+  .cfx-eng:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  .cfx-eng.on{background:var(--blue-2);border-color:var(--icon-blue)}
+  html[data-theme="neobrutalism"] .cfx-eng{border:2px solid var(--b-strong);background:var(--paper)}
+  html[data-theme="neobrutalism"] .cfx-eng.on{background:var(--yellow);color:var(--yellow-ink)}
+  .cfx-eng-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .cfx-eng-name{font:400 13.5px/1.35 var(--body);color:inherit;display:inline-flex;align-items:center;gap:6px}
+  .cfx-eng-tag{
+    font:400 12px/1.3 var(--mono);padding:1px 7px;border-radius:var(--r-badge);
+    background:var(--paper);color:var(--ink);border:1px solid var(--b-subtle);white-space:nowrap;
+  }
+  .cfx-eng-desc{font:400 12px/1.38 var(--body);color:var(--mute)}
+  html[data-theme="neobrutalism"] .cfx-eng.on .cfx-eng-desc{color:var(--yellow-ink)}
+  .cfx-ebar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:8px 12px;border-radius:var(--r-card);background:var(--paper-2);border:1px solid var(--b-subtle);
+    font:400 12.5px/1.4 var(--body);color:var(--mute);
+  }
+  .cfx-ebar-acts{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .cfx-key-in{
+    width:220px;max-width:100%;padding:5px 10px;border-radius:var(--r-input);
+    border:1px solid var(--b-strong);background:var(--paper);color:var(--ink);
+    font:400 12.5px/1.35 var(--mono);outline:none;
+  }
+  .cfx-composer{display:flex;flex-direction:column;gap:9px}
+  .cfx-in{
+    display:flex;align-items:center;gap:8px;padding:7px 12px;
+    border-radius:var(--r-input);border:1px solid var(--b-strong);background:var(--paper-2);
+  }
+  .cfx-in:focus-within{border-color:var(--icon-blue)}
+  .cfx-in input{
+    flex:1;min-width:0;border:0;outline:none;background:transparent;
+    color:var(--ink);font:400 13.5px/1.4 var(--body);
+  }
+  .cfx-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .cfx-chip{
+    font:400 12px/1.35 var(--body);padding:4px 10px;border-radius:var(--r-badge);
+    border:1px solid var(--b-subtle);background:var(--bg-pill);color:var(--ink);
+    cursor:pointer;transition:background .12s,border-color .12s;
+  }
+  .cfx-chip:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  .cfx-ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .cfx-ctrls-l{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .cfx-seg-wrap{display:inline-flex;align-items:center;gap:6px}
+  .cfx-seg-lbl{font:400 12px/1.35 var(--body);color:var(--mute)}
+  .cfx-seg{
+    display:inline-flex;align-items:center;gap:2px;padding:2px;
+    border-radius:var(--r-btn);background:var(--bg-pill);border:1px solid var(--b-subtle);
+  }
+  .cfx-sbtn{
+    font:400 12px/1.3 var(--mono);padding:4px 9px;border-radius:calc(var(--r-btn) - 2px);
+    border:0;background:transparent;color:var(--mute);cursor:pointer;font-variant-numeric:tabular-nums;
+  }
+  .cfx-sbtn:hover{color:var(--ink)}
+  .cfx-sbtn.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.16)}
+  .cfx-target{
+    display:inline-flex;align-items:center;gap:6px;padding:3px 9px;
+    border-radius:var(--r-badge);background:var(--blue-2);border:1px solid var(--icon-blue);
+    font:400 12px/1.35 var(--body);color:var(--ink);max-width:250px;
+  }
+  .cfx-target span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cfx-target button{border:0;background:transparent;color:var(--ink);cursor:pointer;padding:0 2px;font:400 13px/1 var(--body)}
+  .cfx-prog{
+    display:flex;flex-direction:column;gap:5px;padding:8px 12px;
+    border-radius:var(--r-card);background:var(--paper-2);border:1px solid var(--b-subtle);
+  }
+  .cfx-prog-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font:400 12px/1.35 var(--body);color:var(--ink)}
+  .cfx-prog-bar{height:5px;border-radius:99px;background:var(--bg-pill);overflow:hidden}
+  .cfx-prog-bar i{display:block;height:100%;width:12%;border-radius:99px;background:var(--icon-blue);transition:width .2s}
+  .cfx-takes{
+    flex:1;min-height:150px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;
+    padding-right:3px;border-top:1px solid var(--b-subtle);padding-top:10px;
+  }
+  .cfx-empty{
+    padding:26px 16px;text-align:center;font:400 13px/1.5 var(--body);color:var(--mute);
+    background:var(--paper-2);border-radius:var(--r-card);border:1px dashed var(--b-subtle);
+  }
+  .cfx-take{
+    display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:11px;
+    padding:9px 12px;border-radius:var(--r-card);background:var(--paper-2);border:1px solid var(--b-subtle);
+  }
+  .cfx-take.playing{border-color:var(--icon-blue);background:var(--blue-2)}
+  .cfx-play{
+    width:34px;height:34px;border-radius:50%;border:1px solid var(--b-strong);
+    background:var(--paper);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;
+    cursor:pointer;padding:0;transition:background .12s,border-color .12s;
+  }
+  .cfx-play:hover,.cfx-take.playing .cfx-play{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
+  .cfx-play svg{width:14px;height:14px}
+  .cfx-tmid{min-width:0;display:flex;flex-direction:column;gap:4px}
+  .cfx-thead{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+  .cfx-ttitle{font:400 13.5px/1.35 var(--body);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:290px}
+  .cfx-tmeta{font:400 12px/1.3 var(--mono);color:var(--mute);font-variant-numeric:tabular-nums}
+  .cfx-twave{width:100%;height:20px;display:block;color:var(--icon-blue)}
+  .cfx-trecipe{font:400 12px/1.35 var(--body);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cfx-tacts{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  @media (max-width:760px){
+    .cfx-engines{grid-template-columns:1fr}
+    .cfx-take{grid-template-columns:36px minmax(0,1fr)}
+    .cfx-tacts{grid-column:1/-1;justify-content:flex-start}
+  }
+
   /* ==========================================================================
      ADAPTIVE BREAKPOINTS & FLOATING MINI-DOCK
      ========================================================================== */
@@ -1957,6 +2087,10 @@
           <span class="ml">Studio</span><span class="mc" id="cVideo">0</span>
         </button>
       </div>
+      <button type="button" class="btn sm btn-feat-blue cfx-open-btn" id="openCreateSfxBtn" title="Create a new 48 kHz sound effect — Hybrid Forger, Offline Local AI, or Cloud Studio (⌥⌘G)">
+        <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12v.1M7.5 8.5v7M11 5.5v13M14.5 9v6"/><path d="M19 9v6M16 12h6"/></svg></span>
+        <span class="cfx-btn-lbl">Create</span>
+      </button>
     </div>
 
     <div class="tb-center">
@@ -2125,6 +2259,10 @@
           </button>
           <div class="settings-pop" id="appSettingsMenu" role="menu" aria-label="Search FX Settings and Tools" hidden>
             <div class="sm-hdr">Studio tools &amp; preferences</div>
+            <button type="button" class="sm-item" id="appMenuCreateSfxBtn" role="menuitem" title="Create new 48 kHz sound effects — Hybrid Forger, Offline Local AI, or Cloud Studio (⌥⌘G)">
+              <span class="sm-item-l"><span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span><span>Create Sound Effect</span></span>
+              <span class="sm-meta">⌥⌘G</span>
+            </button>
             <button type="button" class="sm-item" id="shortcutsBtn" role="menuitem" title="Keyboard Shortcuts &amp; NLE Importer (⌥⌘K)">
               <span class="sm-item-l"><span class="vi sm" data-ico="keyboard" aria-hidden="true"></span><span class="ub-lbl">Keyboard Shortcuts</span></span>
               <span class="sm-meta">⌥⌘K</span>
@@ -2882,6 +3020,98 @@
     </div>
   </div>
 </div>
+<div class="modal" id="createSfxModal" hidden>
+  <div class="cfx-dlg" id="cfxDlg" role="dialog" aria-modal="true" aria-label="Create Sound Effect">
+    <div class="cfx-top">
+      <div class="cfx-title-wrap">
+        <h2>Create Sound Effect</h2>
+        <span class="cfx-sub">48 kHz 24-bit stereo WAV · leaves existing files untouched</span>
+      </div>
+      <button type="button" class="btn sm" id="cfxCloseBtn">Close</button>
+    </div>
+
+    <div class="cfx-engines" id="cfxEngineTabs" role="tablist" aria-label="Sound creation engine">
+      <button type="button" class="cfx-eng on" data-cfx-eng="forge" role="tab" aria-selected="true">
+        <span class="cfx-eng-top">
+          <span class="cfx-eng-name"><span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span><span>Hybrid Forger</span></span>
+          <span class="cfx-eng-tag">Instant</span>
+        </span>
+        <span class="cfx-eng-desc">Layers attack, body &amp; tail from your library</span>
+      </button>
+      <button type="button" class="cfx-eng" data-cfx-eng="local_ai" role="tab" aria-selected="false">
+        <span class="cfx-eng-top">
+          <span class="cfx-eng-name"><span class="vi sm" data-ico="bolt" aria-hidden="true"></span><span>Local AI</span></span>
+          <span class="cfx-eng-tag" id="cfxLocalTag">Offline</span>
+        </span>
+        <span class="cfx-eng-desc">Generates brand-new stereo SFX on this Mac</span>
+      </button>
+      <button type="button" class="cfx-eng" data-cfx-eng="cloud_byok" role="tab" aria-selected="false">
+        <span class="cfx-eng-top">
+          <span class="cfx-eng-name"><span class="vi sm" data-ico="fx" aria-hidden="true"></span><span>Cloud Studio</span></span>
+          <span class="cfx-eng-tag" id="cfxCloudTag">Optional Key</span>
+        </span>
+        <span class="cfx-eng-desc">ElevenLabs SFX v2 with your own API key</span>
+      </button>
+    </div>
+
+    <div class="cfx-ebar" id="cfxEngineBar"></div>
+
+    <div class="cfx-composer">
+      <label class="cfx-in">
+        <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span>
+        <input type="text" id="cfxPrompt" autocomplete="off" spellcheck="false" placeholder="Describe the sound: heavy stone temple door grinding with deep sub thud">
+      </label>
+      <div class="cfx-chips" id="cfxStarterChips">
+        <button type="button" class="cfx-chip" data-p="heavy iron sword blade impact with metallic ring">Temple Blade Hit</button>
+        <button type="button" class="cfx-chip" data-p="ancient stone idol cracking with deep low rumble">Stone Idol Crack</button>
+        <button type="button" class="cfx-chip" data-p="dark suspense dread riser building to sharp cutoff">Dark Dread Riser</button>
+        <button type="button" class="cfx-chip" data-p="heavy monsoon rain on stone courtyard with distant thunder">Rain &amp; Thunder</button>
+        <button type="button" class="cfx-chip" data-p="clean futuristic glass interface pulse and soft chime">Glass UI Pulse</button>
+      </div>
+      <div class="cfx-ctrl-row">
+        <div class="cfx-ctrls-l">
+          <div class="cfx-seg-wrap">
+            <span class="cfx-seg-lbl">Length</span>
+            <div class="cfx-seg" id="cfxDurSeg">
+              <button type="button" class="cfx-sbtn" data-dur="2">2s</button>
+              <button type="button" class="cfx-sbtn on" data-dur="4">4s</button>
+              <button type="button" class="cfx-sbtn" data-dur="8">8s</button>
+              <button type="button" class="cfx-sbtn" data-dur="12">12s</button>
+            </div>
+          </div>
+          <div class="cfx-seg-wrap">
+            <span class="cfx-seg-lbl">Takes</span>
+            <div class="cfx-seg" id="cfxVarSeg">
+              <button type="button" class="cfx-sbtn" data-vars="1">1</button>
+              <button type="button" class="cfx-sbtn on" data-vars="3">3</button>
+            </div>
+          </div>
+          <div class="cfx-target" id="cfxTargetBadge" hidden>
+            <span id="cfxTargetTxt">Replacing cue</span>
+            <button type="button" id="cfxTargetClear" title="Place as a new clip instead of replacing" aria-label="Clear target cue">×</button>
+          </div>
+        </div>
+        <div style="display:inline-flex;align-items:center;gap:8px">
+          <button type="button" class="btn sm" id="cfxCancelJobBtn" hidden>Cancel</button>
+          <button type="button" class="btn y" id="cfxGenBtn">
+            <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span>
+            <span id="cfxGenLbl">Create Sound</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cfx-prog" id="cfxJobWrap" hidden>
+      <div class="cfx-prog-top">
+        <span id="cfxJobPhase">Generating sound…</span>
+        <span class="mono" id="cfxJobPct"></span>
+      </div>
+      <div class="cfx-prog-bar"><i id="cfxJobFill"></i></div>
+    </div>
+
+    <div class="cfx-takes" id="cfxTakesList"></div>
+  </div>
+</div>
 <div class="modal" id="modal" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <script>
 const $ = s => document.querySelector(s);
@@ -2950,6 +3180,7 @@ const S = {
   voRec: {active: false, stream: null, ctx: null, proc: null, chunks: [], startAt: 0},
   shortcuts: {preset: 'premiere', source: '', overrides: {}, discovered: [], recId: '', cat: 'all', q: ''},
   shuttleRate: 1,
+  cfx: {engine: 'forge', dur: 4, vars: 3, replaceCueId: '', replaceCueLabel: '', data: null, playingId: '', showKeyBox: false},
 };
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 
@@ -3199,8 +3430,14 @@ async function status(markActive){
       }
       S.wasSpotRunning = !!s.spot_running;
       if (!$('#tourModal').hidden) paintTour();
-      const mi = s.model_install || {}, ota = s.ota || {};
-      const modelBusy = /copying|downloading|starting|updating/.test(mi.state || '') || viBusy;
+      const mi = s.model_install || {}, sgi = s.sfxgen_install || {}, ota = s.ota || {};
+      const sgiBusy = /copying|downloading|starting/.test(sgi.state || '');
+      const cfxBusy = !!(s.create_sfx_running || sgiBusy);
+      if (!$('#createSfxModal').hidden && (cfxBusy || S.wasCfxBusy)) {
+        loadCreateSfxState(true);
+      }
+      S.wasCfxBusy = cfxBusy;
+      const modelBusy = /copying|downloading|starting|updating/.test(mi.state || '') || viBusy || cfxBusy;
       const otaBusy = /checking|downloading|installing|restarting/.test(ota.state || '');
       const syncBusy = !!(s.sync.running || (s.sync.queue && s.sync.queue.length) || s.spot_running);
       next = (syncBusy || modelBusy || otaBusy) ? 1200 : (!S.locs.length ? 12000 : 60000);
@@ -4911,7 +5148,8 @@ function cueClipSliceSpec(cue){
     return {recIdx: cand.i, cid: null, sIn, dur, key: `i:${cand.i}:${sIn.toFixed(2)}:${dur}`};
   }
   if (cand.path) {
-    return {recIdx: null, cid: cue.id, sIn, dur, key: `cid:${cue.id}:${sIn.toFixed(2)}:${dur}`};
+    const ver = `${cand.name || ''}:${(+cand.dur || 0).toFixed(2)}`;
+    return {recIdx: null, cid: cue.id, ver, sIn, dur, key: `cid:${cue.id}:${ver}:${sIn.toFixed(2)}:${dur}`};
   }
   return null;
 }
@@ -4945,7 +5183,7 @@ async function ensureSpotBuffer(spec){
     try {
       const qUrl = spec.recIdx != null
         ? `/spot_clip_audio?i=${spec.recIdx}&start=${spec.sIn}&dur=${spec.dur}`
-        : `/spot_clip_audio?cid=${encodeURIComponent(spec.cid)}&start=${spec.sIn}&dur=${spec.dur}`;
+        : `/spot_clip_audio?cid=${encodeURIComponent(spec.cid)}&start=${spec.sIn}&dur=${spec.dur}&v=${encodeURIComponent(spec.ver || '')}`;
       let resp = await fetch(qUrl);
       if (!resp.ok && spec.recIdx != null) resp = await fetch('/preview?i=' + spec.recIdx);
       const arr = await resp.arrayBuffer();
@@ -4957,7 +5195,7 @@ async function ensureSpotBuffer(spec){
       }
       SpotAudio.bufs.set(spec.key, entry);
       const pkKey = spec.recIdx != null ? `i:${spec.recIdx}` : `cid:${spec.cid}`;
-      if (!SpotAudio.clipPeaks.has(pkKey)) {
+      if (spec.recIdx == null || !SpotAudio.clipPeaks.has(pkKey)) {
         SpotAudio.clipPeaks.set(pkKey, extractBufferPeaks(b, 56));
       }
       return entry;
@@ -7028,10 +7266,26 @@ async function describeCueChange(ids, singleCue){
       </select>
       ${showUnmark ? '<label class="switch"><input type="checkbox" id="dlgDescUnmark" checked><span class="sw"></span>Clear mark after updating</label>' : ''}
     </div>
-    <div class="row-btns"><button class="btn" data-v="cancel">Cancel</button><button class="btn y" id="dlgDescGo">Match &amp; Audition</button></div>`;
+    <div class="row-btns" style="justify-content:space-between">
+      <button type="button" class="btn btn-feat-blue" id="dlgDescForgeBtn" title="Forge or generate a brand-new 48 kHz sound effect for this cue">Create New Sound…</button>
+      <div style="display:inline-flex;gap:8px">
+        <button class="btn" data-v="cancel">Cancel</button>
+        <button class="btn y" id="dlgDescGo">Match &amp; Audition</button>
+      </div>
+    </div>`;
   const p = openDialog(html, '#dlgDescIn');
   setTimeout(() => {
-    const inp = $('#dlgDescIn'), go = $('#dlgDescGo');
+    const inp = $('#dlgDescIn'), go = $('#dlgDescGo'), fgBtn = $('#dlgDescForgeBtn');
+    if (fgBtn) fgBtn.onclick = () => {
+      const seedPrompt = (inp && inp.value || '').trim() || (singleCue && !isPin ? (singleCue.query || singleCue.label || '') : '');
+      if (modal.close) modal.close('forge');
+      const targetCue = singleCue || (((S.spot && S.spot.session && S.spot.session.cues) || []).find(c => c.id === ids[0]) || null);
+      openCreateSfxModal({
+        prompt: seedPrompt,
+        replaceCueId: targetCue ? targetCue.id : '',
+        replaceCueLabel: targetCue ? (targetCue.label || 'Selected Cue') : '',
+      });
+    };
     $('#dlgDescChips').querySelectorAll('.qchip').forEach(b => {
       b.onclick = () => {
         const cur = (inp.value || '').trim(), add = b.dataset.chip;
@@ -7182,6 +7436,436 @@ if ($('#appSettingsMenu')) $('#appSettingsMenu').addEventListener('click', e => 
 if ($('#appMenuExtBtn')) $('#appMenuExtBtn').onclick = () => {
   if ($('#stExtBtn')) $('#stExtBtn').click();
 };
+if ($('#openCreateSfxBtn')) $('#openCreateSfxBtn').onclick = () => openCreateSfxModal();
+if ($('#appMenuCreateSfxBtn')) $('#appMenuCreateSfxBtn').onclick = () => openCreateSfxModal();
+
+// ---- 3-Engine Sound Creation Studio Controller ----
+const cfxAudio = new Audio();
+cfxAudio.preload = 'none';
+let _cfxPollT = 0;
+
+function stopCfxAudition(){
+  cfxAudio.pause();
+  if (S.cfx.playingId) {
+    S.cfx.playingId = '';
+    paintCreateSfxTakesOnly();
+  }
+}
+cfxAudio.addEventListener('ended', () => {
+  S.cfx.playingId = '';
+  paintCreateSfxTakesOnly();
+});
+
+function cfxWaveSvg(peaks){
+  const arr = (Array.isArray(peaks) && peaks.length) ? peaks : Array.from({length: 48}, (_, i) => 0.18 + 0.55 * Math.abs(Math.sin(i * 0.35)));
+  const n = arr.length;
+  const w = 240, h = 20, step = w / n;
+  const bars = [];
+  for (let i = 0; i < n; i++) {
+    const bh = Math.max(2.2, Math.min(h - 1, (+arr[i] || 0.08) * (h - 2)));
+    const x = (i * step + 0.6).toFixed(1);
+    const y = ((h - bh) / 2).toFixed(1);
+    const bw = Math.max(1.4, step - 1.3).toFixed(1);
+    bars.push(`<rect x="${x}" y="${y}" width="${bw}" height="${bh.toFixed(1)}" rx="1" fill="currentColor" fill-opacity="0.82"/>`);
+  }
+  return `<svg class="cfx-twave" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">${bars.join('')}</svg>`;
+}
+
+function scheduleCfxPoll(ms){
+  clearTimeout(_cfxPollT);
+  if ($('#createSfxModal').hidden) return;
+  _cfxPollT = setTimeout(() => loadCreateSfxState(true), ms || 950);
+}
+
+async function loadCreateSfxState(quiet){
+  try {
+    const r = await fetch('/api/create_sfx');
+    const d = await r.json();
+    if (!d || !d.ok) return;
+    const firstLoad = !S.cfx.data;
+    S.cfx.data = d;
+    if (firstLoad && d.settings && d.settings.create_engine) {
+      S.cfx.engine = d.settings.create_engine;
+      S.cfx.vars = S.cfx.engine === 'forge' ? 3 : 1;
+    }
+    paintCreateSfxModal();
+    const inst = d.local_ai_install || {};
+    const instBusy = /copying|downloading|starting/.test(inst.state || '');
+    const jobBusy = !!(d.job && d.job.running);
+    if (instBusy || jobBusy) scheduleCfxPoll(900);
+  } catch (e) {
+    if (!quiet) toast('Could not load sound creator status');
+  }
+}
+
+function openCreateSfxModal(opts){
+  opts = opts || {};
+  if ($('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
+  if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  closeSpotStyleMenu();
+  closeAppSettingsMenu();
+  audio.pause();
+  if (typeof pauseSpotPlayback === 'function' && isSpotPlaying()) pauseSpotPlayback();
+  if (opts.replaceCueId !== undefined) {
+    S.cfx.replaceCueId = opts.replaceCueId || '';
+    S.cfx.replaceCueLabel = opts.replaceCueLabel || '';
+  } else if (S.view !== 'video') {
+    S.cfx.replaceCueId = '';
+    S.cfx.replaceCueLabel = '';
+  }
+  const m = $('#createSfxModal');
+  m.hidden = false;
+  if (opts.prompt) $('#cfxPrompt').value = opts.prompt;
+  syncAllThemeIcons();
+  paintCreateSfxModal();
+  loadCreateSfxState(true);
+  sfxSpring($('#cfxDlg'), {opacity: [0, 1], transform: ['translateY(8px) scale(0.985)', 'translateY(0px) scale(1)']}, {stiffness: 460, damping: 35});
+  setTimeout(() => { if ($('#cfxPrompt')) $('#cfxPrompt').focus(); }, 30);
+}
+
+function closeCreateSfxModal(){
+  clearTimeout(_cfxPollT);
+  stopCfxAudition();
+  $('#createSfxModal').hidden = true;
+}
+
+function paintCreateSfxModal(){
+  if ($('#createSfxModal').hidden) return;
+  const d = S.cfx.data || {};
+  const eng = S.cfx.engine || 'forge';
+  const aiReady = !!d.local_ai_ready;
+  const aiMb = d.local_ai_total_mb || 683;
+  const inst = d.local_ai_install || {};
+  const instBusy = /copying|downloading|starting/.test(inst.state || '');
+  const cfg = d.settings || {};
+  const hasKey = !!cfg.has_cloud_key;
+  const job = d.job || {};
+  const jobBusy = !!job.running;
+
+  $('#cfxLocalTag').textContent = aiReady ? 'Ready' : (instBusy ? 'Installing…' : `~${aiMb} MB`);
+  $('#cfxCloudTag').textContent = hasKey ? 'Key Saved' : 'Optional Key';
+
+  document.querySelectorAll('#cfxEngineTabs .cfx-eng').forEach(b => {
+    const on = b.dataset.cfxEng === eng;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#cfxDurSeg .cfx-sbtn').forEach(b => {
+    b.classList.toggle('on', +b.dataset.dur === +S.cfx.dur);
+  });
+  document.querySelectorAll('#cfxVarSeg .cfx-sbtn').forEach(b => {
+    b.classList.toggle('on', +b.dataset.vars === +S.cfx.vars);
+  });
+
+  const tb = $('#cfxTargetBadge');
+  if (S.cfx.replaceCueId) {
+    tb.hidden = false;
+    $('#cfxTargetTxt').textContent = `Replacing: ${S.cfx.replaceCueLabel || 'Selected cue'}`;
+  } else {
+    tb.hidden = true;
+  }
+
+  // Contextual 1-line engine status bar
+  const bar = $('#cfxEngineBar');
+  if (eng === 'forge') {
+    bar.innerHTML = `<span>Transient-aligns real recordings from your library with sculpted 48 kHz dynamics — zero download, ready immediately.</span><span class="mono">0 MB · Free</span>`;
+  } else if (eng === 'local_ai') {
+    if (aiReady) {
+      bar.innerHTML = `<span>Stable Audio 3.0 Small SFX is installed and runs 100% offline on E-cores (0 MB idle RAM).</span><span class="pbadge">Installed</span>`;
+    } else if (instBusy) {
+      const doneMb = (((inst.done != null ? inst.done : inst.done_bytes) || 0) / 1e6).toFixed(0);
+      const totMb = (((inst.total != null && inst.total > 0 ? inst.total : inst.total_bytes) || (aiMb * 1e6)) / 1e6).toFixed(0);
+      bar.innerHTML = `<span>Installing offline SFX generator (${doneMb} / ${totMb} MB)… ${esc(inst.file || '')}</span><span class="mono">${doneMb} MB</span>`;
+    } else {
+      const errTxt = inst.state === 'error' && inst.error ? ` · ${esc(inst.error)}` : '';
+      bar.innerHTML = `
+        <span>One-time ~${aiMb} MB install for offline AI sound generation (0 MB idle RAM).${errTxt}</span>
+        <span class="cfx-ebar-acts">
+          ${S.app ? `<button type="button" class="btn xs y" id="cfxInstallAiBtn">Install (~${aiMb} MB)</button><button type="button" class="btn xs" id="cfxFolderAiBtn">Use Folder…</button>` : `<span class="mono">Desktop app mode</span>`}
+        </span>`;
+    }
+  } else {
+    if (hasKey && !S.cfx.showKeyBox) {
+      bar.innerHTML = `
+        <span>ElevenLabs Sound Effects v2 key saved (${esc(cfg.cloud_hint || 'configured')}).</span>
+        <span class="cfx-ebar-acts">
+          ${S.app ? `<button type="button" class="btn xs" id="cfxEditKeyBtn">Change Key</button><button type="button" class="btn xs" id="cfxClearKeyBtn">Clear</button>` : ''}
+        </span>`;
+    } else {
+      bar.innerHTML = `
+        <span>Optional ElevenLabs SFX v2 key (stored locally on this ${COMP_WORD}, never shared):</span>
+        <span class="cfx-ebar-acts">
+          <input type="password" class="cfx-key-in" id="cfxKeyInput" placeholder="sk_…" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn xs y" id="cfxSaveKeyBtn">Save Key</button>
+          ${hasKey ? `<button type="button" class="btn xs" id="cfxCancelKeyBtn">Cancel</button>` : ''}
+        </span>`;
+    }
+  }
+
+  // Wire dynamic engine bar buttons
+  if ($('#cfxInstallAiBtn')) $('#cfxInstallAiBtn').onclick = async () => {
+    const r = await (await fetch('/api/sfxgen_model', {method: 'POST', body: JSON.stringify({})})).json();
+    if (!r.ok) { infoBox('Could not start download', r.error || 'Failed'); return; }
+    toast('Downloading offline AI SFX model…');
+    loadCreateSfxState(true);
+  };
+  if ($('#cfxFolderAiBtn')) $('#cfxFolderAiBtn').onclick = async () => {
+    let body = {choose: true};
+    const api = window.pywebview && window.pywebview.api;
+    if (api && api.choose_folders) {
+      const ps = await api.choose_folders(false);
+      if (!ps || !ps.length) return;
+      body = {folder: ps[0]};
+    }
+    const r = await (await fetch('/api/sfxgen_model', {method: 'POST', body: JSON.stringify(body)})).json();
+    if (r.cancelled) return;
+    if (!r.ok && r.can_choose === false) {
+      const p = await ask('Use Offline SFX Model Folder', 'Paste the folder path containing tokenizer/ and onnx/dit_q4.onnx:', '', 'Use Folder');
+      if (!p || !p.trim()) return;
+      const r2 = await (await fetch('/api/sfxgen_model', {method: 'POST', body: JSON.stringify({folder: p.trim()})})).json();
+      if (!r2.ok) { infoBox('Model folder not valid', r2.error || 'Could not load folder'); return; }
+    } else if (!r.ok) {
+      infoBox('Model folder not valid', r.error || 'Could not load folder');
+      return;
+    }
+    toast('Linking offline AI SFX model…');
+    loadCreateSfxState(true);
+  };
+  if ($('#cfxEditKeyBtn')) $('#cfxEditKeyBtn').onclick = () => { S.cfx.showKeyBox = true; paintCreateSfxModal(); };
+  if ($('#cfxCancelKeyBtn')) $('#cfxCancelKeyBtn').onclick = () => { S.cfx.showKeyBox = false; paintCreateSfxModal(); };
+  if ($('#cfxClearKeyBtn')) $('#cfxClearKeyBtn').onclick = async () => {
+    await fetch('/api/create_sfx', {method: 'POST', body: JSON.stringify({action: 'settings', elevenlabs_api_key: ''})});
+    S.cfx.showKeyBox = false;
+    toast('Cleared ElevenLabs key');
+    loadCreateSfxState(true);
+  };
+  if ($('#cfxSaveKeyBtn')) $('#cfxSaveKeyBtn').onclick = async () => {
+    const kv = ($('#cfxKeyInput') && $('#cfxKeyInput').value || '').trim();
+    if (!kv) { if ($('#cfxKeyInput')) $('#cfxKeyInput').focus(); return; }
+    const r = await (await fetch('/api/create_sfx', {method: 'POST', body: JSON.stringify({action: 'settings', elevenlabs_api_key: kv})})).json();
+    if (!r.ok) { infoBox('Could not save key', r.error || 'Failed'); return; }
+    S.cfx.showKeyBox = false;
+    S.cfx.data = r;
+    toast('Saved ElevenLabs API key');
+    paintCreateSfxModal();
+  };
+
+  // Job progress bar & CTA button state
+  $('#cfxCancelJobBtn').hidden = !jobBusy;
+  $('#cfxGenBtn').disabled = jobBusy;
+  $('#cfxGenLbl').textContent = jobBusy ? 'Creating…' : (eng === 'forge' ? 'Forge Sound' : 'Create Sound');
+  const jw = $('#cfxJobWrap');
+  if (jobBusy) {
+    jw.hidden = false;
+    const pct = job.total > 0 ? Math.min(98, Math.max(8, Math.round((job.done / job.total) * 100))) : 20;
+    const phMap = {
+      starting: 'Starting isolated audio engine…',
+      encoding_prompt: 'Encoding sound prompt…',
+      loading_generator: 'Loading 4-bit offline audio model…',
+      synthesizing: 'Synthesizing stereo sound waves…',
+      decoding_48k: 'Decoding & mastering to 48 kHz 24-bit WAV…',
+      cloud_generating: 'Generating via ElevenLabs SFX v2…',
+    };
+    $('#cfxJobPhase').textContent = phMap[job.phase] || (job.phase || 'Generating sound…');
+    $('#cfxJobPct').textContent = `${pct}%`;
+    $('#cfxJobFill').style.width = `${pct}%`;
+  } else if (job.phase === 'error' && job.error) {
+    jw.hidden = false;
+    $('#cfxJobPhase').textContent = job.error;
+    $('#cfxJobPct').textContent = '';
+    $('#cfxJobFill').style.width = '0%';
+  } else {
+    jw.hidden = true;
+  }
+
+  paintCreateSfxTakesOnly();
+}
+
+function paintCreateSfxTakesOnly(){
+  const box = $('#cfxTakesList');
+  if (!box) return;
+  const takes = (S.cfx.data && S.cfx.data.takes) || [];
+  if (!takes.length) {
+    box.innerHTML = `<div class="cfx-empty">Describe a sound above or pick a starter chip, then click Create Sound to audition new 48 kHz 24-bit stereo WAV takes.</div>`;
+    return;
+  }
+  const hasStudioEp = !!(S.spot && S.spot.session && S.spot.session.video);
+  const engNames = {forge: 'Forged', local_ai: 'Local AI', cloud_byok: 'Cloud'};
+  box.innerHTML = takes.map(t => {
+    const isPl = S.cfx.playingId === t.id && !cfxAudio.paused;
+    const eBadge = engNames[t.engine] || '48k WAV';
+    const tlLbl = S.cfx.replaceCueId ? 'Replace Cue' : 'Drop on Timeline';
+    return `
+      <div class="cfx-take${isPl ? ' playing' : ''}" data-tid="${esc(t.id)}">
+        <button type="button" class="cfx-play" data-cfx-act="play" title="${isPl ? 'Pause audition' : 'Audition take'}">${isPl ? ICON.pause : ICON.play}</button>
+        <div class="cfx-tmid">
+          <div class="cfx-thead">
+            <span class="cfx-ttitle" title="${esc(t.title || '')}">${esc(t.title || 'Created SFX')}</span>
+            <span class="cfx-eng-tag">${esc(eBadge)}</span>
+            <span class="cfx-tmeta">${(+t.dur || 0).toFixed(1)}s · 48k 24-bit</span>
+          </div>
+          ${cfxWaveSvg(t.peaks)}
+          <div class="cfx-trecipe" title="${esc(t.recipe || '')}">${esc(t.recipe || '')}</div>
+        </div>
+        <div class="cfx-tacts">
+          ${hasStudioEp ? `<button type="button" class="btn xs y" data-cfx-act="timeline" title="${S.cfx.replaceCueId ? 'Replace selected Studio timeline cue (⌘Z undoable)' : 'Place at current SearchFX Studio playhead (⌘Z undoable)'}">${tlLbl}</button>` : ''}
+          <button type="button" class="btn xs${t.saved ? ' on' : ''}" data-cfx-act="save" title="Save into your Generated SFX library folder &amp; index for search">${t.saved ? 'Saved' : 'Save to Library'}</button>
+          <button type="button" class="btn xs" data-cfx-act="copy" title="Copy 48 kHz 24-bit WAV file to clipboard (${PASTE_KEY} into Premiere, Resolve, or ${FILE_MGR})">Copy WAV</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+$('#cfxCloseBtn').onclick = closeCreateSfxModal;
+$('#createSfxModal').addEventListener('click', e => {
+  if (e.target === $('#createSfxModal')) closeCreateSfxModal();
+});
+$('#cfxEngineTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-cfx-eng]');
+  if (!b) return;
+  S.cfx.engine = b.dataset.cfxEng;
+  S.cfx.vars = S.cfx.engine === 'forge' ? 3 : 1;
+  paintCreateSfxModal();
+});
+$('#cfxDurSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-dur]');
+  if (!b) return;
+  S.cfx.dur = +b.dataset.dur || 4;
+  paintCreateSfxModal();
+});
+$('#cfxVarSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-vars]');
+  if (!b) return;
+  S.cfx.vars = +b.dataset.vars || 1;
+  paintCreateSfxModal();
+});
+$('#cfxStarterChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]');
+  if (!b) return;
+  $('#cfxPrompt').value = b.dataset.p;
+  $('#cfxPrompt').focus();
+});
+$('#cfxTargetClear').onclick = () => {
+  S.cfx.replaceCueId = '';
+  S.cfx.replaceCueLabel = '';
+  paintCreateSfxModal();
+};
+$('#cfxCancelJobBtn').onclick = async () => {
+  const r = await (await fetch('/api/create_sfx', {method: 'POST', body: JSON.stringify({action: 'cancel'})})).json();
+  if (r && r.ok) { S.cfx.data = r; paintCreateSfxModal(); toast('Cancelled generation'); }
+};
+
+async function submitCreateSfx(){
+  const prompt = ($('#cfxPrompt').value || '').trim();
+  if (!prompt) { $('#cfxPrompt').focus(); toast('Describe the sound effect first'); return; }
+  stopCfxAudition();
+  $('#cfxGenBtn').disabled = true;
+  $('#cfxGenLbl').textContent = 'Creating…';
+  try {
+    const r = await (await fetch('/api/create_sfx', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'generate',
+        engine: S.cfx.engine,
+        prompt,
+        duration: S.cfx.dur,
+        variations: S.cfx.vars,
+      }),
+    })).json();
+    if (!r.ok) {
+      $('#cfxGenBtn').disabled = false;
+      paintCreateSfxModal();
+      if (r.needs_local_ai || r.needs_cloud_key) {
+        toast(r.error, 3200);
+      } else {
+        infoBox('Could not create sound', r.error || 'Generation failed');
+      }
+      return;
+    }
+    S.cfx.data = r;
+    paintCreateSfxModal();
+    if (r.synchronous && r.takes && r.takes.length) {
+      auditionCreatedTake(r.takes[0].id);
+      toast(`Forged ${r.takes.length} new 48 kHz sound ${r.takes.length === 1 ? 'take' : 'takes'}`);
+    } else {
+      scheduleCfxPoll(650);
+    }
+  } catch (e) {
+    $('#cfxGenBtn').disabled = false;
+    paintCreateSfxModal();
+    toast('Could not reach Search FX sound engine');
+  }
+}
+$('#cfxGenBtn').onclick = submitCreateSfx;
+$('#cfxPrompt').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); submitCreateSfx(); }
+});
+
+function auditionCreatedTake(tid){
+  if (S.cfx.playingId === tid && !cfxAudio.paused) {
+    stopCfxAudition();
+    return;
+  }
+  audio.pause();
+  if (typeof pauseSpotPlayback === 'function' && isSpotPlaying()) pauseSpotPlayback();
+  S.cfx.playingId = tid;
+  cfxAudio.src = `/created_sfx_audio?id=${encodeURIComponent(tid)}`;
+  cfxAudio.currentTime = 0;
+  cfxAudio.play().catch(() => {});
+  paintCreateSfxTakesOnly();
+}
+
+$('#cfxTakesList').addEventListener('click', async e => {
+  const btn = e.target.closest('[data-cfx-act]');
+  const row = e.target.closest('[data-tid]');
+  if (!btn || !row) return;
+  const tid = row.dataset.tid;
+  const act = btn.dataset.cfxAct;
+  if (act === 'play') {
+    auditionCreatedTake(tid);
+    return;
+  }
+  if (act === 'save') {
+    btn.disabled = true;
+    const r = await (await fetch('/api/create_sfx', {method: 'POST', body: JSON.stringify({action: 'save_to_library', id: tid})})).json();
+    btn.disabled = false;
+    if (!r.ok) { infoBox('Could not save sound', r.error || 'Failed'); return; }
+    S.cfx.data = r;
+    paintCreateSfxTakesOnly();
+    status(true);
+    toast(`Saved ${r.filename} to Generated SFX library`);
+    return;
+  }
+  if (act === 'copy') {
+    const r = await (await fetch('/api/create_sfx', {method: 'POST', body: JSON.stringify({action: 'copy_file', id: tid})})).json();
+    if (r.ok) toast(`Copied WAV file — press ${PASTE_KEY} in Premiere, Resolve, or ${FILE_MGR}`);
+    else if (r.path) { navigator.clipboard && navigator.clipboard.writeText(r.path); toast('Copied WAV file path'); }
+    return;
+  }
+  if (act === 'timeline') {
+    btn.disabled = true;
+    const wasReplace = !!S.cfx.replaceCueId;
+    const body = {
+      action: 'place_on_timeline',
+      id: tid,
+      time: typeof curSpotTime === 'function' ? curSpotTime() : 0,
+      replace_cue_id: S.cfx.replaceCueId || '',
+    };
+    const r = await (await fetch('/api/create_sfx', {method: 'POST', body: JSON.stringify(body)})).json();
+    btn.disabled = false;
+    if (!r.ok) { infoBox('Could not place on timeline', r.error || 'Open a Studio episode first'); return; }
+    S.cfx.data = r;
+    S.spot = r.spot;
+    if (r.cue) S.spotSelId = r.cue.id;
+    S.cfx.replaceCueId = '';
+    S.cfx.replaceCueLabel = '';
+    closeCreateSfxModal();
+    if (S.view !== 'video') await setMode('video');
+    else renderSpotView();
+    if (r.cue) auditionCue(r.cue);
+    toast(wasReplace ? 'Replaced cue with created 48 kHz WAV (⌘Z to undo)' : 'Placed created 48 kHz WAV on timeline (⌘Z to undo)', 2800);
+  }
+});
 if ($('#spotStyleAutoBtn')) $('#spotStyleAutoBtn').onclick = e => {
   e.stopPropagation();
   applySpotDesignStyle('auto');
@@ -8792,6 +9476,7 @@ const SHORTCUT_GROUPS = {
 const SHORTCUT_DEFS = [
   // ---- 1. Global & Workspace ----
   {id: 'global.shortcuts', group: 'workspace', scope: 'global', label: 'Keyboard Shortcuts & NLE Importer', desc: 'Open this sheet to view, customize, or import Premiere / Resolve / FCP shortcuts', premiere: 'Alt+Mod+k', resolve: 'Alt+Mod+k', fcp: 'Alt+Mod+k', classic: 'Mod+/'},
+  {id: 'global.create_sfx', group: 'workspace', scope: 'global', label: 'Create Sound Effect (Forger & Offline AI)', desc: 'Forge layered 48 kHz sound effects or generate new offline AI sounds', premiere: 'Alt+Mod+g', resolve: 'Alt+Mod+g', fcp: 'Alt+Mod+g', classic: 'Alt+Mod+g'},
   {id: 'global.focus_search', group: 'workspace', scope: 'global', label: 'Find / Focus Sound Search', desc: 'Jump cursor straight into the sound & music search bar', premiere: 'Mod+f', resolve: 'Mod+f', fcp: 'Mod+f', classic: '/'},
   {id: 'global.mode_sfx', group: 'workspace', scope: 'global', label: 'Switch to Sound Effects Library', desc: 'Open the Sound Effects search workspace', premiere: 'Mod+1', resolve: 'Mod+1', fcp: 'Mod+1', classic: 'Mod+1'},
   {id: 'global.mode_music', group: 'workspace', scope: 'global', label: 'Switch to Music & Score Library', desc: 'Open the Music & Score search workspace', premiere: 'Mod+2', resolve: 'Mod+2', fcp: 'Mod+2', classic: 'Mod+2'},
@@ -9326,6 +10011,10 @@ function executeShortcutAction(actId, e) {
     if ($('#shortcutsModal').hidden) openShortcutsSheet(); else closeShortcutsSheet();
     return true;
   }
+  if (actId === 'global.create_sfx') {
+    if ($('#createSfxModal').hidden) openCreateSfxModal(); else closeCreateSfxModal();
+    return true;
+  }
   if (actId === 'global.focus_search') {
     if (S.view === 'video') setMode(S.kind || 'sfx').then(() => { $('#q').focus(); $('#q').select(); });
     else { $('#q').focus(); $('#q').select(); }
@@ -9588,6 +10277,7 @@ document.addEventListener('keydown', e => {
 
   // 2. Active Dialog / Popover Escape handling
   if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
+  if (!$('#createSfxModal').hidden) { if (e.key === 'Escape') closeCreateSfxModal(); return; }
   if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
   if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
   if ($('#stWorkMenu') && !$('#stWorkMenu').hidden && e.key === 'Escape') { $('#stWorkMenu').hidden = true; return; }

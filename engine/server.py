@@ -42,12 +42,14 @@ import studio as ST  # noqa: E402
 import nle_extensions as NX  # noqa: E402
 import shortcuts as SC  # noqa: E402
 import agent_api as AG  # noqa: E402
+import sfx_forge as FG  # noqa: E402
 
 APP_MODE = os.environ.get("SFX_APP") == "1"
 if APP_MODE:
     import appdata as A  # noqa: E402
     os.environ.setdefault("SFX_MODELS", A.model_dir())
     os.environ.setdefault("SFX_VISION_MODELS", A.vision_dir())
+    os.environ.setdefault("SFX_GEN_MODELS", A.sfxgen_dir())
 
 PORT = int(os.environ.get("SFX_PORT", "0" if APP_MODE else "8765"))
 UI = os.path.join(HERE, "ui", "index.html")
@@ -75,7 +77,7 @@ SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
 CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
 FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
 
-ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "build_index.py", "ui/index.html", "ui/vendor/icon_packs.js")
+ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "sfx_forge.py", "build_index.py", "ui/index.html", "ui/vendor/icon_packs.js")
 STUDIO = ST.StudioManager(SUPPORT)
 EXT_TOKEN = uuid.uuid4().hex
 
@@ -115,13 +117,20 @@ STATE = {
         "session": None,
         "last_export": None,
     },
+    "create_sfx": {
+        "job": {"running": False, "phase": None, "done": 0, "total": 0, "error": None, "engine": None, "prompt": "", "started": None, "finished": None},
+        "proc": None,
+        "takes": [],
+    },
 }
 MODEL = A.ModelInstall() if APP_MODE else None
 VISION = A.VisionModelInstall() if APP_MODE else None
+SFXGEN = A.SfxGenModelInstall() if APP_MODE else None
 OTA = A.AppUpdater() if APP_MODE else None
 MODEL_UPD = A.ModelUpdater() if APP_MODE else None
 _BATT_CACHE = {"at": 0.0, "val": False}
 _SPOT_LOCK = threading.RLock()
+_CREATE_SFX_LOCK = threading.RLock()
 
 
 def touch_active():
@@ -1062,6 +1071,141 @@ def spot_payload():
     }
 
 
+def create_sfx_payload():
+    with _CREATE_SFX_LOCK:
+        job = dict(STATE["create_sfx"]["job"])
+        takes = []
+        for t in STATE["create_sfx"]["takes"]:
+            if isinstance(t, dict) and os.path.isfile(t.get("path") or ""):
+                pub_t = {k: v for k, v in t.items() if k not in ("path",)}
+                pub_t["saved"] = bool(t.get("saved_path") and os.path.isfile(t["saved_path"]))
+                takes.append(pub_t)
+    ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready()
+    pub_cfg = A.create_sfx_settings_public() if APP_MODE else {
+        "has_cloud_key": bool(os.environ.get("SFX_ELEVENLABS_API_KEY")),
+        "cloud_hint": "env" if os.environ.get("SFX_ELEVENLABS_API_KEY") else "",
+        "create_engine": "forge",
+    }
+    return {
+        "local_ai_ready": ai_ready,
+        "local_ai_total_mb": FG.SFXGEN_TOTAL_MB,
+        "local_ai_install": dict(SFXGEN.state) if SFXGEN else None,
+        "settings": pub_cfg,
+        "job": job,
+        "takes": takes,
+    }
+
+
+def _prepend_created_takes(new_takes):
+    with _CREATE_SFX_LOCK:
+        cur = [t for t in STATE["create_sfx"]["takes"] if isinstance(t, dict) and os.path.isfile(t.get("path") or "")]
+        STATE["create_sfx"]["takes"] = list(new_takes) + cur[:24]
+
+
+def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1):
+    p_clean = str(prompt or "").strip()
+    if not p_clean:
+        raise ValueError("Describe the sound effect you want to create.")
+    dur_s = max(0.6, min(22.0, float(duration_s or 4.0)))
+    n_vars = max(1, min(3, int(variations or 1)))
+    stg = FG.staging_dir(SUPPORT)
+
+    with _CREATE_SFX_LOCK:
+        old_p = STATE["create_sfx"].get("proc")
+        if old_p is not None and old_p.poll() is None:
+            try:
+                old_p.terminate()
+            except Exception:
+                pass
+        STATE["create_sfx"]["job"] = {
+            "running": True, "phase": "starting", "done": 0, "total": 8,
+            "error": None, "engine": engine, "prompt": p_clean,
+            "started": time.time(), "finished": None,
+        }
+
+    if engine == "local_ai":
+        def _onnx_worker():
+            out_json = os.path.join(A.cache_dir() if APP_MODE else CACHE, "sfxgen-%d.json" % int(time.time() * 1000))
+            os.makedirs(os.path.dirname(out_json), exist_ok=True)
+            mdir = A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT)
+            cmd = worker_cmd("sfx_forge", [
+                "--prompt", p_clean, "--duration", str(dur_s), "--variations", str(n_vars),
+                "--model-dir", mdir, "--staging-dir", stg, "--out", out_json,
+            ])
+            if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
+                cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
+            env = dict(os.environ)
+            if APP_MODE:
+                env["SFX_APP"] = "1"
+                env["SFX_GEN_MODELS"] = mdir
+            err_lines = []
+            try:
+                p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                                     env=env, **L.subproc_kw(background=True))
+                with _CREATE_SFX_LOCK:
+                    STATE["create_sfx"]["proc"] = p
+                for line in p.stdout:
+                    line = line.rstrip()
+                    if line.startswith("@@"):
+                        try:
+                            d = json.loads(line[2:])
+                        except ValueError:
+                            continue
+                        with _CREATE_SFX_LOCK:
+                            STATE["create_sfx"]["job"].update(
+                                phase=d.get("phase"), done=d.get("done") or 0, total=d.get("total") or 1
+                            )
+                    elif line:
+                        err_lines.append(line)
+                rc = p.wait()
+                if rc == 0 and os.path.isfile(out_json):
+                    res = L.read_json(out_json) or {}
+                    try:
+                        os.remove(out_json)
+                    except OSError:
+                        pass
+                    _prepend_created_takes(res.get("takes") or [])
+                    with _CREATE_SFX_LOCK:
+                        STATE["create_sfx"]["job"].update(running=False, phase="done", error=None, finished=time.time())
+                else:
+                    msg = (err_lines[-1] if err_lines else "Local AI sound generation stopped (code %d)." % rc)
+                    msg = re.sub(r"^RuntimeError:\s*|^ValueError:\s*", "", msg)
+                    with _CREATE_SFX_LOCK:
+                        STATE["create_sfx"]["job"].update(running=False, phase="error", error=msg, finished=time.time())
+            except Exception as e:
+                with _CREATE_SFX_LOCK:
+                    STATE["create_sfx"]["job"].update(running=False, phase="error", error=str(e), finished=time.time())
+            finally:
+                with _CREATE_SFX_LOCK:
+                    STATE["create_sfx"]["proc"] = None
+
+        threading.Thread(target=_onnx_worker, daemon=True).start()
+        return True
+
+    def _cloud_worker():
+        try:
+            cfg = A.load_settings() if APP_MODE else {}
+            api_key = str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip()
+
+            def _prog(ph, dn, tot):
+                with _CREATE_SFX_LOCK:
+                    STATE["create_sfx"]["job"].update(phase=ph, done=dn, total=tot)
+
+            takes = FG.generate_cloud_byok_sfx(
+                api_key=api_key, prompt=p_clean, duration_s=dur_s, variations=n_vars,
+                out_dir=stg, progress=_prog,
+            )
+            _prepend_created_takes(takes)
+            with _CREATE_SFX_LOCK:
+                STATE["create_sfx"]["job"].update(running=False, phase="done", error=None, finished=time.time())
+        except Exception as e:
+            with _CREATE_SFX_LOCK:
+                STATE["create_sfx"]["job"].update(running=False, phase="error", error=str(e), finished=time.time())
+
+    threading.Thread(target=_cloud_worker, daemon=True).start()
+    return True
+
+
 def start_spot_job(video_path, mode="auto", density="balanced", design_style="auto"):
     vp = os.path.realpath(os.path.abspath(os.path.expanduser(str(video_path or "").strip())))
     SP.probe_video(vp)  # validate immediately before spawning background worker
@@ -1203,6 +1347,9 @@ def status_payload(index):
         s["model_update"] = MODEL_UPD.refresh_local() if MODEL_UPD else None
         s["vision_model"] = A.vision_ready()
         s["vision_install"] = dict(VISION.state) if VISION else None
+        s["sfxgen_model"] = A.sfxgen_ready()
+        s["sfxgen_install"] = dict(SFXGEN.state) if SFXGEN else None
+        s["create_sfx_running"] = bool(STATE["create_sfx"]["job"].get("running"))
         s["editor"] = A.editor_settings_public(cfg)
         s["theme"] = A.theme_settings_public(cfg)
         s["shortcuts"] = A.shortcuts_settings_public(cfg)
@@ -1417,6 +1564,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/spot":
             touch_active()
             return self._send(200, spot_payload())
+        if u.path == "/api/create_sfx":
+            touch_active()
+            return self._send(200, dict(ok=True, **create_sfx_payload()))
+        if u.path == "/created_sfx_audio":
+            touch_active()
+            tid = (q.get("id", [""])[0] or "").strip()
+            with _CREATE_SFX_LOCK:
+                tk = next((t for t in STATE["create_sfx"]["takes"] if t.get("id") == tid), None)
+            tp = (tk or {}).get("saved_path") or (tk or {}).get("path") or ""
+            if tp and os.path.isfile(tp):
+                return self._file(tp, "audio/wav")
+            return self._send(404, {"error": "file not found"})
         if u.path == "/api/guide_peaks":
             touch_active()
             sess = _peek_spot_session()
@@ -1612,6 +1771,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, {"ok": False, "error": str(e)})
             return self._send(200, {"ok": True, "started": started, "state": VISION.state})
+        if u.path == "/api/sfxgen_model" and APP_MODE:
+            folder = body.get("folder")
+            if body.get("choose"):
+                if not _can_choose_dialog():
+                    return self._send(200, {"ok": False, "can_choose": False})
+                folder, err = choose_folder(None, "Choose the folder holding the Search FX offline SFX generator ONNX model")
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not folder:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if A.sfxgen_ready() and not folder:
+                return self._send(200, {"ok": True, "ready": True, "state": SFXGEN.state})
+            try:
+                started = SFXGEN.start(folder=folder)
+            except ValueError as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "started": started, "state": SFXGEN.state})
         if u.path == "/api/editor" and APP_MODE:
             act = body.get("action") or "status"
             if act == "status":
@@ -1678,6 +1854,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
         index = ix()
         if u.path == "/api/spot":
             return self.spot_action(body, index)
+        if u.path == "/api/create_sfx":
+            return self.create_sfx_action(body, index)
         if u.path == "/api/studio":
             return self.studio_action(body, index)
         if u.path == "/api/agent":
@@ -2535,6 +2713,228 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, dict(res, export=exp, spot=spot_payload()))
 
         return self._send(400, {"ok": False, "error": "Unknown spot action."})
+
+    # --- 3-Engine AI Sound Creation Suite (Option D Hybrid Forger + Option A Offline ONNX + Option C Cloud BYOK)
+    def create_sfx_action(self, body, index):
+        act = str(body.get("action") or "status").strip()
+        if act == "status":
+            return self._send(200, dict(ok=True, **create_sfx_payload()))
+
+        if act == "settings":
+            if not APP_MODE:
+                return self._send(400, {"ok": False, "error": "Cloud API keys are managed in the desktop app."})
+            A.set_create_sfx_settings(
+                elevenlabs_api_key=body.get("elevenlabs_api_key") if "elevenlabs_api_key" in body else None,
+                create_engine=body.get("create_engine"),
+            )
+            return self._send(200, dict(ok=True, **create_sfx_payload()))
+
+        if act == "cancel":
+            with _CREATE_SFX_LOCK:
+                p = STATE["create_sfx"].get("proc")
+                if p is not None and p.poll() is None:
+                    try:
+                        p.terminate()
+                    except Exception:
+                        pass
+                STATE["create_sfx"]["job"].update(running=False, phase="cancelled", finished=time.time())
+            return self._send(200, dict(ok=True, **create_sfx_payload()))
+
+        if act == "generate":
+            eng = str(body.get("engine") or "forge").strip().lower()
+            if eng not in ("forge", "local_ai", "cloud_byok"):
+                eng = "forge"
+            prompt = str(body.get("prompt") or "").strip()
+            if not prompt:
+                return self._send(400, {"ok": False, "error": "Describe the sound effect you want to create."})
+            dur_s = float(body.get("duration") or 4.0)
+            n_vars = int(body.get("variations") or (3 if eng == "forge" else 1))
+            if APP_MODE:
+                A.set_create_sfx_settings(create_engine=eng)
+
+            if eng == "forge":
+                if index is None:
+                    return self._send(503, {"ok": False, "error": "Sound library index is still loading — try again in a moment."})
+                try:
+                    takes = FG.forge_hybrid_sfx(
+                        index=index, prompt=prompt, duration_s=dur_s, variations=n_vars,
+                        out_dir=FG.staging_dir(SUPPORT),
+                    )
+                    _prepend_created_takes(takes)
+                    with _CREATE_SFX_LOCK:
+                        STATE["create_sfx"]["job"].update(
+                            running=False, phase="done", done=len(takes), total=len(takes),
+                            error=None, engine="forge", prompt=prompt, finished=time.time(),
+                        )
+                except Exception as e:
+                    return self._send(400, {"ok": False, "error": str(e)})
+                return self._send(200, dict(ok=True, synchronous=True, created=len(takes), **create_sfx_payload()))
+
+            if eng == "local_ai":
+                ready_now = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(FG.sfxgen_model_dir(SUPPORT))
+                if not ready_now:
+                    return self._send(400, {
+                        "ok": False,
+                        "needs_local_ai": True,
+                        "error": "Install the offline AI SFX model (~%d MB) first, or use Hybrid Forger instantly." % FG.SFXGEN_TOTAL_MB,
+                    })
+                try:
+                    start_create_sfx_job("local_ai", prompt, duration_s=dur_s, variations=n_vars)
+                except Exception as e:
+                    return self._send(400, {"ok": False, "error": str(e)})
+                return self._send(200, dict(ok=True, synchronous=False, **create_sfx_payload()))
+
+            if eng == "cloud_byok":
+                cfg = A.load_settings() if APP_MODE else {}
+                has_k = bool(str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip())
+                if not has_k:
+                    return self._send(400, {
+                        "ok": False,
+                        "needs_cloud_key": True,
+                        "error": "Add your ElevenLabs API key first, or use Hybrid Forger / Local AI for free.",
+                    })
+                try:
+                    start_create_sfx_job("cloud_byok", prompt, duration_s=dur_s, variations=n_vars)
+                except Exception as e:
+                    return self._send(400, {"ok": False, "error": str(e)})
+                return self._send(200, dict(ok=True, synchronous=False, **create_sfx_payload()))
+
+        tid = str(body.get("id") or "").strip()
+        with _CREATE_SFX_LOCK:
+            take = next((t for t in STATE["create_sfx"]["takes"] if t.get("id") == tid), None)
+        if not take or not os.path.isfile(take.get("path") or ""):
+            return self._send(404, {"ok": False, "error": "Created sound take not found."})
+
+        def _persist_take_file(custom_title=""):
+            if take.get("saved_path") and os.path.isfile(take["saved_path"]):
+                return take["saved_path"]
+            gen_root = FG.generated_library_dir(SUPPORT)
+            cat_dir = os.path.join(gen_root, take.get("category") or "Designed SFX")
+            os.makedirs(cat_dir, exist_ok=True)
+            base_slug = FG._clean_slug(custom_title or take.get("title") or "Custom_SFX")
+            dest_p = os.path.join(cat_dir, "%s.wav" % base_slug)
+            n_try = 2
+            while os.path.exists(dest_p):
+                dest_p = os.path.join(cat_dir, "%s_%02d.wav" % (base_slug, n_try))
+                n_try += 1
+            shutil.copy2(take["path"], dest_p)
+            take["saved_path"] = dest_p
+            return dest_p
+
+        if act == "save_to_library":
+            saved_p = _persist_take_file(str(body.get("title") or ""))
+            gen_root = FG.generated_library_dir(SUPPORT)
+            loc_registered = False
+            if APP_MODE:
+                cfg_now = A.load_settings()
+                norm_gen = os.path.realpath(gen_root)
+                existing = next((x for x in (cfg_now.get("locations") or [])
+                                 if os.path.realpath(os.path.expanduser(str(x.get("path") or ""))) == norm_gen), None)
+                if existing:
+                    start_sync(True, [existing["id"]])
+                    loc_registered = True
+                else:
+                    try:
+                        added_loc = A.add_location(gen_root, "Generated SFX")
+                        locations_changed([added_loc["id"]])
+                        loc_registered = True
+                    except ValueError:
+                        # gen_root might already sit inside an existing parent location
+                        start_sync(True)
+                        loc_registered = True
+            return self._send(200, dict(
+                ok=True, saved_path=saved_p, filename=os.path.basename(saved_p),
+                library_synced=loc_registered, **create_sfx_payload(),
+            ))
+
+        if act == "copy_file":
+            p_use = take.get("saved_path") if (take.get("saved_path") and os.path.isfile(take["saved_path"])) else take["path"]
+            if sys.platform in ("darwin", "win32") and L.copy_file_to_clipboard(p_use):
+                return self._send(200, {"ok": True, "path": p_use})
+            return self._send(200, {"ok": False, "can_copy_file": False, "path": p_use})
+
+        if act == "reveal":
+            p_use = take.get("saved_path") if (take.get("saved_path") and os.path.isfile(take["saved_path"])) else take["path"]
+            L.reveal_in_file_manager(p_use)
+            return self._send(200, {"ok": True, "path": p_use})
+
+        if act == "place_on_timeline":
+            sess = _load_spot_session()
+            if not sess or not isinstance(sess.get("video"), dict):
+                return self._send(400, {"ok": False, "error": "Open or create an episode in SearchFX Studio first."})
+            prev_sess = copy.deepcopy(sess)
+            saved_p = _persist_take_file(str(body.get("title") or ""))
+            vdur = max(1.0, float(sess["video"].get("duration") or 30.0))
+            fps = max(1.0, float(sess["video"].get("fps") or 24.0))
+            snap_f = lambda t: round(round(max(0.0, float(t)) * fps) / fps, 4)
+            cand_entry = {
+                "name": os.path.splitext(os.path.basename(saved_p))[0],
+                "path": saved_p,
+                "dur": float(take.get("dur") or 2.0),
+                "sr": int(take.get("sr") or 48000),
+                "ch": int(take.get("ch") or 2),
+                "ext": "wav",
+                "kind": "sfx",
+                "direct_vo": True,
+                "peak_ready": True,
+                "peak_offset": float(take.get("peak_offset") or 0.0),
+                "peaks": list(take.get("peaks") or []),
+                "score": 1.0,
+            }
+            rep_id = str(body.get("replace_cue_id") or "").strip()
+            target_cue = next((c for c in (sess.get("cues") or []) if c.get("id") == rep_id), None) if rep_id else None
+            if target_cue:
+                cands = list(target_cue.get("candidates") or [])
+                cands.insert(0, cand_entry)
+                target_cue["candidates"] = cands
+                target_cue["selected"] = 0
+                target_cue["muted"] = False
+                target_cue["label"] = (take.get("title") or target_cue.get("label") or "Created SFX")[:54]
+                if not target_cue.get("custom_trim"):
+                    SP._recompute_cue_placement(target_cue, video_dur=vdur)
+                placed_cue = target_cue
+            else:
+                want_lane = str(body.get("lane") or take.get("lane") or "hits").strip().lower()
+                if want_lane not in SP.LANE_META:
+                    want_lane = "hits"
+                t_hit = snap_f(min(vdur - 0.1, max(0.0, float(body.get("time") or 0.0))))
+                pk_off = float(take.get("peak_offset") or 0.0)
+                t_in = snap_f(max(0.0, t_hit - min(pk_off, 0.35)))
+                s_in = round(max(0.0, pk_off - (t_hit - t_in)), 4)
+                clip_len = max(2.0 / fps, min(vdur - t_in, float(take.get("dur") or 2.0) - s_in))
+                placed_cue = {
+                    "id": "cue_gen_" + uuid.uuid4().hex[:8],
+                    "lane": want_lane,
+                    "start": t_in,
+                    "hit": t_hit,
+                    "end": snap_f(t_in + clip_len),
+                    "timeline_in": t_in,
+                    "timeline_out": snap_f(t_in + clip_len),
+                    "source_in": s_in,
+                    "nudge_sec": 0.0,
+                    "label": (take.get("title") or "Created SFX")[:54],
+                    "query": take.get("prompt") or "",
+                    "shape": "evolving" if want_lane == "ambience" else "one-shot",
+                    "gain_db": float(SP.LANE_META.get(want_lane, {}).get("default_gain", -6.0)),
+                    "fade_in": 0.08 if want_lane == "ambience" else 0.015,
+                    "fade_out": 0.18 if want_lane == "ambience" else 0.06,
+                    "space": "dry",
+                    "pan": 0.0,
+                    "distance": 0.0,
+                    "vol_points": [],
+                    "selected": 0,
+                    "candidates": [cand_entry],
+                    "muted": False,
+                    "marked": False,
+                    "approved": False,
+                    "source": "manual",
+                }
+                sess.setdefault("cues", []).append(placed_cue)
+                sess["cues"].sort(key=lambda x: (float(x.get("timeline_in") or x.get("start") or 0.0), x.get("lane") or ""))
+            _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+            return self._send(200, dict(ok=True, cue=placed_cue, spot=spot_payload(), **create_sfx_payload()))
+
+        return self._send(400, {"ok": False, "error": "Unknown create_sfx action: %s" % act})
 
     # --- SearchFX Studio Project Management, 6-Track Timeline & Master Mixdown
     def studio_action(self, body, index):

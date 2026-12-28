@@ -203,6 +203,7 @@ def verify_win_bundle(app_dir):
         os.path.join(res, "engine", "appdata.py"),
         os.path.join(res, "engine", "studio.py"),
         os.path.join(res, "engine", "spotter.py"),
+        os.path.join(res, "engine", "sfx_forge.py"),
         os.path.join(res, "engine", "fx_dsp.py"),
         os.path.join(res, "engine", "agent_api.py"),
         os.path.join(res, "engine", "mcp_server.py"),

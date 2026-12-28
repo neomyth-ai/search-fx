@@ -36,3 +36,9 @@ laion/larger_clap_general). Upstream laion/larger_clap_general weights are licen
 LAION-AI/CLAP project is released under CC0-1.0, permitting commercial use and redistribution with attribution.
 Video Spotter's on-demand local vision model (Xenova/clip-vit-base-patch32, converted from
 openai/clip-vit-base-patch32) is licensed under the MIT License.
+The optional on-demand local AI sound effect generator (phanlipo/stable-audio-3-small-sfx-onnx &
+lsb/stable-audio-3-small-music-onnx, 4-bit ONNX conversion of stabilityai/stable-audio-3-small-sfx)
+is not bundled inside Search FX.app or its repository; when downloaded by the user, it is governed by the
+Stability AI Community License (Powered by Stability AI — free commercial use for creators and organizations
+under USD $1M annual revenue, https://stability.ai/license) and Google's Gemma Terms of Use for the T5Gemma
+text encoder (https://ai.google.dev/gemma/terms).

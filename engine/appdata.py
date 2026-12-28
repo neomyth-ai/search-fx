@@ -118,6 +118,11 @@ def vision_dir():
     return os.environ.get("SFX_VISION_MODELS") or os.path.join(data_dir(), "models", "clip")
 
 
+def sfxgen_dir():
+    """Where the app looks for the optional local Stable Audio 3.0 Small SFX ONNX generator (~683 MB)."""
+    return os.environ.get("SFX_GEN_MODELS") or os.path.join(data_dir(), "models", "sfxgen")
+
+
 def settings_path():
     return os.path.join(data_dir(), "settings.json")
 
@@ -335,6 +340,31 @@ def spot_settings_public(s=None):
     }
 
 
+def set_create_sfx_settings(elevenlabs_api_key=None, create_engine=None):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        if elevenlabs_api_key is not None:
+            s["elevenlabs_api_key"] = str(elevenlabs_api_key).strip()
+        if create_engine in ("forge", "local_ai", "cloud_byok"):
+            s["create_sfx_engine"] = create_engine
+        save_settings(s)
+        return create_sfx_settings_public(s)
+
+
+def create_sfx_settings_public(s=None):
+    s = s or load_settings()
+    key = str(s.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip()
+    hint = ("%s…%s" % (key[:4], key[-4:])) if len(key) >= 10 else ("set" if key else "")
+    eng = s.get("create_sfx_engine")
+    if eng not in ("forge", "local_ai", "cloud_byok"):
+        eng = "forge"
+    return {
+        "has_cloud_key": bool(key),
+        "cloud_hint": hint,
+        "create_engine": eng,
+    }
+
+
 def save_settings(s):
     out = dict(s)
     out["locations"] = [_pack_location(x) for x in (s.get("locations") or []) if isinstance(x, dict)]
@@ -394,7 +424,8 @@ def _check_folder(p):
     drv, tail = os.path.splitdrive(p)
     if p in TOO_BIG or p == _norm("~") or (drv and tail in ("\\", "/", "")) or p.rstrip("\\/").lower() in TOO_BIG_WIN_LOWER:
         raise ValueError("That's a whole disk or your whole home folder. Pick the folder your sounds are in.")
-    if _inside(p, data_dir()):
+    gen_sfx_root = _norm(os.path.join(data_dir(), "Generated SFX"))
+    if _inside(p, data_dir()) and not _inside(p, gen_sfx_root):
         raise ValueError("That's Search FX's own folder. Pick the folder your sounds are in.")
     if INDEX_DIRNAME in p.split(os.sep) or L.APP_DIRNAME in p.split(os.sep):
         raise ValueError("That's an index folder, not a folder of sounds.")
@@ -2025,6 +2056,98 @@ class VisionModelInstall(object):
                     self.state["done"] = finished
             if not vision_ready(dest):
                 raise RuntimeError("the vision model files are incomplete")
+            self.state.update(state="done", finished=time.time())
+        except Exception as e:
+            self.state.update(state="error", error=str(e) or e.__class__.__name__)
+            return
+        if on_done:
+            try:
+                on_done()
+            except Exception:
+                pass
+
+
+def sfxgen_ready(mdir=None):
+    import sfx_forge as FG
+    return FG.sfxgen_ready(mdir or sfxgen_dir())
+
+
+def find_sfxgen_in(folder):
+    import sfx_forge as FG
+    return FG.find_sfxgen_in(folder)
+
+
+class SfxGenModelInstall(object):
+    """Downloads or copies the optional ~683 MB Stable Audio 3.0 Small SFX 4-bit ONNX bundle on demand."""
+
+    def __init__(self):
+        self.state = {"state": "idle", "done": 0, "total": 0, "file": None, "error": None, "source": None}
+        self._t = None
+
+    def running(self):
+        return self._t is not None and self._t.is_alive()
+
+    def start(self, on_done=None, folder=None):
+        if self.running():
+            return False
+        chosen = find_sfxgen_in(folder) if folder else None
+        self.state = {"state": "starting", "done": 0, "total": 0, "file": None, "error": None,
+                      "source": None, "started": time.time()}
+        self._t = threading.Thread(target=self._run, args=(on_done, chosen), daemon=True)
+        self._t.start()
+        return True
+
+    def _run(self, on_done, chosen=None):
+        import sfx_forge as FG
+        dest = sfxgen_dir()
+        mi = ModelInstall()
+        try:
+            os.makedirs(os.path.join(dest, "onnx"), exist_ok=True)
+            os.makedirs(os.path.join(dest, "tokenizer"), exist_ok=True)
+            if chosen:
+                if _norm(chosen) != _norm(dest):
+                    all_rels = [r[0] for r in FG.SFXGEN_MANIFEST]
+                    files = [rel for rel in all_rels if os.path.isfile(os.path.join(chosen, *rel.split("/")))]
+                    self.state.update(state="copying", source="folder",
+                                      total=sum(os.path.getsize(os.path.join(chosen, *rel.split("/"))) for rel in files))
+                    done = 0
+                    for rel in files:
+                        out = os.path.join(dest, *rel.split("/"))
+                        os.makedirs(os.path.dirname(out), exist_ok=True)
+                        src_p = os.path.join(chosen, *rel.split("/"))
+                        self.state["file"] = rel
+                        tmp = out + ".part"
+                        shutil.copy2(src_p, tmp)
+                        os.replace(tmp, out)
+                        done += os.path.getsize(out)
+                        self.state["done"] = done
+                else:
+                    self.state.update(source="folder")
+            else:
+                override_base = (os.environ.get("SFX_GEN_URL") or "").strip().rstrip("/")
+                self.state.update(state="downloading", source="internet")
+                items = []
+                for rel, base_url, guess_b, is_req in FG.SFXGEN_MANIFEST:
+                    url = (override_base + "/" + rel) if override_base else (base_url.rstrip("/") + "/" + rel)
+                    sz = mi._remote_size(url) or guess_b
+                    items.append((rel, url, sz, is_req))
+                self.state["total"] = sum(x[2] for x in items)
+                finished = 0
+                for rel, url, sz, is_req in items:
+                    out = os.path.join(dest, *rel.split("/"))
+                    os.makedirs(os.path.dirname(out), exist_ok=True)
+                    if os.path.isfile(out) and os.path.getsize(out) > 0:
+                        finished += sz
+                        self.state["done"] = finished
+                        continue
+                    self.state["file"] = rel
+                    ok = mi._fetch(url, out, lambda n, fin=finished: self.state.__setitem__("done", fin + n))
+                    if not ok and is_req:
+                        raise RuntimeError("couldn't download %s. Check the internet connection and try again." % rel)
+                    finished += sz
+                    self.state["done"] = finished
+            if not FG.sfxgen_ready(dest, require_chunks=not bool(chosen or os.environ.get("SFX_GEN_URL"))):
+                raise RuntimeError("the offline SFX generator model files are incomplete")
             self.state.update(state="done", finished=time.time())
         except Exception as e:
             self.state.update(state="error", error=str(e) or e.__class__.__name__)
