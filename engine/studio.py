@@ -46,7 +46,7 @@ import fx_dsp as FX
 import spotter as SP
 
 STUDIO_EDITION = "free_beta"
-STUDIO_VERSION = "2.3.5"
+STUDIO_VERSION = "2.4.0"
 MARKER_COLORS = ("gold", "red", "emerald", "cyan", "violet")
 
 LOUDNESS_TARGETS = {

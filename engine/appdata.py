@@ -35,7 +35,7 @@ import nle_extensions as NX
 import shortcuts as SC
 import studio as ST
 
-VALID_THEMES = ("neobrutalism", "cinema", "aurora", "glassmorphism", "bento")
+VALID_THEMES = ("neobrutalism", "cinema", "aurora", "glassmorphism", "bento", "neumorphism")
 VALID_MODES = ("light", "dark")
 VALID_FONTS = ("mono", "editorial", "avenir", "rounded", "swiss")
 THEME_DEFAULT_FONT = {
@@ -44,6 +44,7 @@ THEME_DEFAULT_FONT = {
     "aurora": "avenir",
     "glassmorphism": "rounded",
     "bento": "swiss",
+    "neumorphism": "rounded",
 }
 VALID_WALLPAPERS = ("none", "aurora-mesh", "cinema-amber", "midnight-prism", "alpine-mist")
 
