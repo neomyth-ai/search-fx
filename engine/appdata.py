@@ -128,6 +128,11 @@ def clean_split_dir():
     return os.environ.get("SFX_CLEAN_MODELS") or os.path.join(data_dir(), "models", "clean_split")
 
 
+def conductor_dir():
+    """Where the app looks for the offline Qwen3-1.7B INT4 ONNX Sound Conductor (~1.42 GB, Apache-2.0)."""
+    return os.environ.get("SFX_CONDUCTOR_MODELS") or os.path.join(data_dir(), "models", "conductor")
+
+
 def settings_path():
     return os.path.join(data_dir(), "settings.json")
 
@@ -599,7 +604,7 @@ def set_studio_license_key(license_key):
         return ST.studio_entitlement(s)
 
 
-def set_spot_settings(gemini_api_key=None, spot_engine=None, spot_sound_source=None):
+def set_spot_settings(gemini_api_key=None, spot_engine=None, spot_sound_source=None, conductor_mode=None):
     with _SETTINGS_LOCK:
         s = load_settings()
         if gemini_api_key is not None:
@@ -608,6 +613,8 @@ def set_spot_settings(gemini_api_key=None, spot_engine=None, spot_sound_source=N
             s["spot_engine"] = spot_engine
         if spot_sound_source in ("smart", "library", "create_forge", "create_ai"):
             s["spot_sound_source"] = spot_sound_source
+        if conductor_mode in ("auto", "local", "cloud", "fast_acoustic"):
+            s["conductor_mode"] = conductor_mode
         save_settings(s)
         return spot_settings_public(s)
 
@@ -617,11 +624,13 @@ def spot_settings_public(s=None):
     key = str(s.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
     hint = ("%s…%s" % (key[:4], key[-4:])) if len(key) >= 10 else ("set" if key else "")
     ssrc = s.get("spot_sound_source")
+    cmode = s.get("conductor_mode")
     return {
         "has_gemini_key": bool(key),
         "gemini_hint": hint,
         "spot_engine": s.get("spot_engine") if s.get("spot_engine") in ("auto", "local", "gemini") else "auto",
         "spot_sound_source": ssrc if ssrc in ("smart", "library", "create_forge", "create_ai") else "smart",
+        "conductor_mode": cmode if cmode in ("auto", "local", "cloud", "fast_acoustic") else "auto",
     }
 
 
@@ -1873,6 +1882,7 @@ def permissions_status():
         "vision_ready": vision_ready(),
         "sfxgen_ready": sfxgen_ready(),
         "clean_split_ready": clean_split_ready(),
+        "conductor_ready": conductor_ready(),
         "accessibility_ok": accessibility_trusted(),
         "nle_extensions": NX.extensions_status(),
         "installed_nles": editor_settings_public(s)["installed_nles"],
@@ -2525,6 +2535,95 @@ class CleanSplitModelInstall(object):
                     self.state["done"] = finished
             if not AC.clean_split_ready(dest):
                 raise RuntimeError("the Clean & Split audio model files are incomplete")
+            self.state.update(state="done", finished=time.time())
+        except Exception as e:
+            self.state.update(state="error", error=str(e) or e.__class__.__name__)
+            return
+        if on_done:
+            try:
+                on_done()
+            except Exception:
+                pass
+
+
+def conductor_ready(mdir=None):
+    import conductor as CD
+    return CD.conductor_ready(mdir or conductor_dir())
+
+
+def find_conductor_in(folder):
+    import conductor as CD
+    return CD.find_conductor_in(folder)
+
+
+class ConductorModelInstall(object):
+    """Downloads or copies the offline ~1.42 GB Apache-2.0 Qwen3-1.7B INT4 ONNX Sound Conductor on demand."""
+
+    def __init__(self):
+        self.state = {"state": "idle", "done": 0, "total": 0, "file": None, "error": None, "source": None}
+        self._t = None
+
+    def running(self):
+        return self._t is not None and self._t.is_alive()
+
+    def start(self, on_done=None, folder=None):
+        if self.running():
+            return False
+        chosen = find_conductor_in(folder) if folder else None
+        self.state = {"state": "starting", "done": 0, "total": 0, "file": None, "error": None,
+                      "source": None, "started": time.time()}
+        self._t = threading.Thread(target=self._run, args=(on_done, chosen), daemon=True)
+        self._t.start()
+        return True
+
+    def _run(self, on_done, chosen=None):
+        import conductor as CD
+        dest = conductor_dir()
+        mi = ModelInstall()
+        try:
+            os.makedirs(dest, exist_ok=True)
+            if chosen:
+                if _norm(chosen) != _norm(dest):
+                    all_fns = [r[0] for r in CD.CONDUCTOR_MANIFEST]
+                    files = [fn for fn in all_fns if os.path.isfile(os.path.join(chosen, fn))]
+                    self.state.update(state="copying", source="folder",
+                                      total=sum(os.path.getsize(os.path.join(chosen, fn)) for fn in files))
+                    done = 0
+                    for fn in files:
+                        out = os.path.join(dest, fn)
+                        src_p = os.path.join(chosen, fn)
+                        self.state["file"] = fn
+                        tmp = out + ".part"
+                        shutil.copy2(src_p, tmp)
+                        os.replace(tmp, out)
+                        done += os.path.getsize(out)
+                        self.state["done"] = done
+                else:
+                    self.state.update(source="folder")
+            else:
+                base = (os.environ.get("SFX_CONDUCTOR_URL") or CD.CONDUCTOR_BASE_URL).strip().rstrip("/")
+                self.state.update(state="downloading", source="internet")
+                items = []
+                for fn, guess_b, is_req in CD.CONDUCTOR_MANIFEST:
+                    url = base + "/" + fn
+                    sz = mi._remote_size(url) or guess_b
+                    items.append((fn, url, sz, is_req))
+                self.state["total"] = sum(x[2] for x in items)
+                finished = 0
+                for fn, url, sz, is_req in items:
+                    out = os.path.join(dest, fn)
+                    if os.path.isfile(out) and os.path.getsize(out) > 0:
+                        finished += sz
+                        self.state["done"] = finished
+                        continue
+                    self.state["file"] = fn
+                    ok = mi._fetch(url, out, lambda n, fin=finished: self.state.__setitem__("done", fin + n))
+                    if not ok and is_req:
+                        raise RuntimeError("couldn't download %s. Check the internet connection and try again." % fn)
+                    finished += sz
+                    self.state["done"] = finished
+            if not CD.conductor_ready(dest, require_full_weights=not bool(chosen or os.environ.get("SFX_CONDUCTOR_URL"))):
+                raise RuntimeError("the AI Sound Conductor model files are incomplete")
             self.state.update(state="done", finished=time.time())
         except Exception as e:
             self.state.update(state="error", error=str(e) or e.__class__.__name__)

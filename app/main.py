@@ -118,6 +118,9 @@ def run_worker(argv):
     elif name in ("audio_clean", "clean_split"):
         import audio_clean
         audio_clean.main(args)
+    elif name == "conductor":
+        import conductor
+        conductor.main(args)
     elif name == "mcp":
         import mcp_server
         mcp_server.main(args)

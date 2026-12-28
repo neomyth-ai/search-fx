@@ -1840,6 +1840,24 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);background:var(--ink);color:var(--paper);border-radius:var(--r-btn);box-shadow:var(--sh);padding:8px 16px;font:400 13px/1.4 var(--body);opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:60}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  /* ---- Slim 1-Row AI Sound Conductor Studio Bar ---- */
+  .cond-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    background:var(--bg-pill);border:1px solid var(--b-subtle);border-radius:var(--r-card);
+    padding:5px 11px;margin:0 0 6px;font:400 12.5px/1.4 var(--body);color:var(--ink);
+  }
+  .cond-bar[hidden]{display:none !important}
+  .cond-bar-l{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 260px}
+  .cond-bar-l .vi{color:var(--icon-blue);flex:none}
+  .cond-bar-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cond-bar-r{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .cond-pill{
+    display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:var(--r-badge);
+    border:1px solid var(--b-subtle);background:var(--paper);color:var(--mute);
+    font:400 12px/1.35 var(--body);
+  }
+  .cond-pill.warn{color:var(--yellow);border-color:var(--b-strong)}
+
   /* ---- Keyboard Shortcuts Sheet & NLE (.kys / .txt / .commandset) Importer ---- */
   .ks-dlg{width:min(900px,100%);max-height:min(88vh,780px);display:flex;flex-direction:column;background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);box-shadow:var(--sh);padding:20px 24px 16px;overflow:hidden}
   .ks-dlg.ks-drop-active{outline:2px dashed var(--yellow);outline-offset:-8px}
@@ -2572,8 +2590,8 @@
               <span class="sm-item-l"><span class="vi sm" data-ico="keyboard" aria-hidden="true"></span><span class="ub-lbl">Keyboard Shortcuts</span></span>
               <span class="sm-meta">⌥⌘K</span>
             </button>
-            <button type="button" class="sm-item" id="spotEngineBtn" role="menuitem" title="Configure Local Offline Vision AI or optional Gemini Flash Turbo">
-              <span class="sm-item-l"><span class="vi sm" data-ico="eye" aria-hidden="true"></span><span>Vision AI Engine</span></span>
+            <button type="button" class="sm-item" id="spotEngineBtn" role="menuitem" title="Configure Offline Vision AI, Qwen3-1.7B Sound Conductor, or optional Gemini Cloud">
+              <span class="sm-item-l"><span class="vi sm" data-ico="eye" aria-hidden="true"></span><span>Vision &amp; Conductor AI</span></span>
               <span class="sm-meta" id="spotEngineMeta">Ready</span>
             </button>
             <button type="button" class="sm-item" id="appMenuExtBtn" role="menuitem" title="Install or verify Adobe Premiere Pro Panel &amp; DaVinci Resolve Script">
@@ -2766,6 +2784,14 @@
         <div class="progress" id="spotJobBar" hidden><div id="spotJobFill"></div></div>
       </div>
 
+      <div class="cond-bar" id="spotConductorBar" hidden>
+        <div class="cond-bar-l">
+          <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
+          <span class="cond-bar-txt" id="spotCondSummary"></span>
+        </div>
+        <div class="cond-bar-r" id="spotCondActions"></div>
+      </div>
+
       <div class="spot-empty" id="spotEmpty">
         <div class="spot-ecard" id="spotDropCard">
           <svg class="hero-vec" viewBox="0 0 360 82" fill="none" aria-hidden="true" style="margin:0 0 16px;width:min(360px,100%)">
@@ -2789,7 +2815,7 @@
           </div>
           <div class="wbtns">
             <button class="btn y big" id="spotEmptyPick">Choose Video Cut…</button>
-            <button class="btn w big" id="spotEmptyEngine">Vision AI Setup…</button>
+            <button class="btn w big" id="spotEmptyEngine">Vision &amp; Conductor AI…</button>
           </div>
         </div>
       </div>
@@ -5162,16 +5188,19 @@ function paintTour(){
     const busy = /copying|downloading|starting|updating/.test(mi.state || '');
     const vBusy = /copying|downloading|starting/.test(vi.state || '');
     const vReady = !!(s.vision_model || p.vision_ready);
-    const gInst = s.sfxgen_install || {}, cInst = s.clean_split_install || {};
+    const gInst = s.sfxgen_install || {}, cInst = s.clean_split_install || {}, cdInst = s.conductor_install || {};
     const gBusy = /copying|downloading|starting/.test(gInst.state || '');
     const cBusy = /copying|downloading|starting/.test(cInst.state || '');
+    const cdBusy = /copying|downloading|starting/.test(cdInst.state || '');
     const gReady = !!(s.sfxgen_model || p.sfxgen_ready);
     const cReady = !!(s.clean_split_model || p.clean_split_ready);
+    const cdReady = !!(s.conductor_model || p.conductor_ready);
     body.innerHTML = `
-      <p class="tour-lead">Install offline AI engines once so Search FX listens, spots cuts, creates custom SFX, and splits stems 100% locally on your ${COMP_WORD} (0 MB idle RAM):</p>
+      <p class="tour-lead">Install offline AI engines once so Search FX listens, spots cuts, conducts sound choices, creates custom SFX, and splits stems 100% locally on your ${COMP_WORD} (0 MB idle RAM):</p>
       <div class="pgrid">
         <div class="pcard"><div class="ptop"><b>CLAP Audio Listening (~785 MB)</b><span class="pbadge${s.model ? '' : ' warn'}">${s.model ? 'Installed' : 'Recommended'}</span></div><p>Lets you search SFX and Music by how recordings actually sound.</p><div class="pacts">${s.model ? '<button class="btn sm" id="tPickModel">Switch folder…</button>' : (busy ? '<span class="mono">Installing…</span>' : '<button class="btn sm y" id="tInstallModel">Download</button><button class="btn sm" id="tPickModel">Use folder…</button>')}</div></div>
-        <div class="pcard"><div class="ptop"><b>CLIP-ViT Video Vision (~155 MB)</b><span class="pbadge${vReady ? '' : ' warn'}">${vReady ? 'Installed' : 'For Studio'}</span></div><p>Watches scenes and action cuts offline for automatic sound spotting.</p><div class="pacts">${vReady ? '<button class="btn sm" id="tPickVis">Switch folder…</button>' : (vBusy ? '<span class="mono">Installing…</span>' : '<button class="btn sm y" id="tInstallVis">Download</button><button class="btn sm" id="tPickVis">Use folder…</button>')}</div></div>
+        <div class="pcard"><div class="ptop"><b>CLIP-ViT Video Vision (~155 MB)</b><span class="pbadge${vReady ? '' : ' warn'}">${vReady ? 'Installed' : 'For Studio'}</span></div><p>Watches scenes, surfaces, and action cuts offline for video spotting.</p><div class="pacts">${vReady ? '<button class="btn sm" id="tPickVis">Switch folder…</button>' : (vBusy ? '<span class="mono">Installing…</span>' : '<button class="btn sm y" id="tInstallVis">Download</button><button class="btn sm" id="tPickVis">Use folder…</button>')}</div></div>
+        <div class="pcard"><div class="ptop"><b>AI Sound Conductor (~1.4 GB)</b><span class="pbadge${cdReady ? '' : ' warn'}">${cdReady ? 'Installed' : 'Recommended'}</span></div><p>Orchestrates video vision, multi-query library search, 3-layer forging, AI SFX &amp; guide cleaning offline.</p><div class="pacts">${cdReady ? '<button class="btn sm" id="tPickCond">Switch folder…</button>' : (cdBusy ? '<span class="mono">Installing…</span>' : '<button class="btn sm y" id="tInstallCond">Download</button><button class="btn sm" id="tPickCond">Use folder…</button>')}</div></div>
         <div class="pcard"><div class="ptop"><b>Offline AI SFX Creator (~683 MB)</b><span class="pbadge${gReady ? '' : ' warn'}">${gReady ? 'Installed' : 'Optional'}</span></div><p>Generates brand-new 48 kHz sound effects &amp; missing video foley offline.</p><div class="pacts">${gReady ? '<span class="mono">Ready in Create</span>' : (gBusy ? '<span class="mono">Installing…</span>' : '<button class="btn sm y" id="tInstallGen">Download</button>')}</div></div>
         <div class="pcard"><div class="ptop"><b>Clean &amp; Split Audio AI (~241 MB)</b><span class="pbadge${cReady ? '' : ' warn'}">${cReady ? 'Installed' : 'Optional'}</span></div><p>Removes music, noise, room echo, or vocals &amp; separates 4 stems offline.</p><div class="pacts">${cReady ? '<span class="mono">Ready in Clean</span>' : (cBusy ? '<span class="mono">Installing…</span>' : '<button class="btn sm y" id="tInstallClean">Download</button>')}</div></div>
       </div>`;
@@ -5179,6 +5208,8 @@ function paintTour(){
     const pm = $('#tPickModel'); if (pm) pm.onclick = pickModelFolder;
     const iv = $('#tInstallVis'); if (iv) iv.onclick = async () => { iv.disabled = true; await installVisionModel(); };
     const pv = $('#tPickVis'); if (pv) pv.onclick = pickVisionFolder;
+    const icd = $('#tInstallCond'); if (icd) icd.onclick = async () => { icd.disabled = true; await installConductorModel(); };
+    const pcd = $('#tPickCond'); if (pcd) pcd.onclick = pickConductorFolder;
     const ig = $('#tInstallGen'); if (ig) ig.onclick = async () => { ig.disabled = true; await fetch('/api/sfxgen_model', {method: 'POST', body: '{}'}); toast('Downloading offline AI SFX model (~683 MB)…'); setTimeout(() => status(true), 350); };
     const ic = $('#tInstallClean'); if (ic) ic.onclick = async () => { ic.disabled = true; await fetch('/api/clean_split_model', {method: 'POST', body: '{}'}); toast('Downloading Clean & Split AI models (~241 MB)…'); setTimeout(() => status(true), 350); };
   } else {
@@ -7354,26 +7385,29 @@ async function hydrateStudioBoot(){
 
 function renderSpotView(fromPoll){
   if (!S.spot) return;
-  const sp = S.spot, sess = sp.session, job = sp.job || {}, vi = sp.vision_install || {}, cfg = sp.settings || {};
-  const vReady = !!sp.vision_ready, hasGem = !!cfg.has_gemini_key;
+  const sp = S.spot, sess = sp.session, job = sp.job || {}, vi = sp.vision_install || {}, cdi = sp.conductor_install || {}, cfg = sp.settings || {};
+  const vReady = !!sp.vision_ready, cdReady = !!sp.conductor_ready, hasGem = !!cfg.has_gemini_key;
   const eng = cfg.spot_engine || 'auto';
   const activeTurbo = hasGem && eng !== 'local';
   const eb = $('#spotEngineBtn');
   const vNeedSetup = !vReady && !hasGem;
   eb.classList.toggle('warn', vNeedSetup);
-  const vStateLbl = activeTurbo ? 'Gemini Turbo' : (vReady ? 'Vision Ready' : 'Setup Needed');
-  const vStateIco = activeTurbo ? VSVG.bolt : (vReady ? VSVG.eye : VSVG.alert);
-  eb.innerHTML = `<span class="sm-item-l">${vStateIco}<span>Vision AI Engine</span></span><span class="sm-meta" id="spotEngineMeta">${esc(vStateLbl)}</span>`;
+  const vStateLbl = activeTurbo ? 'Gemini Cloud' : (cdReady && vReady ? 'Conductor Ready' : (vReady ? 'Vision Ready' : 'Setup Needed'));
+  const vStateIco = activeTurbo ? VSVG.bolt : (cdReady ? VSVG.fx : (vReady ? VSVG.eye : VSVG.alert));
+  eb.innerHTML = `<span class="sm-item-l">${vStateIco}<span>Vision &amp; Conductor AI</span></span><span class="sm-meta" id="spotEngineMeta">${esc(vStateLbl)}</span>`;
   if ($('#appSettingsDot')) $('#appSettingsDot').hidden = !vNeedSetup;
   $('#cVideo').textContent = sess && sess.cues ? `${sess.cues.length}` : '0';
 
   const viBusy = /starting|copying|downloading/.test(vi.state || '');
+  const cdBusy = /starting|copying|downloading/.test(cdi.state || '');
   const jb = $('#spotJobBanner');
-  if (viBusy) {
+  if (viBusy || cdBusy) {
     jb.hidden = false;
     const mb_ = x => (x / 1e6).toFixed(0);
-    const pct = vi.total ? Math.round(100 * (vi.done / vi.total)) : 5;
-    $('#spotJobMsg').textContent = `${vi.state === 'copying' ? 'Copying' : 'Downloading'} local CLIP-ViT vision model · ${mb_(vi.done || 0)} of ${mb_(vi.total || 0)} MB…`;
+    const activeInst = viBusy ? vi : cdi;
+    const whichName = viBusy ? 'local CLIP-ViT vision model' : 'offline Qwen3-1.7B Sound Conductor';
+    const pct = activeInst.total ? Math.round(100 * (activeInst.done / activeInst.total)) : 5;
+    $('#spotJobMsg').textContent = `${activeInst.state === 'copying' ? 'Copying' : 'Downloading'} ${whichName} · ${mb_(activeInst.done || 0)} of ${mb_(activeInst.total || 0)} MB…`;
     $('#spotJobAct').innerHTML = '';
     $('#spotJobBar').hidden = false;
     $('#spotJobFill').style.width = pct + '%';
@@ -7384,11 +7418,12 @@ function renderSpotView(fromPoll){
       load_index: 'Loading your sound library index…',
       probe: 'Inspecting video frame rate & tracks…',
       scan: 'Detecting frame-exact scene cuts & visual impact peaks…',
-      audio: 'Mapping guide-track dialogue & acoustic transients…',
-      vision: 'Watching scene keyframes with Local Vision AI…',
-      gemini: 'Analyzing scene cuts & story beats with Gemini Flash Turbo…',
-      match: `Matching & peak-aligning sounds from your library (${job.done || 0} of ${job.total || 0})…`,
-      create_forge: `Forging custom 48 kHz layered sounds (${job.done || 0} of ${job.total || 0})…`,
+      audio: 'Mapping guide-track dialogue, noise floor & transients…',
+      vision: 'Watching scene keyframes & surfaces with Local Vision AI…',
+      gemini: 'Analyzing scene cuts & story beats with Gemini Flash…',
+      conduct: `AI Sound Conductor orchestrating scene arc & search queries (${job.done || 0} of ${job.total || 0})…`,
+      match: `Multi-query matching & peak-aligning library sounds (${job.done || 0} of ${job.total || 0})…`,
+      create_forge: `Forging 3-layer Attack + Body + Tail sounds (${job.done || 0} of ${job.total || 0})…`,
       create_ai: `Generating offline AI sound stems (${job.done || 0} of ${job.total || 0})…`,
       create_cloud: `Generating Cloud Studio sound stems (${job.done || 0} of ${job.total || 0})…`,
     }[job.phase] || 'Analyzing video…';
@@ -7425,6 +7460,36 @@ function renderSpotView(fromPoll){
   $('#spotStage').hidden = !hasSess;
   $('#spotVidMeta').hidden = !hasSess;
   $('#spotRerunBtn').hidden = !hasSess;
+  const cbar = $('#spotConductorBar');
+  if (cbar) {
+    const cb = hasSess ? (sess.conductor_brief || null) : null;
+    const cKey = hasSess ? `${sess.created_at || 0}|${(cb && cb.engine) || ''}` : '';
+    if (!hasSess || !cb || S.dismissedConductorKey === cKey) {
+      cbar.hidden = true;
+    } else {
+      cbar.hidden = false;
+      const gd = cb.guide_diagnosis || sess.guide_diagnosis || {};
+      const showGuideFix = !!(gd.needs_clean && gd.recommended_preset && !sess.guide_override_path);
+      $('#spotCondSummary').textContent = cb.summary || 'AI Sound Conductor orchestrated your timeline.';
+      $('#spotCondSummary').title = cb.summary || '';
+      let actHtml = '';
+      if (showGuideFix) {
+        actHtml += `<span class="cond-pill warn" title="${esc(gd.detail || '')}">${esc(gd.headline || 'Guide needs cleanup')}</span>`;
+        actHtml += `<button type="button" class="btn xs btn-feat-blue" id="spotCondCleanGuideBtn" title="${esc(gd.detail || 'Clean guide audio offline')}">${esc(gd.action_label || 'Clean Guide')}</button>`;
+      } else if (sess.guide_override_path) {
+        actHtml += `<span class="cond-pill">Clean Guide Active</span>`;
+      }
+      actHtml += `<button type="button" class="btn xs" id="spotCondCfgBtn" title="Configure Vision &amp; Conductor AI">Conductor…</button>`;
+      actHtml += `<button type="button" class="btn xs" id="spotCondHideBtn" title="Dismiss Conductor summary" aria-label="Dismiss">×</button>`;
+      $('#spotCondActions').innerHTML = actHtml;
+      const cgBtn = $('#spotCondCleanGuideBtn');
+      if (cgBtn) cgBtn.onclick = () => openCleanSplitModal({source: 'guide', preset: gd.recommended_preset, autoRun: true});
+      const ccBtn = $('#spotCondCfgBtn');
+      if (ccBtn) ccBtn.onclick = openSpotEngineSettings;
+      const chBtn = $('#spotCondHideBtn');
+      if (chBtn) chBtn.onclick = () => { S.dismissedConductorKey = cKey; cbar.hidden = true; };
+    }
+  }
   if (!hasSess) {
     if ($('#spotPickBtn')) $('#spotPickBtn').title = 'Pick an .mp4 or .mov cut to spot sound effects onto';
     return;
@@ -7731,9 +7796,12 @@ function renderSpotView(fromPoll){
     const spBadge = spMeta.length ? `<button type="button" class="sc-fx-tag" data-ca="fx" title="Open Apple FX Inspector (⌘I)">${esc(spMeta.slice(0, 3).join(' · '))}</button>` : '';
     const excl = (c.exclude_terms && c.exclude_terms.length) ? `<span class="sc-excl">no ${esc(c.exclude_terms.slice(0, 2).join(', '))}</span>` : '';
 
-    const cBadge = (curCand && curCand.created_badge) ? `<span class="cfx-eng-tag">${esc(curCand.created_badge)}</span>` : '';
+    const cBadge = (curCand && curCand.created_badge)
+      ? `<span class="cfx-eng-tag">${esc(curCand.created_badge)}</span>`
+      : (c.conductor_rescued_offline ? `<span class="cfx-eng-tag" title="${esc(c.conductor_note || 'Found via Conductor multi-query search')}">Alt Match</span>` : '');
+    const condTip = c.conductor_note ? ` · ${c.conductor_note}` : '';
     const soundCol = curCand
-      ? `<button type="button" class="altb cur" data-ca="jump" title="${esc(curCand.name)} (${dur(curCand.dur)}) — click to audition"><span class="alt-rk">${esc(poolLbl)}</span><span class="alt-nm">${esc(curCand.name)}</span>${cBadge}${miniWave}</button>`
+      ? `<button type="button" class="altb cur" data-ca="jump" title="${esc(curCand.name)} (${dur(curCand.dur)})${esc(condTip)} — click to audition"><span class="alt-rk">${esc(poolLbl)}</span><span class="alt-nm">${esc(curCand.name)}</span>${cBadge}${miniWave}</button>`
       : `<span class="meta" style="flex:1">No match yet</span>`;
 
     const gainTxt = `${(+c.gain_db || -6) > 0 ? '+' : ''}${(+c.gain_db || -6).toFixed(1)} dB`;
@@ -7895,22 +7963,64 @@ async function pickVisionFolder(){
   setTimeout(() => { status(true); loadSpotState(); }, 350);
 }
 
+async function installConductorModel(){
+  const d = await (await fetch('/api/conductor_model', {method: 'POST', body: '{}'})).json();
+  if (!d.ok && d.error) infoBox("Couldn't start download", d.error);
+  else toast('Downloading offline Qwen3-1.7B AI Sound Conductor (~1.4 GB)…', 2800);
+  setTimeout(() => { status(true); loadSpotState(); }, 350);
+}
+async function pickConductorFolder(){
+  const api = window.pywebview && window.pywebview.api;
+  let folder = null;
+  if (api && api.choose_folders) {
+    const ps = await api.choose_folders(false);
+    if (!ps || !ps.length) return;
+    folder = ps[0];
+  } else {
+    const d0 = await (await fetch('/api/conductor_model', {method: 'POST', body: JSON.stringify({choose: true})})).json();
+    if (d0.ok) { toast('Copying offline AI Sound Conductor…', 2500); loadSpotState(); return; }
+    if (d0.cancelled) return;
+    const p = await ask('Use an AI Conductor folder', 'Paste the path to the folder holding Qwen3-1.7B ONNX:', '', 'Use folder');
+    if (!p || !p.trim()) return;
+    folder = p.trim();
+  }
+  const d = await (await fetch('/api/conductor_model', {method: 'POST', body: JSON.stringify({folder})})).json();
+  if (!d.ok) infoBox("Couldn't use that folder", d.error || 'Conductor ONNX files not found.');
+  else toast('Copying offline AI Sound Conductor…', 2500);
+  setTimeout(() => { status(true); loadSpotState(); }, 350);
+}
+
 async function openSpotEngineSettings(){
   await loadSpotState(true);
-  const sp = S.spot || {}, cfg = sp.settings || {}, vReady = !!sp.vision_ready;
+  const sp = S.spot || {}, cfg = sp.settings || {}, vReady = !!sp.vision_ready, cdReady = !!sp.conductor_ready;
   const eng = cfg.spot_engine || 'auto';
+  const cmode = cfg.conductor_mode || 'auto';
   const html = `
-    <h3>Vision AI Setup · Video Spotter</h3>
-    <p>By default, Search FX spots videos 100% offline on this Mac using a compact MIT-licensed CLIP-ViT ONNX model (~155 MB, 0 MB idle RAM). Optionally add a free Gemini Flash key for deeper scene reasoning.</p>
-    <div class="pcard" style="margin-bottom:12px">
+    <h3>Vision &amp; AI Sound Conductor</h3>
+    <p>Search FX pairs offline CLIP-ViT Vision (~155 MB) with an offline Qwen3-1.7B Sound Conductor (~1.4 GB, 0 MB idle RAM) that orchestrates multi-query library search, 3-layer forging, AI sound creation, and guide cleanup.</p>
+    <div class="pcard" style="margin-bottom:10px">
       <div class="ptop"><b>Local Offline Vision Model (~155 MB)</b><span class="pbadge${vReady ? '' : ' warn'}">${vReady ? 'Installed' : 'Not installed'}</span></div>
-      <p>Unreleased footage never leaves your Mac.</p>
+      <p>Watches cuts, surfaces, and framing locally — unreleased footage never leaves your Mac.</p>
       <div class="pacts">
         ${vReady ? '<button class="btn sm" id="dlgPickVis">Switch model folder…</button>' : '<button class="btn sm y" id="dlgDlVis">Download (~155 MB)</button><button class="btn sm" id="dlgPickVis">Use a folder…</button>'}
       </div>
     </div>
+    <div class="pcard" style="margin-bottom:10px">
+      <div class="ptop"><b>Offline AI Sound Conductor (~1.4 GB · Qwen3-1.7B)</b><span class="pbadge${cdReady ? '' : ' warn'}">${cdReady ? 'Installed' : 'Optional'}</span></div>
+      <p>Translates visual beats &amp; director notes into multi-angle CLAP queries, 3-layer foley recipes, and AI prompts on Efficiency cores.</p>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
+        <div class="pacts" style="margin:0">
+          ${cdReady ? '<button class="btn sm" id="dlgPickCond">Switch model folder…</button>' : '<button class="btn sm y" id="dlgDlCond">Download (~1.4 GB)</button><button class="btn sm" id="dlgPickCond">Use a folder…</button>'}
+        </div>
+        <select id="dlgCondMode" style="width:auto" aria-label="Conductor intelligence mode">
+          <option value="auto"${cmode === 'auto' ? ' selected' : ''}>Auto (Gemini if key set, else Offline Qwen3)</option>
+          <option value="local"${cmode === 'local' ? ' selected' : ''}>Always 100% Offline Qwen3 Conductor</option>
+          <option value="fast_acoustic"${cmode === 'fast_acoustic' ? ' selected' : ''}>Instant Acoustic Lexicon (Zero LLM)</option>
+        </select>
+      </div>
+    </div>
     <div class="pcard" style="margin-bottom:12px">
-      <div class="ptop"><b>Optional Gemini Flash Turbo</b><span class="pbadge${cfg.has_gemini_key ? '' : ' warn'}">${cfg.has_gemini_key ? 'Key saved' : 'Optional'}</span></div>
+      <div class="ptop"><b>Optional Gemini Flash Cloud Turbo</b><span class="pbadge${cfg.has_gemini_key ? '' : ' warn'}">${cfg.has_gemini_key ? 'Key saved' : 'Optional'}</span></div>
       <input type="text" id="dlgGemKey" placeholder="${cfg.has_gemini_key ? 'Key saved — paste new key to replace' : 'AIzaSy... (optional)'}" spellcheck="false" style="margin-top:4px">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap">
         <select id="dlgSpotMode" style="width:auto">
@@ -7926,16 +8036,18 @@ async function openSpotEngineSettings(){
   setTimeout(() => {
     const dl = $('#dlgDlVis'); if (dl) dl.onclick = () => { if (modal.close) modal.close('dl'); installVisionModel(); };
     const pv = $('#dlgPickVis'); if (pv) pv.onclick = () => { if (modal.close) modal.close('pick'); pickVisionFolder(); };
+    const dlc = $('#dlgDlCond'); if (dlc) dlc.onclick = () => { if (modal.close) modal.close('dlc'); installConductorModel(); };
+    const pvc = $('#dlgPickCond'); if (pvc) pvc.onclick = () => { if (modal.close) modal.close('pickc'); pickConductorFolder(); };
     const cl = $('#dlgClearGem'); if (cl) cl.onclick = async () => {
-      await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'settings', gemini_api_key: '', spot_engine: 'local'})});
+      await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'settings', gemini_api_key: '', spot_engine: 'local', conductor_mode: 'local'})});
       if (modal.close) modal.close('cleared'); toast('Running 100% offline'); loadSpotState();
     };
     const sv = $('#dlgSaveSpotCfg'); if (sv) sv.onclick = async () => {
       const kVal = ($('#dlgGemKey').value || '').trim();
-      const body = {action: 'settings', spot_engine: $('#dlgSpotMode').value};
+      const body = {action: 'settings', spot_engine: $('#dlgSpotMode').value, conductor_mode: $('#dlgCondMode').value};
       if (kVal) body.gemini_api_key = kVal;
       await fetch('/api/spot', {method: 'POST', body: JSON.stringify(body)});
-      if (modal.close) modal.close('saved'); toast('Saved Vision AI settings'); loadSpotState();
+      if (modal.close) modal.close('saved'); toast('Saved Vision & Conductor AI settings'); loadSpotState();
     };
   }, 20);
   await p;

@@ -44,6 +44,7 @@ import shortcuts as SC  # noqa: E402
 import agent_api as AG  # noqa: E402
 import sfx_forge as FG  # noqa: E402
 import audio_clean as AC  # noqa: E402
+import conductor as CD  # noqa: E402
 
 APP_MODE = os.environ.get("SFX_APP") == "1"
 if APP_MODE:
@@ -52,6 +53,7 @@ if APP_MODE:
     os.environ.setdefault("SFX_VISION_MODELS", A.vision_dir())
     os.environ.setdefault("SFX_GEN_MODELS", A.sfxgen_dir())
     os.environ.setdefault("SFX_CLEAN_MODELS", A.clean_split_dir())
+    os.environ.setdefault("SFX_CONDUCTOR_MODELS", A.conductor_dir())
 
 PORT = int(os.environ.get("SFX_PORT", "0" if APP_MODE else "8765"))
 UI = os.path.join(HERE, "ui", "index.html")
@@ -134,6 +136,7 @@ MODEL = A.ModelInstall() if APP_MODE else None
 VISION = A.VisionModelInstall() if APP_MODE else None
 SFXGEN = A.SfxGenModelInstall() if APP_MODE else None
 CLEAN_SPLIT = A.CleanSplitModelInstall() if APP_MODE else None
+CONDUCTOR = A.ConductorModelInstall() if APP_MODE else None
 OTA = A.AppUpdater() if APP_MODE else None
 MODEL_UPD = A.ModelUpdater() if APP_MODE else None
 _BATT_CACHE = {"at": 0.0, "val": False}
@@ -1092,14 +1095,19 @@ def spot_payload():
         else:
             wire_sess = None
     v_ready = A.vision_ready() if APP_MODE else SP.vision_model_ready()
+    c_ready = A.conductor_ready() if APP_MODE else CD.conductor_ready(CD.conductor_model_dir(SUPPORT))
     pub_cfg = A.spot_settings_public() if APP_MODE else {
         "has_gemini_key": bool(os.environ.get("SFX_GEMINI_API_KEY")),
         "gemini_hint": "env" if os.environ.get("SFX_GEMINI_API_KEY") else "",
         "spot_engine": "auto",
+        "conductor_mode": "auto",
     }
     return {
         "vision_ready": v_ready,
         "vision_install": dict(VISION.state) if VISION else None,
+        "conductor_ready": c_ready,
+        "conductor_total_mb": CD.CONDUCTOR_TOTAL_MB,
+        "conductor_install": dict(CONDUCTOR.state) if CONDUCTOR else None,
         "settings": pub_cfg,
         "design_styles": SP.public_sound_design_styles(),
         "job": job,
@@ -1601,6 +1609,7 @@ def start_spot_job(video_path, mode="auto", density="balanced", design_style="au
             env["SFX_MODELS"] = os.environ.get("SFX_MODELS") or A.model_dir()
             env["SFX_VISION_MODELS"] = os.environ.get("SFX_VISION_MODELS") or A.vision_dir()
             env["SFX_GEN_MODELS"] = os.environ.get("SFX_GEN_MODELS") or A.sfxgen_dir()
+            env["SFX_CONDUCTOR_MODELS"] = os.environ.get("SFX_CONDUCTOR_MODELS") or A.conductor_dir()
         err_lines = []
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
@@ -1719,6 +1728,9 @@ def status_payload(index):
         s["clean_split_model"] = A.clean_split_ready()
         s["clean_split_install"] = dict(CLEAN_SPLIT.state) if CLEAN_SPLIT else None
         s["clean_split_running"] = bool(STATE["clean_split"]["job"].get("running"))
+        s["conductor_model"] = A.conductor_ready()
+        s["conductor_total_mb"] = CD.CONDUCTOR_TOTAL_MB
+        s["conductor_install"] = dict(CONDUCTOR.state) if CONDUCTOR else None
         s["editor"] = A.editor_settings_public(cfg)
         s["theme"] = A.theme_settings_public(cfg)
         s["workspace"] = A.workspace_settings_public(cfg)
@@ -1943,6 +1955,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if u.path == "/api/clean_split":
             touch_active()
             return self._send(200, dict(ok=True, **clean_split_payload()))
+        if u.path == "/api/conductor":
+            touch_active()
+            c_dir = A.conductor_dir() if APP_MODE else CD.conductor_model_dir(SUPPORT)
+            cfg = A.spot_settings_public() if APP_MODE else {"conductor_mode": "auto", "has_gemini_key": bool(os.environ.get("SFX_GEMINI_API_KEY"))}
+            return self._send(200, {
+                "ok": True,
+                "ready": A.conductor_ready() if APP_MODE else CD.conductor_ready(c_dir),
+                "neural_ready": CD.conductor_ready(c_dir, require_full_weights=True),
+                "total_mb": CD.CONDUCTOR_TOTAL_MB,
+                "install": dict(CONDUCTOR.state) if CONDUCTOR else None,
+                "settings": cfg,
+            })
         if u.path == "/clean_split_audio":
             touch_active()
             jid = (q.get("job", [""])[0] or "").strip()
@@ -2213,6 +2237,23 @@ class Handler(http.server.BaseHTTPRequestHandler):
             except ValueError as e:
                 return self._send(400, {"ok": False, "error": str(e)})
             return self._send(200, {"ok": True, "started": started, "state": CLEAN_SPLIT.state})
+        if u.path == "/api/conductor_model" and APP_MODE:
+            folder = body.get("folder")
+            if body.get("choose"):
+                if not _can_choose_dialog():
+                    return self._send(200, {"ok": False, "can_choose": False})
+                folder, err = choose_folder(None, "Choose the folder holding the Search FX AI Conductor ONNX model")
+                if err:
+                    return self._send(200, {"ok": False, "can_choose": False, "error": err})
+                if not folder:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            if A.conductor_ready() and not folder:
+                return self._send(200, {"ok": True, "ready": True, "state": CONDUCTOR.state})
+            try:
+                started = CONDUCTOR.start(folder=folder)
+            except ValueError as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "started": started, "state": CONDUCTOR.state})
         if u.path == "/api/editor" and APP_MODE:
             act = body.get("action") or "status"
             if act == "status":
@@ -2316,6 +2357,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self.create_sfx_action(body, index)
         if u.path == "/api/clean_split":
             return self.clean_split_action(body, index)
+        if u.path == "/api/conductor":
+            return self.conductor_action(body, index)
         if u.path == "/api/studio":
             return self.studio_action(body, index)
         if u.path == "/api/agent":
@@ -2841,6 +2884,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 gemini_api_key=body.get("gemini_api_key") if "gemini_api_key" in body else None,
                 spot_engine=body.get("spot_engine"),
                 spot_sound_source=body.get("spot_sound_source"),
+                conductor_mode=body.get("conductor_mode"),
             )
             return self._send(200, {"ok": True, "settings": pub, "spot": spot_payload()})
 
@@ -2936,6 +2980,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     sound_source=resolved_src,
                     data_root=SUPPORT,
                     sfxgen_dir=A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT),
+                    conductor_dir=A.conductor_dir() if APP_MODE else CD.conductor_model_dir(SUPPORT),
+                    conductor_mode=str(cfg.get("conductor_mode") or "auto"),
                     elevenlabs_key=str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip(),
                     preferred_create_engine=str(cfg.get("create_sfx_engine") or "forge"),
                     vdir=A.vision_dir() if APP_MODE else SP.vision_model_dir(),
@@ -3113,18 +3159,33 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     target["gain_db"] = round(max(-36.0, min(12.0, float(target.get("gain_db") or -6.0) + parsed["gain_delta"])), 1)
                 if body.get("lane") in SP.LANE_META:
                     target["lane"] = body["lane"]
-                re_m = SP.match_cue_to_library(
-                    index, target, peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
+                style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(str(sess.get("design_style") or "vertical_ott"))
+                cond_dir_res = self._conduct_prompt_isolated(
+                    parsed["query"], lane=target.get("lane") or "hits", style_id=str(sess.get("design_style") or "vertical_ott")
+                )
+                target["conductor_ai_prompt"] = cond_dir_res.get("ai_prompt") or ""
+                target["conductor_forge_layers"] = list(cond_dir_res.get("forge_layers") or [])
+                re_m = CD.multi_query_match_cue(
+                    index, target, cond_dir_res,
+                    match_fn=lambda ix_, c_, **kw: SP.match_cue_to_library(
+                        ix_, c_,
+                        dur_min_override=parsed["dur_min"],
+                        dur_max_override=parsed["dur_max"],
+                        **kw,
+                    ),
+                    peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
                     exclude_indices=rej,
                     exclude_terms=all_excl,
-                    dur_min_override=parsed["dur_min"],
-                    dur_max_override=parsed["dur_max"],
+                    style_profile=style_prof,
                 )
                 # Fallback without rejected_ids only if tiny library had 0 other sounds
                 if not re_m["candidates"]:
-                    re_m = SP.match_cue_to_library(
-                        index, target, peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
+                    re_m = CD.multi_query_match_cue(
+                        index, target, cond_dir_res,
+                        match_fn=SP.match_cue_to_library,
+                        peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
                         exclude_terms=all_excl,
+                        style_profile=style_prof,
                     )
                 target["candidates"] = re_m["candidates"]
                 target["selected"] = 0
@@ -3384,7 +3445,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id)
 
             raw_prompt = user_prompt or (seg_info or {}).get("suggested_prompt") or "close realistic foley and sound effect"
-            final_prompt = FG.apply_style_to_sfx_prompt(raw_prompt, lane=want_lane, style_profile=style_prof)
+            cond_rng = self._conduct_prompt_isolated(raw_prompt, lane=want_lane, style_id=style_id) if user_prompt else None
+            final_prompt = (cond_rng.get("ai_prompt") if cond_rng and req_eng in ("local_ai", "cloud_byok") else None) if False else (
+                (cond_rng.get("ai_prompt") if (cond_rng and cond_rng.get("ai_prompt")) else FG.apply_style_to_sfx_prompt(raw_prompt, lane=want_lane, style_profile=style_prof))
+            )
+            forge_layers_rng = cond_rng.get("forge_layers") if cond_rng else None
             vis_label = (user_prompt[:54] if user_prompt else ((seg_info or {}).get("visual_label") or raw_prompt[:54]))
 
             ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(FG.sfxgen_model_dir(SUPPORT))
@@ -3421,7 +3486,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 try:
                     takes = FG.forge_hybrid_sfx(
                         index=index, prompt=final_prompt, duration_s=dur_s, variations=1,
-                        out_dir=FG.staging_dir(SUPPORT),
+                        out_dir=FG.staging_dir(SUPPORT), layer_queries=forge_layers_rng,
+                        exclude_terms=(style_prof or {}).get("inappropriate_terms"),
                     )
                     _prepend_created_takes(takes)
                     placed_cue = _place_created_take_at_range(takes[0], range_spec)
@@ -3467,13 +3533,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if APP_MODE:
                 A.set_create_sfx_settings(create_engine=eng)
 
+            sess_cur = _peek_spot_session()
+            cur_style_id = str((sess_cur or {}).get("design_style") or "vertical_ott")
+            cond_gen = self._conduct_prompt_isolated(prompt, lane="hits", style_id=cur_style_id)
             if eng == "forge":
                 if index is None:
                     return self._send(503, {"ok": False, "error": "Sound library index is still loading — try again in a moment."})
                 try:
                     takes = FG.forge_hybrid_sfx(
-                        index=index, prompt=prompt, duration_s=dur_s, variations=n_vars,
-                        out_dir=FG.staging_dir(SUPPORT),
+                        index=index, prompt=cond_gen.get("primary_query") or prompt, duration_s=dur_s, variations=n_vars,
+                        out_dir=FG.staging_dir(SUPPORT), layer_queries=cond_gen.get("forge_layers"),
                     )
                     _prepend_created_takes(takes)
                     with _CREATE_SFX_LOCK:
@@ -3494,10 +3563,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         "error": "Install the offline AI SFX model (~%d MB) first, or use Hybrid Forger instantly." % FG.SFXGEN_TOTAL_MB,
                     })
                 try:
-                    start_create_sfx_job("local_ai", prompt, duration_s=dur_s, variations=n_vars)
+                    start_create_sfx_job("local_ai", cond_gen.get("ai_prompt") or prompt, duration_s=dur_s, variations=n_vars)
                 except Exception as e:
                     return self._send(400, {"ok": False, "error": str(e)})
-                return self._send(200, dict(ok=True, synchronous=False, **create_sfx_payload()))
+                return self._send(200, dict(ok=True, synchronous=False, conductor=cond_gen, **create_sfx_payload()))
 
             if eng == "cloud_byok":
                 cfg = A.load_settings() if APP_MODE else {}
@@ -3509,10 +3578,10 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         "error": "Add your ElevenLabs API key first, or use Hybrid Forger / Local AI for free.",
                     })
                 try:
-                    start_create_sfx_job("cloud_byok", prompt, duration_s=dur_s, variations=n_vars)
+                    start_create_sfx_job("cloud_byok", cond_gen.get("ai_prompt") or prompt, duration_s=dur_s, variations=n_vars)
                 except Exception as e:
                     return self._send(400, {"ok": False, "error": str(e)})
-                return self._send(200, dict(ok=True, synchronous=False, **create_sfx_payload()))
+                return self._send(200, dict(ok=True, synchronous=False, conductor=cond_gen, **create_sfx_payload()))
 
         tid = str(body.get("id") or "").strip()
         with _CREATE_SFX_LOCK:
@@ -3604,6 +3673,95 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return self._send(200, dict(ok=True, cue=placed_cue, spot=spot_payload(), **create_sfx_payload()))
 
         return self._send(400, {"ok": False, "error": "Unknown create_sfx action: %s" % act})
+
+    # --- AI Sound Conductor (Offline Qwen3-1.7B INT4 ONNX + Gemini Cloud + Neuro-Acoustic Loop)
+    def _conduct_prompt_isolated(self, prompt, lane="hits", style_id="vertical_ott"):
+        p_raw = str(prompt or "").strip()
+        style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id) or SP.SOUND_DESIGN_STYLES[0]
+        if not p_raw:
+            return CD.deterministic_conduct_cue("", lane=lane, style_profile=style_prof)
+        cfg = A.load_settings() if APP_MODE else {}
+        cmode = str(cfg.get("conductor_mode") or "auto").strip().lower()
+        s_eng = str(cfg.get("spot_engine") or "auto").strip().lower()
+        if s_eng == "local" and cmode == "auto":
+            cmode = "local"
+        gem_key = "" if (s_eng == "local" or cmode == "local") else str(cfg.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
+        c_dir = A.conductor_dir() if APP_MODE else CD.conductor_model_dir(SUPPORT)
+        has_neural = CD.conductor_ready(c_dir, require_full_weights=True)
+
+        if cmode == "fast_acoustic" or (not has_neural and not gem_key):
+            return CD.deterministic_conduct_cue(p_raw, lane=lane, style_profile=style_prof)
+
+        # Spawn short-lived E-core worker (`Search FX --sfx-run conductor`) so 0 MB of LLM weights stay in resident RAM
+        out_json = os.path.join(A.cache_dir() if APP_MODE else CACHE, "cond-%d-%s.json" % (int(time.time() * 1000), uuid.uuid4().hex[:6]))
+        os.makedirs(os.path.dirname(out_json), exist_ok=True)
+        cmd = worker_cmd("conductor", [
+            "--action", "prompt",
+            "--prompt", p_raw,
+            "--lane", str(lane or "hits"),
+            "--style", str(style_id or "vertical_ott"),
+            "--model-dir", c_dir,
+            "--data-root", SUPPORT,
+            "--mode", cmode,
+            "--out", out_json,
+        ])
+        if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
+            cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
+        env = dict(os.environ)
+        env["SFX_CONDUCTOR_MODELS"] = c_dir
+        if gem_key:
+            env["SFX_GEMINI_API_KEY"] = gem_key
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=28, env=env, **L.subproc_kw(background=True))
+            if r.returncode == 0 and os.path.isfile(out_json):
+                res = L.read_json(out_json) or {}
+                if isinstance(res.get("directive"), dict):
+                    return res["directive"]
+        except Exception:
+            pass
+        finally:
+            try:
+                if os.path.exists(out_json):
+                    os.remove(out_json)
+            except OSError:
+                pass
+        return CD.deterministic_conduct_cue(p_raw, lane=lane, style_profile=style_prof)
+
+    def conductor_action(self, body, index):
+        act = str(body.get("action") or "status").strip().lower()
+        c_dir = A.conductor_dir() if APP_MODE else CD.conductor_model_dir(SUPPORT)
+        if act == "status":
+            cfg = A.spot_settings_public() if APP_MODE else {"conductor_mode": "auto", "has_gemini_key": bool(os.environ.get("SFX_GEMINI_API_KEY"))}
+            return self._send(200, {
+                "ok": True,
+                "ready": A.conductor_ready() if APP_MODE else CD.conductor_ready(c_dir),
+                "neural_ready": CD.conductor_ready(c_dir, require_full_weights=True),
+                "total_mb": CD.CONDUCTOR_TOTAL_MB,
+                "install": dict(CONDUCTOR.state) if CONDUCTOR else None,
+                "settings": cfg,
+            })
+        if act == "translate_prompt":
+            p_in = str(body.get("prompt") or "").strip()
+            if not p_in:
+                return self._send(400, {"ok": False, "error": "Provide a sound description or director note to translate."})
+            ln = str(body.get("lane") or "hits").strip().lower()
+            sess = _peek_spot_session()
+            st_id = str(body.get("design_style") or (sess or {}).get("design_style") or "vertical_ott")
+            res = self._conduct_prompt_isolated(p_in, lane=ln, style_id=st_id)
+            return self._send(200, {"ok": True, "directive": res})
+        if act == "diagnose_guide":
+            sess = _load_spot_session()
+            vp = str(body.get("path") or ((sess or {}).get("video") or {}).get("path") or "").strip()
+            if not vp or not os.path.isfile(vp):
+                return self._send(400, {"ok": False, "error": "Load a video episode in SearchFX Studio first."})
+            diag = CD.diagnose_guide_audio(vp)
+            if isinstance(sess, dict):
+                sess["guide_diagnosis"] = diag
+                if isinstance(sess.get("conductor_brief"), dict):
+                    sess["conductor_brief"]["guide_diagnosis"] = diag
+                _save_spot_session(sess, push_history=False)
+            return self._send(200, {"ok": True, "guide_diagnosis": diag, "spot": spot_payload()})
+        return self._send(400, {"ok": False, "error": "Unknown conductor action: %s" % act})
 
     # --- Offline 3-Model AI Audio Cleaning & 6-Layer Stem Separation (`Clean & Split`)
     def clean_split_action(self, body, index):

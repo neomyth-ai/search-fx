@@ -33,6 +33,7 @@ except Exception:
 import sfxlib as L
 import fx_dsp as FX
 import sfx_forge as FG
+import conductor as CD
 
 find_ffmpeg = L.find_ffmpeg
 find_ffprobe = L.find_ffprobe
@@ -871,12 +872,14 @@ class ClipVision(object):
         norms = np.linalg.norm(out, axis=1, keepdims=True)
         return out / np.maximum(norms, 1e-8)
 
-    def bank_vectors(self, include_contrast=False):
+    def bank_vectors(self, include_contrast=False, include_materials=False):
         sig_h = hashlib.sha1()
         for row in SPOT_BANK:
             sig_h.update((row[0] + "|" + row[3] + "\n").encode("utf-8"))
         for cp in VISUAL_CONTRAST_PROMPTS:
             sig_h.update(("CONTRAST|" + cp + "\n").encode("utf-8"))
+        for mk, mp in CD.VISUAL_MATERIAL_PROBES:
+            sig_h.update(("MAT|" + mk + "|" + mp + "\n").encode("utf-8"))
         try:
             st = os.stat(os.path.join(self.vdir, "onnx/text_model_quantized.onnx"))
             sig_h.update(("%d:%d" % (st.st_size, int(st.st_mtime))).encode("utf-8"))
@@ -884,7 +887,10 @@ class ClipVision(object):
             pass
         sig = sig_h.hexdigest()[:16]
         cache_p = os.path.join(self.vdir, "spot_bank_vectors.npz")
-        n_total = len(SPOT_BANK) + len(VISUAL_CONTRAST_PROMPTS)
+        n_b = len(SPOT_BANK)
+        n_c = len(VISUAL_CONTRAST_PROMPTS)
+        n_m = len(CD.VISUAL_MATERIAL_PROBES)
+        n_total = n_b + n_c + n_m
         all_vecs = None
         try:
             if os.path.isfile(cache_p):
@@ -894,7 +900,7 @@ class ClipVision(object):
         except Exception:
             all_vecs = None
         if all_vecs is None:
-            prompts = [r[3] for r in SPOT_BANK] + list(VISUAL_CONTRAST_PROMPTS)
+            prompts = [r[3] for r in SPOT_BANK] + list(VISUAL_CONTRAST_PROMPTS) + [mp for _, mp in CD.VISUAL_MATERIAL_PROBES]
             all_vecs = self.embed_texts(prompts)
             self._ts = None
             self._tok = None
@@ -904,8 +910,11 @@ class ClipVision(object):
                 os.replace(tmp, cache_p)
             except Exception:
                 pass
-        b_vecs = all_vecs[:len(SPOT_BANK)]
-        c_vecs = all_vecs[len(SPOT_BANK):]
+        b_vecs = all_vecs[:n_b]
+        c_vecs = all_vecs[n_b:n_b + n_c]
+        m_vecs = all_vecs[n_b + n_c:]
+        if include_contrast and include_materials:
+            return b_vecs, c_vecs, m_vecs
         return (b_vecs, c_vecs) if include_contrast else b_vecs
 
 
@@ -1346,7 +1355,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
     frames = _decode_frames_at_times(path, times, max_dim=256)
     clip = ClipVision(vdir=vdir)
     try:
-        bank_vecs, contrast_vecs = clip.bank_vectors(include_contrast=True)
+        bank_vecs, contrast_vecs, mat_vecs = clip.bank_vectors(include_contrast=True, include_materials=True)
         img_vecs = clip.embed_images(frames)
     finally:
         clip.close()
@@ -1355,6 +1364,7 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
 
     raw_sims = img_vecs @ bank_vecs.T  # (N_frames, N_bank)
     contrast_sims = img_vecs @ contrast_vecs.T  # (N_frames, 4): [portrait_talk, standing_idle, static_scenery, title_slate]
+    mat_sims = img_vecs @ mat_vecs.T  # (N_frames, N_materials)
     has_speech = bool(guide["has_audio"] and guide["speech_bins"].any())
     rec = recommend_sound_design_style(info, shots, sims=raw_sims, guide_has_speech=has_speech)
     world_era = rec.get("world_era") or "contemporary"
@@ -1392,12 +1402,15 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
     def _shot_visual_context(frame_idx, sh_obj):
         top_amb = sorted(idx_by_lane["ambience"], key=lambda j: -float(sims[frame_idx, j]))[:2]
         env_tags = [SPOT_BANK[j][1] for j in top_amb]
+        mat_order = sorted(range(len(CD.VISUAL_MATERIAL_PROBES)), key=lambda j: -float(mat_sims[frame_idx, j]))
+        mat_tags = [CD.VISUAL_MATERIAL_PROBES[j][0] for j in mat_order[:2] if float(mat_sims[frame_idx, j]) >= 0.215]
         ps = float(sh_obj.get("peak_strength") or 0.0)
         mm = float(sh_obj.get("mean_motion") or 0.0)
         mot_lbl = "explosive" if ps >= 2.1 else ("kinetic" if (ps >= 1.45 or mm >= 8.5) else ("measured" if mm >= 4.0 else "still"))
         is_cu = bool(float(contrast_sims[frame_idx, 0]) >= 0.248)
         return {
             "env": env_tags,
+            "materials": mat_tags,
             "motion": mot_lbl,
             "framing": "close-up" if is_cu else "medium/wide",
             "shot_dur": round(float(sh_obj["end"] - sh_obj["start"]), 2),
@@ -2064,9 +2077,10 @@ def _recompute_cue_placement(cue, video_dur=None):
 
 def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="balanced",
                        design_style="auto", sound_source="smart", data_root=None, sfxgen_dir=None,
+                       conductor_dir=None, conductor_mode="auto",
                        elevenlabs_key="", preferred_create_engine="forge",
                        vdir=None, peaks_fn=None, progress=None):
-    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio -> Vision AI + Sound Design Style -> CLAP match + Smart/Full Sound Creation."""
+    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio & Clean diagnostics -> Vision AI + Sound Design Style -> AI Sound Conductor -> Multi-Query CLAP match + Smart/Full Sound Creation."""
     if progress:
         progress("probe", 0, 1)
     info = probe_video(video_path)
@@ -2076,6 +2090,7 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     if progress:
         progress("audio", 0, 1)
     guide = analyze_guide_audio(info["path"], info)
+    guide_diag = CD.diagnose_guide_audio(info["path"], info=info, guide=guide)
     has_speech = bool(guide["has_audio"] and guide["speech_bins"].any())
 
     req_style = str(design_style or "auto").strip().lower()
@@ -2121,22 +2136,70 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
             tuple(active_style_profile.get("inappropriate_terms") or ()) + PERIOD_ERA_BANS
         ))
 
+    d_root = data_root or os.path.dirname(vdir or "") or tempfile.gettempdir()
+
+    # Stage B: AI Sound Conductor translates unique visual beats into multi-angle CLAP queries, 3-layer forge recipes & AI prompts
+    unique_specs = []
+    seen_ckeys = {}
+    for c in raw_cues:
+        ck = "%s::%s::%s" % (
+            c.get("lane") or "hits",
+            c.get("bank_id") or (str(c.get("label") or c.get("query") or "")[:32].lower()),
+            "climax" if c.get("hero_climax") else "std",
+        )
+        c["_cond_key"] = ck
+        if ck not in seen_ckeys:
+            seen_ckeys[ck] = True
+            unique_specs.append({
+                "key": ck,
+                "lane": c.get("lane") or "hits",
+                "raw_desc": "%s — %s" % (c.get("label") or "", c.get("query") or ""),
+                "shot_context": c.get("shot_context") or {},
+                "hero_climax": bool(c.get("hero_climax")),
+                "is_note": False,
+            })
+
+    eff_cond_mode = conductor_mode
+    if mode == "local" and eff_cond_mode == "auto":
+        eff_cond_mode = "local"
+    cond_map, cond_tier = CD.conduct_directives_batch(
+        unique_specs,
+        style_profile=active_style_profile,
+        data_root=d_root,
+        conductor_dir=conductor_dir or CD.conductor_model_dir(d_root),
+        gemini_key=gemini_key if mode != "local" else "",
+        mode=eff_cond_mode,
+        progress=progress,
+    )
+
     if progress:
         progress("match", 0, len(raw_cues))
     used_counts = {}
     matched = []
     for idx, c in enumerate(raw_cues):
         c["id"] = "cue_%03d" % (idx + 1)
+        ck = c.pop("_cond_key", "")
+        directive = cond_map.get(ck) or CD.deterministic_conduct_cue(
+            c.get("query") or c.get("label") or "",
+            lane=c.get("lane") or "hits",
+            style_profile=active_style_profile,
+            shot_context=c.get("shot_context"),
+            hero_climax=bool(c.get("hero_climax")),
+        )
         excl_t = set(c.get("exclude_terms") or ())
         prev_reuse = 0
-        m = match_cue_to_library(
-            index, c, peaks_fn=peaks_fn, used_counts=used_counts, top_n=24,
-            exclude_terms=excl_t, style_profile=active_style_profile,
+        m = CD.multi_query_match_cue(
+            index, c, directive,
+            match_fn=match_cue_to_library,
+            peaks_fn=peaks_fn,
+            used_counts=used_counts,
+            top_n=24,
+            exclude_terms=excl_t,
+            style_profile=active_style_profile,
         )
         if m.get("candidates"):
             top_i = m["candidates"][0].get("i")
             if top_i is not None:
-                # used_counts was just incremented by 1 inside match_cue_to_library
                 prev_reuse = max(0, int(used_counts.get(top_i, 1)) - 1)
             m["_prior_reuse"] = prev_reuse
         _recompute_cue_placement(m, video_dur=info["duration"])
@@ -2149,7 +2212,6 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         src_mode = "smart"
     create_stats = {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
     if src_mode != "library":
-        d_root = data_root or os.path.dirname(vdir or "") or tempfile.gettempdir()
         create_stats = FG.auto_create_cues_for_spot_session(
             cues=matched,
             index=index,
@@ -2163,13 +2225,28 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         )
         if create_stats.get("created_cues", 0) > 0:
             for m in matched:
+                if m.get("created_by") in ("local_ai", "cloud_byok"):
+                    m["conductor_route"] = "ai_synthesized"
+                    m["conductor_note"] = "Synthesized by %s via Conductor acoustic brief" % (
+                        "Offline Local AI" if m["created_by"] == "local_ai" else "Cloud Studio"
+                    )
+                elif m.get("created_by") == "forge":
+                    m["conductor_route"] = "hybrid_forged"
+                    m["conductor_note"] = "3-layer forged (Attack + Body + Tail) via Conductor recipe"
                 _recompute_cue_placement(m, video_dur=info["duration"])
     for m in matched:
         m.pop("_prior_reuse", None)
 
+    cond_brief = CD.build_conductor_session_brief(
+        matched, cond_tier, active_style_profile, guide_diag, create_stats=create_stats,
+    )
+
     sess = {
         "ok": True,
         "engine": engine_used,
+        "conductor_engine": cond_tier,
+        "conductor_brief": cond_brief,
+        "guide_diagnosis": guide_diag,
         "density": density,
         "sound_source": src_mode,
         "created_sfx_stems": int(create_stats.get("created_stems") or 0),
@@ -3024,6 +3101,8 @@ def main(argv=None):
         d_root = A.data_dir()
         vdir = vision_model_dir(d_root)
         sg_dir = A.sfxgen_dir()
+        cd_dir = A.conductor_dir()
+        cd_mode = str(cfg.get("conductor_mode") or "auto")
         peaks_cache = os.path.join(A.cache_dir(), "peaks")
     else:
         ix = L.Index()
@@ -3033,6 +3112,8 @@ def main(argv=None):
         d_root = os.environ.get("SFX_DATA") or tempfile.gettempdir()
         vdir = vision_model_dir()
         sg_dir = FG.sfxgen_model_dir(d_root)
+        cd_dir = CD.conductor_model_dir(d_root)
+        cd_mode = "auto"
         peaks_cache = None
 
     def cached_peaks(index, r):
@@ -3062,6 +3143,8 @@ def main(argv=None):
         sound_source=a.sound_source,
         data_root=d_root,
         sfxgen_dir=sg_dir,
+        conductor_dir=cd_dir,
+        conductor_mode=cd_mode,
         elevenlabs_key=xi_key,
         preferred_create_engine=pref_c_eng,
         vdir=vdir,

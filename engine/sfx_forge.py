@@ -263,6 +263,7 @@ def _write_staged_take(pcm_48k, prompt, duration_s, engine_id, engine_label, rec
     take_id = "gen_" + uuid.uuid4().hex[:10]
     slug = _clean_slug(prompt)
     fname = "%s__%s_%d_%s.wav" % (slug, engine_id, idx + 1, take_id[-4:])
+    os.makedirs(out_dir, exist_ok=True)
     out_path = os.path.join(out_dir, fname)
     if sf is not None:
         sf.write(out_path, arr.astype(np.float32), TARGET_SR, subtype="PCM_24")
@@ -333,7 +334,7 @@ def _read_layer_window(src_path, target_dur_s):
     return sliced, local_pk
 
 
-def forge_hybrid_sfx(index, prompt, duration_s=4.0, variations=3, out_dir="", progress=None):
+def forge_hybrid_sfx(index, prompt, duration_s=4.0, variations=3, out_dir="", layer_queries=None, exclude_terms=None, progress=None):
     """Layer Attack + Body + Tail from 2-3 real library recordings aligned on their transient peaks
     and sculpted through 48 kHz studio DSP to forge brand-new commercial-safe sound effects in <0.25s."""
     if index is None or not getattr(index, "recs", None):
@@ -345,30 +346,52 @@ def forge_hybrid_sfx(index, prompt, duration_s=4.0, variations=3, out_dir="", pr
     n_vars = max(1, min(3, int(variations or 3)))
     lane_kind, _ = _infer_lane_and_category(p_clean, dur_s)
     is_bed = (lane_kind == "ambience")
+    excl_set = {str(t).lower() for t in (exclude_terms or ()) if t}
 
     if progress:
         progress("search", 1, 4)
 
-    # Search 3 complementary sub-queries across SFX records
-    q_attack = p_clean if is_bed else (p_clean + " sharp impact attack close")
-    q_body = (p_clean + " deep atmosphere texture") if is_bed else (p_clean + " heavy body weight punch")
-    q_tail = (p_clean + " air room wind resonance") if is_bed else (p_clean + " resonance tail debris decay")
+    # Search 3 complementary sub-queries across SFX records (Conductor-supplied Attack/Body/Tail or auto-derived)
+    if isinstance(layer_queries, (list, tuple)) and len(layer_queries) >= 3 and all(str(x or "").strip() for x in layer_queries[:3]):
+        q_attack = str(layer_queries[0]).strip()
+        q_body = str(layer_queries[1]).strip()
+        q_tail = str(layer_queries[2]).strip()
+    else:
+        q_attack = p_clean if is_bed else (p_clean + " sharp impact attack close")
+        q_body = (p_clean + " deep atmosphere texture") if is_bed else (p_clean + " heavy body weight punch")
+        q_tail = (p_clean + " air room wind resonance") if is_bed else (p_clean + " resonance tail debris decay")
 
-    pool_a = index.search(q_attack, k=18, filters={"mode": "sfx"})
-    pool_b = index.search(q_body, k=18, filters={"mode": "sfx"})
-    pool_c = index.search(q_tail, k=18, filters={"mode": "sfx"})
-    combined = []
-    seen_paths = set()
-    for pool in (pool_a, pool_b, pool_c):
-        for hit in pool:
+    def _valid_pool(q_str):
+        out_p = []
+        for hit in index.search(q_str, k=18, filters={"mode": "sfx"}):
             r_idx = hit.get("i") if isinstance(hit, dict) else None
             if r_idx is None or not (0 <= r_idx < len(index.recs)):
                 continue
             rec = index.recs[r_idx]
+            if excl_set:
+                hay = ("%s %s %s" % (rec.get("name") or "", rec.get("rel") or "", " ".join(rec.get("tags") or []))).lower()
+                if any(b in hay for b in excl_set):
+                    continue
             rp = index.path(rec)
-            if rp and os.path.isfile(rp) and rp not in seen_paths:
-                seen_paths.add(rp)
-                combined.append((rec, rp))
+            if rp and os.path.isfile(rp):
+                out_p.append((rec, rp))
+        return out_p
+
+    list_a = _valid_pool(q_attack)
+    list_b = _valid_pool(q_body)
+    list_c = _valid_pool(q_tail)
+
+    # Interleave Attack, Body, and Tail pools in round-robin triplets so variation picks genuinely layer all 3 ingredients!
+    combined = []
+    seen_paths = set()
+    max_len = max(len(list_a), len(list_b), len(list_c), 0)
+    for row_i in range(max_len):
+        for lst in (list_a, list_b, list_c):
+            if row_i < len(lst):
+                rec, rp = lst[row_i]
+                if rp not in seen_paths:
+                    seen_paths.add(rp)
+                    combined.append((rec, rp))
     if not combined:
         # Fallback to any online SFX file in index
         for rec in index.recs[:32]:
@@ -938,8 +961,9 @@ def count_cue_anchor_matches(cue, text_hay):
         for m in must_any:
             if m in cand_toks or (len(m) >= 5 and m in raw_h):
                 hits += 1
+    extra_qs = " ".join(str(x or "") for x in (cue.get("conductor_queries") or ()))
     q_words = {
-        w for w in re.findall(r"[a-z]{3,}", ("%s %s" % (cue.get("label") or "", cue.get("query") or "")).lower())
+        w for w in re.findall(r"[a-z]{3,}", ("%s %s %s" % (cue.get("label") or "", cue.get("query") or "", extra_qs)).lower())
         if w not in _GENERIC_PROMPT_WORDS
     }
     hits += len(q_words & cand_toks)
@@ -1301,6 +1325,7 @@ def auto_create_cues_for_spot_session(
 
     if eng_use == "forge":
         forge_pref = (style_profile or {}).get("forge_profile") or "balanced"
+        inapp_terms = (style_profile or {}).get("inappropriate_terms") or ()
         for idx_k, k in enumerate(ordered_keys):
             grp = groups[k]
             rep_c = grp[0]
@@ -1312,6 +1337,8 @@ def auto_create_cues_for_spot_session(
             forged_list = forge_hybrid_sfx(
                 index=index, prompt=prompt_k, duration_s=dur_k,
                 variations=3, out_dir=stg,
+                layer_queries=rep_c.get("conductor_forge_layers"),
+                exclude_terms=inapp_terms,
             )
             # Reorder forged variations so Variation #1 matches the Sound Design Skill's character (`heavy` / `crisp` / `balanced`)
             if forge_pref == "heavy" and len(forged_list) >= 2:
@@ -1320,7 +1347,8 @@ def auto_create_cues_for_spot_session(
                 forged_list = [forged_list[2], forged_list[0]]
             else:
                 forged_list = forged_list[:2]
-            takes_by_key[k] = forged_list
+            rep_q = str(rep_c.get("query") or rep_c.get("label") or "")
+            takes_by_key[k] = _rerank_takes_with_clap(forged_list, rep_q, index)
     elif eng_use == "local_ai":
         specs = []
         for k in ordered_keys:
@@ -1329,9 +1357,10 @@ def auto_create_cues_for_spot_session(
             ln_k = str(rep_c.get("lane") or "hits").lower()
             is_hero = any(bool(g_c.get("hero_climax")) for g_c in grp)
             want_vars = 2 if (len(grp) >= 2 and ln_k in ("hits", "foley")) else 1
+            cond_p = str(rep_c.get("conductor_ai_prompt") or "").strip()
             specs.append({
                 "key": k,
-                "prompt": build_hollywood_ai_prompt(rep_c, style_profile=style_profile),
+                "prompt": cond_p or build_hollywood_ai_prompt(rep_c, style_profile=style_profile),
                 "duration_s": _target_stem_duration(grp, ln_k),
                 "variations": want_vars,
                 "lane": ln_k,
@@ -1342,17 +1371,35 @@ def auto_create_cues_for_spot_session(
             model_dir=model_dir or sfxgen_model_dir(data_root),
             stem_specs=specs, steps=10, out_dir=stg, progress=progress,
         )
+        inapp_terms = (style_profile or {}).get("inappropriate_terms") or ()
         for k in ordered_keys:
-            if k in takes_by_key and len(takes_by_key[k]) >= 2:
-                rep_q = str(groups[k][0].get("query") or groups[k][0].get("label") or "")
-                takes_by_key[k] = _rerank_takes_with_clap(takes_by_key[k], rep_q, index)
+            if k in takes_by_key and takes_by_key[k]:
+                rep_c = groups[k][0]
+                rep_q = str(rep_c.get("query") or rep_c.get("label") or "")
+                if len(takes_by_key[k]) >= 2:
+                    takes_by_key[k] = _rerank_takes_with_clap(takes_by_key[k], rep_q, index)
+                # When a library is connected, also forge 1 fast (<0.15s) 3-layer real-foley backup take at Candidate #2!
+                if has_lib and rep_c.get("conductor_forge_layers"):
+                    try:
+                        f_bak = forge_hybrid_sfx(
+                            index=index, prompt=rep_q or "foley",
+                            duration_s=_target_stem_duration(groups[k], rep_c.get("lane") or "hits"),
+                            variations=1, out_dir=stg,
+                            layer_queries=rep_c.get("conductor_forge_layers"),
+                            exclude_terms=inapp_terms,
+                        )
+                        if f_bak:
+                            takes_by_key[k] = list(takes_by_key[k]) + f_bak[:1]
+                    except Exception:
+                        pass
     else:  # cloud_byok
         for idx_k, k in enumerate(ordered_keys):
             grp = groups[k]
             rep_c = grp[0]
             if progress:
                 progress("create_cloud", idx_k + 1, len(ordered_keys))
-            prompt_k = build_hollywood_ai_prompt(rep_c, style_profile=style_profile)
+            cond_p = str(rep_c.get("conductor_ai_prompt") or "").strip()
+            prompt_k = cond_p or build_hollywood_ai_prompt(rep_c, style_profile=style_profile)
             dur_k = _target_stem_duration(grp, rep_c.get("lane") or "hits")
             takes_by_key[k] = generate_cloud_byok_sfx(
                 api_key=elevenlabs_key, prompt=prompt_k, duration_s=dur_k,
