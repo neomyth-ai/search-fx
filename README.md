@@ -4,17 +4,17 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on macOS &amp; Windows 10/11. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.3/Search-FX-2.3.3-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.3.3-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.3.3 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.4/Search-FX-2.3.4-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.3.4-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.3.4 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.3/Search-FX-2.3.3-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.3.3-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.3 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.4/Search-FX-2.3.4-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.3.4-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.4 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.3/Search-FX-2.3.3-Windows-x64.zip">
-      <img src="https://img.shields.io/badge/Download%20v2.3.3-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.3 Windows 10/11 x64 ZIP" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.3.4/Search-FX-2.3.4-Windows-x64.zip">
+      <img src="https://img.shields.io/badge/Download%20v2.3.4-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.3.4 Windows 10/11 x64 ZIP" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.3.3">
-      <img src="https://img.shields.io/badge/Release-v2.3.3%20macOS%20%2B%20Windows%20EcoQoS%20Edition-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.3.3" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.3.4">
+      <img src="https://img.shields.io/badge/Release-v2.3.4%20Premiere%20Pro%20Shortcuts%20%2B%20NLE%20Importer-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.3.4" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -48,7 +48,11 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **Native Windows 10/11 x64 Edition with EcoQoS Efficiency &amp; Zero-Console Architecture (`NEW in v2.3.3`):**
+- **Adobe Premiere Pro Default Keyboard Shortcuts &amp; Pre-Existing NLE Shortcut Importer (`NEW in v2.3.4`):**
+  - **Muscle-Memory Premiere Pro Defaults Out of the Box:** Ships with **68 Adobe Premiere Pro keyboard shortcuts** active by default — `Space` Play/Stop, `J / K / L` multi-speed shuttle (`1× → 1.5× → 2× → 3×`), `← / →` 1-frame step (`⇧← / ⇧→` 5-frame step), `↑ / ↓` Previous/Next Edit or result, `I / O` Mark In/Out (`⌥X` Clear In/Out, `⇧I / ⇧O` Go to In/Out), `.` Overwrite to Premiere/Resolve, `,` Insert onto active Studio timeline, `⌘K` (`Ctrl+K`) Add Edit / Razor Split, `M` Add Marker (`⇧M` Next Marker), `[` / `]` `-1 / +1 dB` Clip Gain, `⇧⌘E` Enable/Mute clip, `= / - / \` Zoom In / Out / Zoom-to-Sequence, `⇧5` Effect Controls (8-Module FX Inspector), `⇧6` Audio Track Mixer (6-Bus Console), `⌥⌘C / ⌥⌘V` Copy/Paste FX Attributes, and `⌥⌘K` (`Alt+Ctrl+K`) Keyboard Shortcuts Sheet.
+  - **Interactive Menu Sheet &amp; 1-Click Custom Key Rebinding:** Open from the top **`Shortcuts`** bar button or **`Search FX → Keyboard Shortcuts… (⌥⌘K)`** (`Help → Keyboard Shortcuts Reference… ⌘/`) to search by action or key, click any keycap to rebind (`Delete` to unbind, automatic conflict resolution), switch between **4 NLE Presets** (*Adobe Premiere Pro · DaVinci Resolve · Final Cut Pro · Search FX Classic*), or export/share `.json` profiles.
+  - **Auto-Discovery &amp; File Importer for Your Pre-Existing NLE Shortcuts:** Automatically detects custom keyboard profiles already saved on your Mac or Windows PC (`~/Documents/Adobe/Premiere Pro/*/Profile-*/*.kys`, DaVinci Resolve `Preferences/Keyboard/*.txt`, Final Cut Pro `Command Sets/*.commandset`, and installed NLE presets like `Avid MC 5.kys`) for **1-click import**, or drag-and-drop any `.kys`, `.txt`, `.commandset`, or `.json` file right onto the sheet.
+- **Native Windows 10/11 x64 Edition with EcoQoS Efficiency &amp; Zero-Console Architecture (`v2.3.3`):**
   - **Lightweight Edge WebView2 Desktop Engine (`0%` Idle CPU, `~80 MB` Active RAM):** Uses Windows 10/11's built-in hardware-accelerated Microsoft Edge WebView2 (zero Electron bloat) with Per-Monitor V2 4K HiDPI sharpness, native Win32 `CF_HDROP` `150 µs` clipboard WAV file copy (`Ctrl+V` pastes audio files directly into Premiere Pro, DaVinci Resolve, or File Explorer), and a taskbar-aware always-on-top Mini-Dock (`Ctrl+\`).
   - **Windows 11 EcoQoS Efficiency Mode &amp; Zero Console Flashes:** Background audio indexing and video spotting run automatically in **Windows EcoQoS (`ProcessPowerThrottling` E-core scheduling + `BELOW_NORMAL_PRIORITY_CLASS`)** with `CREATE_NO_WINDOW` on every child worker so zero black `cmd.exe` windows ever flash, and native `GetSystemPowerStatus` pauses heavy AI listening on laptop battery power.
   - **100% Self-Contained Portable Package + Bundled FFmpeg &amp; 1-Click NLE Plugins:** Ships with embedded CPython 3.12 (`x86_64-pc-windows-msvc`), precompiled `.pyc` bytecode, bundled `ffmpeg.exe` (for video spotting and two-pass `-16.0 LUFS` mastering out of the box), 1-click user-level Premiere Pro CEP (`%APPDATA%\Adobe\CEP\extensions` + automatic `HKCU` `PlayerDebugMode`) &amp; DaVinci Resolve plugins, and atomic in-app Windows OTA updates.
@@ -118,39 +122,46 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 ## How To Use It
 
 1. **Install on macOS or Windows 10/11:**
-   - **macOS:** Open `Search-FX-2.3.3-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.3.3-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
+   - **macOS:** Open `Search-FX-2.3.4-Apple-Silicon.dmg` (M1 / M2 / M3 / M4) or `Search-FX-2.3.4-Intel.dmg` (Intel Macs) and drag **Search FX** to **Applications**.
      - *First open on macOS:* Because Search FX is free and ad-hoc signed rather than sold through the App Store, macOS may show *"Not Opened"* on first launch. Open **System Settings → Privacy & Security** and click **Open Anyway** once. All future updates install in **1 click directly inside Search FX**.
      - *Using a third-party DMG helper (such as Vorssaint)?* Select **Search FX** in the mounted DMG, press `⌘C`, open **Applications** (`⌘⇧A` in Finder), and press `⌘V`.
-   - **Windows 10 / 11 (64-bit):** Unzip `Search-FX-2.3.3-Windows-x64.zip` anywhere you keep your apps (for example `Desktop`, `Documents`, or `C:\Users\<You>\Apps\Search FX`) and double-click **`Search FX.exe`** (optionally run **`Create Desktop & Start Menu Shortcut.cmd`** once to pin Search FX to your Start Menu and Desktop — zero Administrator rights needed).
+   - **Windows 10 / 11 (64-bit):** Unzip `Search-FX-2.3.4-Windows-x64.zip` anywhere you keep your apps (for example `Desktop`, `Documents`, or `C:\Users\<You>\Apps\Search FX`) and double-click **`Search FX.exe`** (optionally run **`Create Desktop & Start Menu Shortcut.cmd`** once to pin Search FX to your Start Menu and Desktop — zero Administrator rights needed).
      - *First open on Windows:* Because Search FX is free and open-source without a paid commercial code-signing certificate, Windows Defender SmartScreen may show *"Windows protected your PC"* once — click **More info → Run anyway**. All future updates install in **1 click directly inside Search FX**.
 2. **Follow the 60-second Guided Setup (`✦ Setup & Tour`):** On first launch, Search FX checks external-drive permissions, lets you add your sound folders, and sets up the ~785 MB local CLAP listening model (**Copy from drive**, resumable **Download**, or **Use a model folder…**).
 3. **Search, audition & pull to your cut:** Type a natural description, arrow through results with **Auto-play** and the **waveform scrubber**, star your picks (`p`), and either **⤢ Drag** straight into Premiere / Resolve or click **Copy to folder…**.
 4. **Auto-spot sound effects onto any video cut (`Video` tab or `g`):** Pick a rough cut or scene `.mp4`/`.mov`, preview the 4-track synced SFX mix live inside Search FX, tap **`↻ Next`** (`n`) to keep cycling fresh alternatives from your library, mark moments (`⚑`) and click **`✎ Change…`** (`c`) to describe a different sound, and drag **`⤢ Drag Premiere .xml`** or **`⤢ Drag Resolve .fcpxml`** straight into your editing timeline.
 5. **Stay up to date in 1 click:** Click **Check for updates** in the Library sidebar any time to check both Search FX app releases and AI listening-model updates.
 
-### Keyboard Shortcuts
+### Keyboard Shortcuts (Adobe Premiere Pro Defaults + Custom NLE Importer)
 
-| Key | Action |
-|---|---|
-| `↑` / `↓` | Move through results (auto-plays as you browse) |
-| `Space` | Play / Pause |
-| `←` / `→` | Scrub back / forward (`Shift` for larger jumps) |
-| `r` / `l` / `m` | Restart from start / Loop toggle / Mute |
-| `p` / `v` | Star or unstar sound for Pulls / View all Starred Pulls |
-| `i` / `o` / `x` | Set Waveform Sub-Clip **In** / **Out** / Clear trim & pitch (or **double-click waveform** to auto-isolate one hit) |
-| `[` / `]` | Pitch / Speed `-1` / `+1` semitone (live varispeed preview + sub-clip render) |
-| `d` / `⌘\` | **1-Click Send to Premiere / Resolve** (copies into Project `SFX/` folder) / Toggle **Floating Mini-Dock** |
-| `f` / `c` | Copy audio file or trimmed sub-clip (for `⌘V` into Premiere/Finder) / Copy file path |
-| `Enter` | Reveal file in Finder |
-| `s` | Find acoustically similar sounds (*More like this*) |
-| `t` / `g` | Switch between **SFX** and **Music** / Open **SearchFX Studio** |
-| `⌘R` / `⇧⌘R` | **↻ Refresh Workspace & Studio** (re-syncs drives, Studio projects & timeline; `⇧⌘R` or `Shift+Click` for hard reload) |
-| `⌘I` / `⌥⌘C` / `⌥⌘V` *(in Studio)* | Toggle **Apple FX Inspector Drawer** / **Copy FX Chain** / **Paste FX Chain** onto selected or marked cues |
-| `⌘Z` / `⇧⌘Z` *(in Studio)* | Multi-step **Undo** / **Redo** across all timeline, FX & cue edits |
-| `x` / `Shift+M` *(in Studio)* | **✂ Split** selected clip at red playhead / Add color-coded **⚑ SMPTE Timeline Marker** |
-| `n` / `b` *(in Studio)* | 1-click **↻ Next** / **◀ Previous** alternative sound from library + instant video audition |
-| `c` / `m` / `Enter` *(in Studio)* | **✎ Change…** (describe replacement) / **⚑ Mark Frame** pin / **✓ Approve & Jump to Next Cue** |
-| `/` / `h` | Focus search bar / Home (clear search & filters) |
+Open the interactive **Keyboard Shortcuts &amp; NLE Importer** sheet anytime via the top **`Shortcuts`** button, **`Search FX → Keyboard Shortcuts…`** (`⌥⌘K` on Mac / `Ctrl+Alt+K` on Windows), **`⌘/`**, or **`?`** to customize any key, switch between **Premiere Pro / DaVinci Resolve / Final Cut Pro / Search FX Classic** presets, or **1-click import your pre-existing custom `.kys` / `.txt` / `.commandset` NLE shortcuts**.
+
+| macOS | Windows | Scope | Action |
+|---|---|---|---|
+| `⌥⌘K` *(or `⌘/` / `?`)* | `Ctrl+Alt+K` *(or `Ctrl+/`)* | Global | Open **Keyboard Shortcuts &amp; NLE Importer** sheet |
+| `⌘F` *(or `/`)* | `Ctrl+F` *(or `/`)* | Global | Find / Focus Sound &amp; Music Search |
+| `⌘1` / `⌘2` / `⌘3` | `Ctrl+1` / `Ctrl+2` / `Ctrl+3` | Global | Switch to **SFX Library** / **Music Library** / **SearchFX Studio** |
+| `⌘B` / `⌥⌘M` | `Ctrl+B` / `Ctrl+Alt+M` | Global | Toggle Left Sidebar / Floating **NLE Companion Mini-Dock** |
+| `⌘R` / `⇧⌘R` | `Ctrl+R` / `Ctrl+Shift+R` | Global | **Refresh Workspace &amp; Studio** / Hard Reload Window |
+| `Space` | `Space` | Library &amp; Studio | **Play / Stop** audition or synced 7-track video mix |
+| `J` / `K` / `L` | `J` / `K` / `L` | Library &amp; Studio | **Shuttle Back / Stop / Forward** (`L` ramps `1× → 1.5× → 2× → 3×`) |
+| `↑` / `↓` | `↑` / `↓` | Library &amp; Studio | Previous / Next search result *(Library)* or Timeline Edit/Cue *(Studio)* |
+| `←` / `→` *(+ `⇧`)* | `←` / `→` *(+ `Shift`)* | Library &amp; Studio | Scrub waveform *(Library)* or Step **`1` Frame** / **`5` Frames** *(Studio)* |
+| `I` / `O` / `⌥X` | `I` / `O` / `Alt+X` | Library | **Mark Sub-Clip In** / **Out** / **Clear In &amp; Out** *(or double-click waveform)* |
+| `⇧I` / `⇧O` / `⌘L` | `Shift+I` / `Shift+O` / `Ctrl+L` | Library | **Go to In** / **Go to Out** / **Toggle Loop Playback** |
+| `.` / `,` | `.` / `,` | Library | **Overwrite / Send to Premiere or Resolve** / **Insert onto Studio Timeline** |
+| `[` / `]` | `[` / `]` | Library / Studio | Varispeed **Pitch `-1 / +1 st`** *(Library)* · **Clip Volume `-1 / +1 dB`** *(Studio)* |
+| `P` / `V` / `S` | `P` / `V` / `S` | Library | **Star for Pulls** / **View Starred Pulls** / **Find Similar Sounds** |
+| `F` / `Enter` / `M` / `H` | `F` / `Enter` / `M` / `H` | Library | **Copy WAV File** / **Reveal in Finder or Explorer** / **Mute** / **Clear Filters** |
+| `⌘K` / `Delete` / `⇧⌘/` | `Ctrl+K` / `Backspace` / `Ctrl+Shift+/` | Studio | **Add Edit (Razor Split)** at playhead / **Delete Clip** / **Duplicate Clip** |
+| `⇧⌘E` | `Ctrl+Shift+E` | Studio | **Enable / Mute** selected timeline clip |
+| `M` / `⇧M` | `M` / `Shift+M` | Studio | **Add SMPTE Marker** at playhead / **Go to Next Marker** |
+| `=` / `-` / `\` / `` ` `` | `=` / `-` / `\` / `` ` `` | Studio | **Zoom In** / **Zoom Out** / **Zoom to Sequence (Fit)** / **Maximize Monitor** |
+| `⌘I` | `Ctrl+I` | Studio | **Import Video Cut or Voice-Over Audio** |
+| `⇧5` / `⇧6` | `Shift+5` / `Shift+6` | Studio | Toggle **Effect Controls (8-Module FX Inspector)** / **Audio Track Mixer (6-Bus)** |
+| `⌥⌘C` / `⌥⌘V` | `Ctrl+Alt+C` / `Ctrl+Alt+V` | Studio | **Copy FX Attributes** / **Paste FX Attributes** onto selected or marked clips |
+| `N` / `⇧N` / `E` / `F` / `Enter` | `N` / `Shift+N` / `E` / `F` / `Enter` | Studio | **Next / Prev AI Sound Alt** / **Describe Replacement** / **Flag Pin** / **Approve &amp; Next** |
+| `⌘Z` / `⇧⌘Z` | `Ctrl+Z` / `Ctrl+Shift+Z` *(or `Ctrl+Y`)* | Studio | 30-step **Undo** / **Redo** across all timeline, FX &amp; cue edits |
 
 ---
 
@@ -199,7 +210,7 @@ Search FX is engineered from the ground up for **AI filmmaking swarms, Claude Co
 Search FX uses one shared Python engine (`engine/`), a zero-build single-file UI (`engine/ui/index.html`), and a lightweight native C launcher (`app/launcher/launcher.c`) that embeds standalone CPython 3.12 + PyObjC WebKit.
 
 ```bash
-# 1. Run all 11 automated test suites (every suite must end with ALL PASS)
+# 1. Run all 12 automated test suites (every suite must end with ALL PASS)
 pip3 install numpy onnxruntime tokenizers soundfile
 for t in tests/test_*.py; do python3 "$t" || break; done
 
@@ -207,11 +218,11 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.3.3 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.3.3 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.3.4 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.3.4 (Intel).dmg
 
 # 4. Cross-build Search FX for Windows 10/11 (x86_64) from macOS or Linux ($0 free ziglang cross-compiler)
-bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.3.3-Windows-x64.zip
+bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.3.4-Windows-x64.zip
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.

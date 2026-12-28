@@ -1186,6 +1186,53 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);background:var(--ink);color:var(--paper);border-radius:var(--r-btn);box-shadow:var(--sh);padding:8px 16px;font:400 13px/1.4 var(--body);opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:60}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
+  /* ---- Keyboard Shortcuts Sheet & NLE (.kys / .txt / .commandset) Importer ---- */
+  .ks-dlg{width:min(900px,100%);max-height:min(88vh,780px);display:flex;flex-direction:column;background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);box-shadow:var(--sh);padding:20px 24px 16px;overflow:hidden}
+  .ks-dlg.ks-drop-active{outline:2px dashed var(--yellow);outline-offset:-8px}
+  .ks-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .ks-title-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .ks-title-wrap h2{font:400 21px/1.3 var(--display);margin:0}
+  .ks-src-pill{font:400 12px/1.35 var(--mono);padding:4px 10px;border-radius:var(--r-badge);background:var(--bg-pill);color:var(--yellow);border:1px solid var(--b-subtle)}
+  .ks-bar{display:flex;flex-direction:column;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--b-subtle);margin-bottom:10px}
+  .ks-presets-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ks-presets{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ks-pbtn{font:400 12.5px/1.35 var(--body);padding:6px 12px;min-height:32px;border-radius:var(--r-btn);border:1px solid var(--b-subtle);background:var(--bg-pill);color:var(--mute);cursor:pointer}
+  .ks-pbtn:hover{background:var(--bg-pill-h);color:var(--ink)}
+  .ks-pbtn.on{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
+  .ks-imp-btns{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .ks-disc{display:flex;align-items:center;gap:7px;flex-wrap:wrap;background:var(--paper-2);border:1px solid var(--b-subtle);border-radius:var(--r-card);padding:8px 12px}
+  .ks-disc-lbl{font:400 12px/1.35 var(--body);color:var(--mute);margin-right:2px}
+  .ks-dchip{font:400 12px/1.35 var(--body);padding:5px 11px;min-height:30px;border-radius:var(--r-badge);border:1px solid var(--b-subtle);background:var(--paper);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .ks-dchip:hover{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
+  .ks-dchip .ktag{font:400 11px/1.25 var(--mono);opacity:.72}
+  .ks-filter-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .ks-search{flex:1 1 240px;display:flex;align-items:center;gap:8px;background:var(--paper-2);border:1px solid var(--b-strong);border-radius:var(--r-input);padding:6px 11px;min-height:34px}
+  .ks-search svg{width:15px;height:15px;color:var(--mute);flex:none}
+  .ks-search input{flex:1;border:0;outline:none;background:transparent;color:var(--ink);font:400 13px/1.35 var(--body)}
+  .ks-tabs{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .ks-tab{font:400 12px/1.35 var(--body);padding:6px 11px;min-height:32px;border-radius:var(--r-btn);border:1px solid var(--b-subtle);background:transparent;color:var(--mute);cursor:pointer}
+  .ks-tab:hover{color:var(--ink);background:var(--bg-pill)}
+  .ks-tab.on{background:var(--bg-pill-h);color:var(--ink);border-color:var(--b-strong)}
+  .ks-list{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+  .ks-sec-hdr{font:400 12.5px/1.4 var(--mono);color:var(--yellow);padding:12px 10px 6px;border-bottom:1px solid var(--b-subtle);position:sticky;top:0;background:var(--paper);z-index:2}
+  .ks-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 10px;min-height:44px;border-bottom:1px solid var(--b-subtle)}
+  .ks-row:last-child{border-bottom:0}
+  .ks-row:hover{background:var(--paper-2)}
+  .ks-info{min-width:0;display:flex;flex-direction:column;gap:2px}
+  .ks-name{font:400 13.5px/1.38 var(--body);color:var(--ink);display:inline-flex;align-items:center;gap:7px}
+  .ks-mod-dot{width:6px;height:6px;border-radius:50%;background:var(--yellow);display:inline-block}
+  .ks-desc{font:400 12px/1.38 var(--body);color:var(--mute)}
+  .ks-bind{display:inline-flex;align-items:center;gap:6px;flex:none}
+  .ks-cap{font:400 12.5px/1.35 var(--mono);font-variant-numeric:tabular-nums;padding:6px 12px;min-height:32px;min-width:74px;text-align:center;border-radius:var(--r-btn);border:1px solid var(--b-strong);background:var(--bg-pill);color:var(--ink);cursor:pointer;transition:background .12s,border-color .12s}
+  .ks-cap:hover{border-color:var(--yellow);background:var(--bg-pill-h)}
+  .ks-cap.rec{background:var(--yellow);color:var(--yellow-ink);border-color:transparent}
+  .ks-cap.empty{color:var(--mute);border-style:dashed}
+  .ks-rst{font:400 12px/1.35 var(--body);padding:6px 10px;min-height:32px;border-radius:var(--r-btn);border:1px solid var(--b-subtle);background:transparent;color:var(--mute);cursor:pointer}
+  .ks-rst:hover{color:var(--ink);background:var(--bg-pill)}
+  .ks-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--b-subtle);padding-top:12px;margin-top:10px;flex-wrap:wrap}
+  .ks-hint{font:400 12px/1.4 var(--body);color:var(--mute)}
+  .ks-foot-btns{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+
   /* ==========================================================================
      ADAPTIVE BREAKPOINTS & FLOATING MINI-DOCK
      ========================================================================== */
@@ -1366,6 +1413,10 @@
       <button type="button" class="icon-pill" id="refreshAppBtn" title="Refresh Workspace &amp; Studio (⌘R · Shift-click for Hard Reload)" aria-label="Refresh Workspace">
         <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
       </button>
+      <button type="button" class="home keysbtn" id="shortcutsBtn" title="Keyboard Shortcuts &amp; NLE Importer (⌥⌘K)" aria-label="Keyboard Shortcuts">
+        <span class="vi sm"><svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.3"/><path d="M6.5 9.5h.01M10.2 9.5h.01M13.8 9.5h.01M17.5 9.5h.01M6.5 12.8h.01M12 12.8h.01M17.5 12.8h.01M8 15.6h8"/></svg></span>
+        <span class="ub-lbl">Shortcuts</span>
+      </button>
       <button class="home themebtn" id="themeBtn" title="Theme & Typography Studio" aria-label="Themes">
         <span class="vi sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.2" fill="currentColor"/><circle cx="12" cy="7.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="10" r="1.2" fill="currentColor"/><path d="M12 21a3 3 0 0 0 3-3c0-1.6-1.2-2.4-1.2-3.5 0-1.2 1.2-2 2.5-2h3.8"/></svg></span>
         <span class="ub-lbl">Themes</span>
@@ -1515,9 +1566,9 @@
       <h2 id="emptyHead">Describe it the way you'd say it on set.</h2>
       <p>Matches filenames, folder structure, WAV metadata, and how every recording actually sounds by ear.</p>
       <div class="chips" id="chips"></div>
-      <div class="keys">
-        <div class="krow"><span><kbd>↑</kbd><kbd>↓</kbd> browse</span><span><kbd>Space</kbd> play</span><span><kbd>i</kbd><kbd>o</kbd> sub-clip</span><span><kbd>d</kbd> drop to NLE</span><span><kbd>⌘B</kbd> sidebar</span><span><kbd>⌘\</kbd> mini dock</span></div>
-        <div class="krow"><span><kbd>p</kbd> star pull</span><span><kbd>v</kbd> view pulls</span><span><kbd>f</kbd> copy file</span><span><kbd>s</kbd> similar</span><span><kbd>t</kbd> sfx / music</span><span><kbd>g</kbd> open studio</span></div>
+      <div class="keys" id="emptyKeysHint">
+        <div class="krow"><span><kbd>↑</kbd><kbd>↓</kbd> browse</span><span><kbd>Space</kbd> / <kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> shuttle</span><span><kbd>I</kbd><kbd>O</kbd> sub-clip</span><span><kbd>.</kbd> drop to NLE</span><span><kbd>⌘B</kbd> sidebar</span><span><kbd>⌥⌘K</kbd> shortcuts</span></div>
+        <div class="krow"><span><kbd>P</kbd> star pull</span><span><kbd>V</kbd> view pulls</span><span><kbd>F</kbd> copy WAV</span><span><kbd>S</kbd> similar</span><span><kbd>⌘1</kbd><kbd>⌘2</kbd><kbd>⌘3</kbd> sfx / music / studio</span></div>
       </div>
     </div>
 
@@ -2007,6 +2058,65 @@
     </div>
   </div>
 </div>
+<div class="modal" id="shortcutsModal" hidden>
+  <div class="ks-dlg" id="ksDlg" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts and NLE Importer">
+    <div class="ks-top">
+      <div class="ks-title-wrap">
+        <h2>Keyboard Shortcuts</h2>
+        <span class="ks-src-pill" id="ksActiveBadge">Adobe Premiere Pro (Default)</span>
+      </div>
+      <button type="button" class="btn sm" id="ksCloseBtn">Close</button>
+    </div>
+
+    <div class="ks-bar">
+      <div class="ks-presets-row">
+        <div class="ks-presets" id="ksPresetTabs" role="tablist" aria-label="NLE Shortcut Presets">
+          <button type="button" class="ks-pbtn on" data-preset="premiere">Adobe Premiere Pro</button>
+          <button type="button" class="ks-pbtn" data-preset="resolve">DaVinci Resolve</button>
+          <button type="button" class="ks-pbtn" data-preset="fcp">Final Cut Pro</button>
+          <button type="button" class="ks-pbtn" data-preset="classic">Search FX Classic</button>
+        </div>
+        <div class="ks-imp-btns">
+          <input type="file" id="ksFileInput" accept=".kys,.txt,.commandset,.json" hidden>
+          <button type="button" class="btn sm y" id="ksImportFileBtn" title="Import your existing Premiere Pro (.kys), DaVinci Resolve (.txt), Final Cut Pro (.commandset), or Search FX (.json) shortcuts">
+            <span class="vi sm"><svg viewBox="0 0 24 24"><path d="M12 16V4"/><polyline points="7 9 12 4 17 9"/><path d="M4 20h16"/></svg></span>
+            <span>Import My NLE Shortcuts…</span>
+          </button>
+          <button type="button" class="btn sm" id="ksExportBtn" title="Save your current shortcuts as a portable .json file">Export .json</button>
+        </div>
+      </div>
+
+      <div class="ks-disc" id="ksDiscoveredWrap" hidden>
+        <span class="ks-disc-lbl">Detected on this computer (1-click import):</span>
+        <div id="ksDiscoveredList" style="display:inline-flex;gap:6px;flex-wrap:wrap"></div>
+      </div>
+
+      <div class="ks-filter-row">
+        <label class="ks-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.8"/><path d="M16 16l5 5"/></svg>
+          <input type="text" id="ksSearchInput" autocomplete="off" spellcheck="false" placeholder="Search actions or keys (e.g. split, shuttle, overwrite, marker, Cmd+K)…">
+        </label>
+        <div class="ks-tabs" id="ksCatTabs">
+          <button type="button" class="ks-tab on" data-cat="all">All</button>
+          <button type="button" class="ks-tab" data-cat="workspace">Workspace</button>
+          <button type="button" class="ks-tab" data-cat="library">Library &amp; Pulls</button>
+          <button type="button" class="ks-tab" data-cat="studio">SearchFX Studio</button>
+          <button type="button" class="ks-tab" data-cat="modified">Modified</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ks-list" id="ksList"></div>
+
+    <div class="ks-foot">
+      <span class="ks-hint">Click any keycap to rebind (Backspace to clear, Esc to cancel) · Or drag &amp; drop any <code>.kys</code>, <code>.txt</code>, <code>.commandset</code>, or <code>.json</code> file here</span>
+      <div class="ks-foot-btns">
+        <button type="button" class="btn sm" id="ksResetAllBtn">Reset to Preset Defaults</button>
+        <button type="button" class="btn sm y" id="ksDoneBtn">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="modal" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
 <script>
 const $ = s => document.querySelector(s);
@@ -2047,6 +2157,8 @@ const S = {
   vClock: {playing: false, t: 0, lastAt: 0, raf: 0}, sideCollapsed: false, stLayout: 'split',
   consoleOpen: false, deliverOpen: false, guidePeaks: null, guidePeaksKey: '',
   voRec: {active: false, stream: null, ctx: null, proc: null, chunks: [], startAt: 0},
+  shortcuts: {preset: 'premiere', source: '', overrides: {}, discovered: [], recId: '', cat: 'all', q: ''},
+  shuttleRate: 1,
 };
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 
@@ -2335,12 +2447,13 @@ function renderOta(s){
 function renderApp(s){
   S.locs = s.locations || []; S.model = !!s.model; S.editor = s.editor || S.editor;
   if (s.theme) applyThemeDom(s.theme);
+  if (s.shortcuts) applyShortcutsConfig(s.shortcuts);
   if (s.extensions) S.extensions = s.extensions;
   if (s.studio) { S.studio = s.studio; renderStudioSidebar(); }
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.3');
+  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.3.4');
   const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
   $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
   renderOta(s);
@@ -2853,7 +2966,7 @@ function paintTrimOverlay(){
     if (hasTrim) {
       const len = Math.max(0.05, (S.trim.out - S.trim.in) / Math.pow(2, (S.pitchSt || 0) / 12));
       pill.className = 'tpill active';
-      pill.innerHTML = `<span>${S.trim.in.toFixed(2)}s–${S.trim.out.toFixed(2)}s (${len.toFixed(2)}s${esc(semiLbl)})</span><button type="button" id="clearTrimBtn" title="Clear trim (x)">×</button>`;
+      pill.innerHTML = `<span>${S.trim.in.toFixed(2)}s–${S.trim.out.toFixed(2)}s (${len.toFixed(2)}s${esc(semiLbl)})</span><button type="button" id="clearTrimBtn" title="Clear trim (${esc(formatBindingHuman(activeBindingFor('search.trim_clear')))})">×</button>`;
       const cb = $('#clearTrimBtn'); if (cb) cb.onclick = () => clearTrim();
     } else if (S.pitchSt) {
       pill.className = 'tpill active';
@@ -2976,7 +3089,7 @@ async function isolateHitAround(aroundSec){
   scheduleSubclipWarmup();
   renderPlayer();
   render();
-  toast(`Isolated hit (${d.dur.toFixed(2)}s) — press d to drop in NLE`, 2400);
+  toast(`Isolated hit (${d.dur.toFixed(2)}s) — press ${formatBindingHuman(activeBindingFor('search.nle_drop'))} to drop in NLE`, 2400);
 }
 $('#pIsolate').onclick = () => isolateHitAround(audio.currentTime || 0);
 $('#pitchDown').onclick = () => setPitch((S.pitchSt || 0) - 1);
@@ -3156,7 +3269,7 @@ async function toggleMiniMode(forceVal){
   setTimeout(() => drawWave(), 80);
   const api = window.pywebview && window.pywebview.api;
   if (api && api.set_mini_mode) { try { await api.set_mini_mode(S.mini, S.floatTop); } catch (e) {} }
-  toast(S.mini ? 'Floating NLE Companion Dock active (⌘\\ to expand)' : 'Full Search FX Workspace');
+  toast(S.mini ? `Floating NLE Companion Dock active (${formatBindingHuman(activeBindingFor('global.mini_dock'))} to expand)` : 'Full Search FX Workspace');
 }
 $('#miniBtn').onclick = () => toggleMiniMode();
 $('#floatPinBtn').onclick = async () => {
@@ -3181,9 +3294,10 @@ async function openEditorSettings(){
     ['fcp', 'Final Cut Pro'],
     ['finder', 'Finder + Clipboard Only'],
   ];
+  const dropKey = esc(formatBindingHuman(activeBindingFor('search.nle_drop')));
   const html = `
     <h3>Editor Workflow · Project SFX &amp; NLE Link</h3>
-    <p>Pin your episode or film SFX folder once. Every sound you drop (<kbd>d</kbd>), trimmed sub-clip, or starred pull copies cleanly into that folder — zero offline media even when your external drive is unplugged.</p>
+    <p>Pin your episode or film SFX folder once. Every sound you drop (<kbd>${dropKey}</kbd>), trimmed sub-clip, or starred pull copies cleanly into that folder — zero offline media even when your external drive is unplugged.</p>
     <div class="pcard" style="margin-bottom:12px">
       <div class="ptop">
         <b>Active Project SFX Folder</b>
@@ -3197,7 +3311,7 @@ async function openEditorSettings(){
       </div>
     </div>
     <div class="pcard" style="margin-bottom:12px">
-      <div class="ptop"><b>1-Click NLE Drop (<kbd>d</kbd>)</b><span class="pbadge">${esc(ed.nle_full_name || 'Finder')}</span></div>
+      <div class="ptop"><b>1-Click NLE Drop (<kbd>${dropKey}</kbd>)</b><span class="pbadge">${esc(ed.nle_full_name || 'Finder')}</span></div>
       <select id="dlgNleTarget" style="margin-top:4px">
         ${nleOpts.map(([k, lbl]) => `<option value="${k}"${(ed.nle_target || 'auto') === k ? ' selected' : ''}>${esc(lbl)}</option>`).join('')}
       </select>
@@ -6774,119 +6888,884 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 if ($('#refreshAppBtn')) $('#refreshAppBtn').onclick = e => refreshWorkspace(!!(e && e.shiftKey));
-document.addEventListener('keydown', e => {
-  if ((e.metaKey || e.ctrlKey) && !e.altKey && (e.key === 'r' || e.key === 'R')) {
-    e.preventDefault();
-    refreshWorkspace(!!e.shiftKey);
+
+// ================================================================== Premiere Pro Keyboard Shortcuts Engine & NLE Importer
+const SHORTCUT_GROUPS = {
+  workspace: 'Global & Workspace',
+  library: 'Library Search, Source Waveform Trimmer & NLE Pulls',
+  studio: 'SearchFX Studio Timeline, Spotting & FX',
+};
+
+const SHORTCUT_DEFS = [
+  // ---- 1. Global & Workspace ----
+  {id: 'global.shortcuts', group: 'workspace', scope: 'global', label: 'Keyboard Shortcuts & NLE Importer', desc: 'Open this sheet to view, customize, or import Premiere / Resolve / FCP shortcuts', premiere: 'Alt+Mod+k', resolve: 'Alt+Mod+k', fcp: 'Alt+Mod+k', classic: 'Mod+/'},
+  {id: 'global.focus_search', group: 'workspace', scope: 'global', label: 'Find / Focus Sound Search', desc: 'Jump cursor straight into the sound & music search bar', premiere: 'Mod+f', resolve: 'Mod+f', fcp: 'Mod+f', classic: '/'},
+  {id: 'global.mode_sfx', group: 'workspace', scope: 'global', label: 'Switch to Sound Effects Library', desc: 'Open the Sound Effects search workspace', premiere: 'Mod+1', resolve: 'Mod+1', fcp: 'Mod+1', classic: 'Mod+1'},
+  {id: 'global.mode_music', group: 'workspace', scope: 'global', label: 'Switch to Music & Score Library', desc: 'Open the Music & Score search workspace', premiere: 'Mod+2', resolve: 'Mod+2', fcp: 'Mod+2', classic: 'Mod+2'},
+  {id: 'global.open_studio', group: 'workspace', scope: 'global', label: 'Switch to SearchFX Studio Timeline', desc: 'Open the 7-track video sound-design, VO & mastering timeline', premiere: 'Mod+3', resolve: 'Mod+3', fcp: 'Mod+3', classic: 'g'},
+  {id: 'global.sidebar', group: 'workspace', scope: 'global', label: 'Toggle Library & Project Sidebar', desc: 'Collapse or expand the left library and Studio project panel', premiere: 'Mod+b', resolve: 'Alt+Mod+b', fcp: 'Alt+Mod+b', classic: 'Mod+b'},
+  {id: 'global.mini_dock', group: 'workspace', scope: 'global', label: 'Toggle Floating NLE Companion Mini-Dock', desc: 'Dock narrow always-on-top strip beside Premiere Pro or DaVinci Resolve', premiere: 'Alt+Mod+m', resolve: 'Alt+Mod+m', fcp: 'Alt+Mod+m', classic: 'Mod+\\'},
+  {id: 'global.refresh', group: 'workspace', scope: 'global', label: 'Refresh Workspace & Studio', desc: 'Re-sync connected sound drives, Studio projects, and active timeline', premiere: 'Mod+r', resolve: 'Mod+r', fcp: 'Mod+r', classic: 'Mod+r'},
+  {id: 'global.hard_reload', group: 'workspace', scope: 'global', label: 'Hard Reload Window', desc: 'Full window and WebAudio graph reload', premiere: 'Shift+Mod+r', resolve: 'Shift+Mod+r', fcp: 'Shift+Mod+r', classic: 'Shift+Mod+r'},
+
+  // ---- 2. Library Search, Source Waveform Trimmer & NLE Pulls ----
+  {id: 'search.play_pause', group: 'library', scope: 'search', label: 'Play / Stop Toggle', desc: 'Start or stop auditioning the selected sound', premiere: 'Space', resolve: 'Space', fcp: 'Space', classic: 'Space'},
+  {id: 'search.shuttle_left', group: 'library', scope: 'search', label: 'Shuttle / Step Backward (J)', desc: 'Jump waveform backward 2.5 seconds during audition', premiere: 'j', resolve: 'j', fcp: 'j', classic: 'j'},
+  {id: 'search.shuttle_stop', group: 'library', scope: 'search', label: 'Shuttle Stop (K)', desc: 'Pause audition immediately and reset shuttle speed to 1×', premiere: 'k', resolve: 'k', fcp: 'k', classic: 'k'},
+  {id: 'search.shuttle_right', group: 'library', scope: 'search', label: 'Shuttle Forward 1× → 1.5× → 2× → 3× (L)', desc: 'Play forward or tap repeatedly to fast-audition long ambiences & music', premiere: 'l', resolve: 'l', fcp: 'l', classic: 'Shift+l'},
+  {id: 'search.prev', group: 'library', scope: 'search', label: 'Previous Sound Result', desc: 'Move up in the search results list', premiere: 'ArrowUp', resolve: 'ArrowUp', fcp: 'ArrowUp', classic: 'ArrowUp'},
+  {id: 'search.next', group: 'library', scope: 'search', label: 'Next Sound Result', desc: 'Move down in the search results list (auto-plays when enabled)', premiere: 'ArrowDown', resolve: 'ArrowDown', fcp: 'ArrowDown', classic: 'ArrowDown'},
+  {id: 'search.scrub_back', group: 'library', scope: 'search', label: 'Step Waveform Left', desc: 'Scrub backward along the audio waveform (Shift for 5× jump)', premiere: 'ArrowLeft', resolve: 'ArrowLeft', fcp: 'ArrowLeft', classic: 'ArrowLeft'},
+  {id: 'search.scrub_fwd', group: 'library', scope: 'search', label: 'Step Waveform Right', desc: 'Scrub forward along the audio waveform (Shift for 5× jump)', premiere: 'ArrowRight', resolve: 'ArrowRight', fcp: 'ArrowRight', classic: 'ArrowRight'},
+  {id: 'search.trim_in', group: 'library', scope: 'search', label: 'Mark Sub-Clip In', desc: 'Set sub-clip In point at current waveform position', premiere: 'i', resolve: 'i', fcp: 'i', classic: 'i'},
+  {id: 'search.trim_out', group: 'library', scope: 'search', label: 'Mark Sub-Clip Out', desc: 'Set sub-clip Out point at current waveform position', premiere: 'o', resolve: 'o', fcp: 'o', classic: 'o'},
+  {id: 'search.trim_clear', group: 'library', scope: 'search', label: 'Clear In and Out (& Pitch)', desc: 'Reset sub-clip In/Out handles and varispeed pitch to full original', premiere: 'Alt+x', resolve: 'Alt+x', fcp: 'Alt+x', classic: 'x'},
+  {id: 'search.goto_in', group: 'library', scope: 'search', label: 'Go to In Point', desc: 'Jump playhead directly to Sub-Clip In point and audition', premiere: 'Shift+i', resolve: 'Shift+i', fcp: 'Shift+i', classic: 'Shift+i'},
+  {id: 'search.goto_out', group: 'library', scope: 'search', label: 'Go to Out Point', desc: 'Jump playhead near Sub-Clip Out point', premiere: 'Shift+o', resolve: 'Shift+o', fcp: 'Shift+o', classic: 'Shift+o'},
+  {id: 'search.loop', group: 'library', scope: 'search', label: 'Toggle Loop Playback', desc: 'Loop full sound or active In/Out sub-clip continuously', premiere: 'Mod+l', resolve: 'Mod+l', fcp: 'Mod+l', classic: 'l'},
+  {id: 'search.pitch_down', group: 'library', scope: 'search', label: 'Varispeed Pitch Down (-1 st)', desc: 'Shift audition & sub-clip pitch down 1 semitone', premiere: '[', resolve: '[', fcp: '[', classic: '['},
+  {id: 'search.pitch_up', group: 'library', scope: 'search', label: 'Varispeed Pitch Up (+1 st)', desc: 'Shift audition & sub-clip pitch up 1 semitone', premiere: ']', resolve: ']', fcp: ']', classic: ']'},
+  {id: 'search.nle_drop', group: 'library', scope: 'search', label: 'Overwrite / Send to Premiere or Resolve', desc: 'Copy WAV or trimmed sub-clip to Project SFX folder & send to NLE', premiere: '.', resolve: 'F10', fcp: 'e', classic: 'd'},
+  {id: 'search.nle_insert', group: 'library', scope: 'search', label: 'Insert onto Active SearchFX Studio Timeline', desc: 'Place selected sound directly onto your active Studio episode at playhead', premiere: ',', resolve: 'F9', fcp: 'w', classic: ','},
+  {id: 'search.copy_file', group: 'library', scope: 'search', label: 'Copy Audio WAV File to Clipboard', desc: 'Copy actual WAV file for Cmd+V / Ctrl+V into Premiere, Resolve, or Finder', premiere: 'f', resolve: 'f', fcp: 'f', classic: 'f'},
+  {id: 'search.reveal', group: 'library', scope: 'search', label: 'Reveal in Finder / File Explorer', desc: 'Highlight the original sound file on disk', premiere: 'Enter', resolve: 'Enter', fcp: 'Enter', classic: 'Enter'},
+  {id: 'search.star_pull', group: 'library', scope: 'search', label: 'Star / Unstar for Pulls', desc: 'Add or remove sound from your episode Pulls shortlist', premiere: 'p', resolve: 'p', fcp: 'p', classic: 'p'},
+  {id: 'search.view_pulls', group: 'library', scope: 'search', label: 'View Starred Pulls Shortlist', desc: 'Show all shortlisted sounds across SFX and Music', premiere: 'v', resolve: 'v', fcp: 'v', classic: 'v'},
+  {id: 'search.similar', group: 'library', scope: 'search', label: 'Find Acoustically Similar Sounds', desc: 'Search by ear for recordings that sound like the selected file', premiere: 's', resolve: 's', fcp: 's', classic: 's'},
+  {id: 'search.mute', group: 'library', scope: 'search', label: 'Mute / Unmute Audition Player', desc: 'Toggle audition monitor mute', premiere: 'm', resolve: 'm', fcp: 'm', classic: 'm'},
+  {id: 'search.home', group: 'library', scope: 'search', label: 'Clear Search & Filters', desc: 'Reset search query and active filters', premiere: 'h', resolve: 'h', fcp: 'h', classic: 'h'},
+
+  // ---- 3. SearchFX Studio Timeline, Spotting & FX ----
+  {id: 'studio.play_pause', group: 'studio', scope: 'studio', label: 'Play / Stop Video & 7-Track Mix', desc: 'Audition video synced with live SFX, VO, Music & 8-module FX', premiere: 'Space', resolve: 'Space', fcp: 'Space', classic: 'Space'},
+  {id: 'studio.shuttle_left', group: 'studio', scope: 'studio', label: 'Shuttle / Step Back 1 Second (J)', desc: 'Pause fast shuttle or step timeline playhead back 1 second', premiere: 'j', resolve: 'j', fcp: 'j', classic: 'j'},
+  {id: 'studio.shuttle_stop', group: 'studio', scope: 'studio', label: 'Shuttle Stop (K)', desc: 'Stop timeline playback immediately and reset shuttle rate to 1×', premiere: 'k', resolve: 'k', fcp: 'k', classic: 'k'},
+  {id: 'studio.shuttle_right', group: 'studio', scope: 'studio', label: 'Shuttle Forward 1× → 1.5× → 2× (L)', desc: 'Play timeline or tap repeatedly for 1.5× / 2× review shuttle', premiere: 'l', resolve: 'l', fcp: 'l', classic: 'l'},
+  {id: 'studio.frame_back', group: 'studio', scope: 'studio', label: 'Step Back 1 Frame', desc: 'Nudge playhead 1 video frame left', premiere: 'ArrowLeft', resolve: 'ArrowLeft', fcp: 'ArrowLeft', classic: 'ArrowLeft'},
+  {id: 'studio.frame_fwd', group: 'studio', scope: 'studio', label: 'Step Forward 1 Frame', desc: 'Nudge playhead 1 video frame right', premiere: 'ArrowRight', resolve: 'ArrowRight', fcp: 'ArrowRight', classic: 'ArrowRight'},
+  {id: 'studio.frame_back_many', group: 'studio', scope: 'studio', label: 'Step Back 5 Frames', desc: 'Jump playhead 5 frames backward (Premiere Many-Frames step)', premiere: 'Shift+ArrowLeft', resolve: 'Shift+ArrowLeft', fcp: 'Shift+ArrowLeft', classic: 'Shift+ArrowLeft'},
+  {id: 'studio.frame_fwd_many', group: 'studio', scope: 'studio', label: 'Step Forward 5 Frames', desc: 'Jump playhead 5 frames forward', premiere: 'Shift+ArrowRight', resolve: 'Shift+ArrowRight', fcp: 'Shift+ArrowRight', classic: 'Shift+ArrowRight'},
+  {id: 'studio.prev_cue', group: 'studio', scope: 'studio', label: 'Go to Previous Edit / Cue', desc: 'Select and audition the previous sound cue on the timeline', premiere: 'ArrowUp', resolve: 'ArrowUp', fcp: 'ArrowUp', classic: 'ArrowUp'},
+  {id: 'studio.next_cue', group: 'studio', scope: 'studio', label: 'Go to Next Edit / Cue', desc: 'Select and audition the next sound cue on the timeline', premiere: 'ArrowDown', resolve: 'ArrowDown', fcp: 'ArrowDown', classic: 'ArrowDown'},
+  {id: 'studio.split', group: 'studio', scope: 'studio', label: 'Add Edit (Razor Split at Playhead)', desc: 'Split selected timeline clip at the red playhead', premiere: 'Mod+k', resolve: 'Mod+b', fcp: 'Mod+b', classic: 'x'},
+  {id: 'studio.delete_clip', group: 'studio', scope: 'studio', label: 'Delete Selected Timeline Clip', desc: 'Remove selected cue from the episode timeline (Undo-safe)', premiere: 'Backspace', resolve: 'Backspace', fcp: 'Backspace', classic: 'Backspace'},
+  {id: 'studio.duplicate_clip', group: 'studio', scope: 'studio', label: 'Duplicate Selected Clip', desc: 'Duplicate selected timeline clip after its out point', premiere: 'Shift+Mod+/', resolve: 'Mod+d', fcp: 'Alt+d', classic: 'Mod+d'},
+  {id: 'studio.toggle_mute_clip', group: 'studio', scope: 'studio', label: 'Enable / Mute Selected Clip', desc: 'Toggle mute on the selected timeline cue', premiere: 'Shift+Mod+e', resolve: 'd', fcp: 'v', classic: 'Shift+e'},
+  {id: 'studio.vol_down', group: 'studio', scope: 'studio', label: 'Decrease Clip Volume (-1 dB)', desc: 'Lower selected timeline clip gain by 1 dB', premiere: '[', resolve: 'Alt+-', fcp: 'Ctrl+-', classic: '['},
+  {id: 'studio.vol_up', group: 'studio', scope: 'studio', label: 'Increase Clip Volume (+1 dB)', desc: 'Raise selected timeline clip gain by 1 dB', premiere: ']', resolve: 'Alt+=', fcp: 'Ctrl+=', classic: ']'},
+  {id: 'studio.add_marker', group: 'studio', scope: 'studio', label: 'Add Marker at Playhead', desc: 'Drop a color-coded SMPTE marker & director note on the timeline ruler', premiere: 'm', resolve: 'm', fcp: 'm', classic: 'Shift+m'},
+  {id: 'studio.next_marker', group: 'studio', scope: 'studio', label: 'Go to Next Marker', desc: 'Jump playhead directly to the next SMPTE timeline marker', premiere: 'Shift+m', resolve: 'Shift+ArrowDown', fcp: "Ctrl+'", classic: "Alt+m"},
+  {id: 'studio.zoom_in', group: 'studio', scope: 'studio', label: 'Zoom Timeline In', desc: 'Expand horizontal timeline magnification', premiere: '=', resolve: 'Mod+=', fcp: 'Mod+=', classic: '='},
+  {id: 'studio.zoom_out', group: 'studio', scope: 'studio', label: 'Zoom Timeline Out', desc: 'Zoom out horizontal timeline view', premiere: '-', resolve: 'Mod+-', fcp: 'Mod+-', classic: '-'},
+  {id: 'studio.zoom_fit', group: 'studio', scope: 'studio', label: 'Zoom to Sequence (Fit Timeline)', desc: 'Fit entire episode duration cleanly in the timeline window', premiere: '\\', resolve: 'Shift+z', fcp: 'Shift+z', classic: '\\'},
+  {id: 'studio.maximize_monitor', group: 'studio', scope: 'studio', label: 'Maximize / Expand Monitor Deck', desc: 'Toggle enlarged video monitor & timeline stage', premiere: '`', resolve: '`', fcp: '`', classic: '`'},
+  {id: 'studio.import_media', group: 'studio', scope: 'studio', label: 'Import Video Cut or VO Audio', desc: 'Choose a video cut to spot or import a Voice-Over file', premiere: 'Mod+i', resolve: 'Mod+i', fcp: 'Mod+i', classic: 'Shift+Mod+i'},
+  {id: 'studio.fx_inspector', group: 'studio', scope: 'studio', label: 'Toggle Effect Controls (FX Inspector)', desc: 'Open or close the 8-module Reverb, Echo, EQ & Worldizer drawer', premiere: 'Shift+5', resolve: 'Shift+5', fcp: 'Mod+4', classic: 'Mod+i'},
+  {id: 'studio.mix_console', group: 'studio', scope: 'studio', label: 'Toggle Audio Track Mixer (6-Bus Console)', desc: 'Open or close faders, Voice-Pocket ducking & live LUFS radar', premiere: 'Shift+6', resolve: 'Shift+6', fcp: 'Mod+6', classic: 'Shift+6'},
+  {id: 'studio.fx_copy', group: 'studio', scope: 'studio', label: 'Copy FX Attributes', desc: 'Copy all 8 FX module parameters from active clip or track bus', premiere: 'Alt+Mod+c', resolve: 'Alt+Mod+c', fcp: 'Alt+Mod+c', classic: 'Alt+Mod+c'},
+  {id: 'studio.fx_paste', group: 'studio', scope: 'studio', label: 'Paste FX Attributes', desc: 'Paste copied FX chain onto selected clip or all marked clips', premiere: 'Alt+Mod+v', resolve: 'Alt+v', fcp: 'Alt+Mod+v', classic: 'Alt+Mod+v'},
+  {id: 'studio.next_alt', group: 'studio', scope: 'studio', label: 'Cycle Next AI Sound Alternative', desc: 'Audition next matching take from library (peak-aligned to hit)', premiere: 'n', resolve: 'n', fcp: 'n', classic: 'n'},
+  {id: 'studio.prev_alt', group: 'studio', scope: 'studio', label: 'Cycle Previous AI Sound Alternative', desc: 'Step back to previous matching sound take', premiere: 'Shift+n', resolve: 'Shift+n', fcp: 'Shift+n', classic: 'b'},
+  {id: 'studio.describe_change', group: 'studio', scope: 'studio', label: 'Describe AI Sound Replacement', desc: 'Re-direct selected or marked cues in plain English', premiere: 'e', resolve: 'e', fcp: 'r', classic: 'c'},
+  {id: 'studio.mark_pin', group: 'studio', scope: 'studio', label: 'Flag / Mark Spot Pin', desc: 'Toggle yellow flag mark on selected cue or drop pin at playhead', premiere: 'f', resolve: 'f', fcp: 'f', classic: 'm'},
+  {id: 'studio.approve_next', group: 'studio', scope: 'studio', label: 'Approve Cue & Jump to Next', desc: 'Mark cue approved and step to next cue (Rapid Pass)', premiere: 'Enter', resolve: 'Enter', fcp: 'Enter', classic: 'Enter'},
+  {id: 'studio.undo', group: 'studio', scope: 'studio', label: 'Undo Timeline / FX Edit', desc: 'Step backward up to 30 Studio timeline or FX edits', premiere: 'Mod+z', resolve: 'Mod+z', fcp: 'Mod+z', classic: 'Mod+z'},
+  {id: 'studio.redo', group: 'studio', scope: 'studio', label: 'Redo Timeline / FX Edit', desc: 'Re-apply last undone Studio edit', premiere: 'Shift+Mod+z', resolve: 'Shift+Mod+z', fcp: 'Shift+Mod+z', classic: 'Shift+Mod+z'},
+];
+
+const SHORTCUT_BY_ID = Object.fromEntries(SHORTCUT_DEFS.map(d => [d.id, d]));
+const PRESET_LABELS = {
+  premiere: 'Adobe Premiere Pro (Default)',
+  resolve: 'DaVinci Resolve',
+  fcp: 'Final Cut Pro',
+  classic: 'Search FX Classic',
+};
+
+function loadCachedShortcuts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('searchfx.shortcuts') || 'null');
+    if (raw && typeof raw === 'object') {
+      if (raw.preset && PRESET_LABELS[raw.preset]) S.shortcuts.preset = raw.preset;
+      if (typeof raw.source === 'string') S.shortcuts.source = raw.source;
+      if (raw.overrides && typeof raw.overrides === 'object') S.shortcuts.overrides = Object.assign({}, raw.overrides);
+    }
+  } catch (e) {}
+}
+loadCachedShortcuts();
+
+function cacheShortcutsLocal() {
+  try {
+    localStorage.setItem('searchfx.shortcuts', JSON.stringify({
+      preset: S.shortcuts.preset,
+      source: S.shortcuts.source,
+      overrides: S.shortcuts.overrides,
+    }));
+  } catch (e) {}
+}
+
+function defaultBindingFor(def, preset) {
+  const p = preset || S.shortcuts.preset || 'premiere';
+  return def[p] != null ? def[p] : def.premiere;
+}
+
+function activeBindingFor(id) {
+  const def = SHORTCUT_BY_ID[id];
+  if (!def) return '';
+  const ov = S.shortcuts.overrides || {};
+  if (Object.prototype.hasOwnProperty.call(ov, id)) return String(ov[id] || '');
+  return defaultBindingFor(def);
+}
+
+function formatBindingHuman(binding) {
+  const b = String(binding || '').trim();
+  if (!b) return 'Unbound';
+  const parts = b.split('+').filter(Boolean);
+  const keyMap = {
+    ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+    Space: 'Space', Enter: 'Enter', Backspace: 'Delete', Delete: 'Fwd Del', Escape: 'Esc',
+  };
+  if (!IS_WIN) {
+    const out = [];
+    if (parts.includes('Ctrl')) out.push('⌃');
+    if (parts.includes('Alt')) out.push('⌥');
+    if (parts.includes('Shift')) out.push('⇧');
+    if (parts.includes('Mod')) out.push('⌘');
+    const last = parts[parts.length - 1];
+    if (!['Mod', 'Alt', 'Shift', 'Ctrl'].includes(last)) {
+      out.push(keyMap[last] || (last.length === 1 ? last.toUpperCase() : last));
+    }
+    return out.join('');
+  }
+  const out = [];
+  if (parts.includes('Mod') || parts.includes('Ctrl')) out.push('Ctrl');
+  if (parts.includes('Alt')) out.push('Alt');
+  if (parts.includes('Shift')) out.push('Shift');
+  const last = parts[parts.length - 1];
+  if (!['Mod', 'Alt', 'Shift', 'Ctrl'].includes(last)) {
+    const winKeyMap = Object.assign({}, keyMap, {Backspace: 'Backspace', Delete: 'Del'});
+    out.push(winKeyMap[last] || (last.length === 1 ? last.toUpperCase() : last));
+  }
+  return out.join('+');
+}
+
+function eventToBinding(e) {
+  if (!e || ['Meta', 'Control', 'Alt', 'Shift', 'CapsLock'].includes(e.key)) return '';
+  const mods = [];
+  const hasMod = IS_WIN ? e.ctrlKey : e.metaKey;
+  const hasRawCtrl = !IS_WIN && e.ctrlKey && !e.metaKey;
+  if (e.altKey) mods.push('Alt');
+  let key = e.key;
+  // On macOS, Option+letter produces accented characters in e.key (e.g. Option+K -> '˚', Option+X -> '≈')!
+  // Always recover the physical key from e.code when Alt/Mod is held!
+  if (e.code) {
+    if (/^Key([A-Z])$/.test(e.code)) key = e.code.slice(3).toLowerCase();
+    else if (/^Digit([0-9])$/.test(e.code)) key = e.code.slice(5);
+    else {
+      const codeMap = {
+        Space: 'Space', Slash: '/', Backslash: '\\', Period: '.', Comma: ',',
+        Semicolon: ';', Quote: "'", Backquote: '`', BracketLeft: '[', BracketRight: ']',
+        Minus: '-', Equal: '=', Backspace: 'Backspace', Delete: 'Delete', Enter: 'Enter',
+        NumpadEnter: 'Enter', Tab: 'Tab', Escape: 'Escape',
+        ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight', ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown',
+        Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
+      };
+      if (codeMap[e.code]) key = codeMap[e.code];
+    }
+  }
+  if (key === ' ') key = 'Space';
+  else if (key.length === 1 && /[A-Za-z]/.test(key)) key = key.toLowerCase();
+  if (e.shiftKey) mods.push('Shift');
+  if (hasMod || hasRawCtrl) mods.push('Mod');
+  return [...mods, key].join('+');
+}
+
+function syncShortcutHintsDom() {
+  const h = id => formatBindingHuman(activeBindingFor(id));
+  const setT = (sel, base, id) => {
+    const el = $(sel);
+    if (el) el.setAttribute('title', `${platText(base)} (${h(id)})`);
+  };
+  setT('#shortcutsBtn', 'Keyboard Shortcuts & NLE Importer', 'global.shortcuts');
+  setT('#sideToggleBtn', 'Toggle Sidebar', 'global.sidebar');
+  setT('#miniBtn', 'Toggle compact NLE Companion Dock', 'global.mini_dock');
+  setT('#refreshAppBtn', 'Refresh Workspace & Studio', 'global.refresh');
+  setT('#stFxBtn', 'Toggle Effect Controls & FX Inspector', 'studio.fx_inspector');
+  setT('#stConsoleBtn', 'Toggle Audio Track Mixer & LUFS Radar', 'studio.mix_console');
+  setT('#stUndoBtn', 'Undo timeline edit', 'studio.undo');
+  setT('#stRedoBtn', 'Redo timeline edit', 'studio.redo');
+  setT('#stSplitBtn', 'Add Edit / Split selected clip at playhead', 'studio.split');
+  setT('#stDupBtn', 'Duplicate selected clip', 'studio.duplicate_clip');
+  setT('#stAddMarkerBtn', 'Add SMPTE marker at playhead', 'studio.add_marker');
+  setT('#stZoomFit', 'Zoom to Sequence / Fit entire timeline', 'studio.zoom_fit');
+  setT('#fxCopyBtn', 'Copy FX Attributes', 'studio.fx_copy');
+  setT('#fxPasteBtn', 'Paste FX Attributes', 'studio.fx_paste');
+  setT('#pDropNle', 'Overwrite / Send to Premiere or Resolve', 'search.nle_drop');
+  setT('#pMute', 'Mute', 'search.mute');
+  setT('#pullsBtn', 'Show starred pulls shortlist', 'search.view_pulls');
+  setT('#home', 'Clear search and filters', 'search.home');
+  const mSfx = document.querySelector('.mode[data-kind="sfx"]');
+  const mMus = document.querySelector('.mode[data-kind="music"]');
+  const mVid = document.querySelector('.mode[data-kind="video"]');
+  if (mSfx) mSfx.setAttribute('title', `Sound Effects Library (${h('global.mode_sfx')})`);
+  if (mMus) mMus.setAttribute('title', `Music & Score Library (${h('global.mode_music')})`);
+  if (mVid) mVid.setAttribute('title', `SearchFX Studio — Video Sound, VO & Mastering Suite (${h('global.open_studio')})`);
+  const ek = $('#emptyKeysHint');
+  if (ek) {
+    ek.innerHTML =
+      `<div class="krow"><span><kbd>${esc(h('search.prev'))}</kbd><kbd>${esc(h('search.next'))}</kbd> browse</span>` +
+      `<span><kbd>${esc(h('search.play_pause'))}</kbd> / <kbd>${esc(h('search.shuttle_left'))}</kbd><kbd>${esc(h('search.shuttle_stop'))}</kbd><kbd>${esc(h('search.shuttle_right'))}</kbd> shuttle</span>` +
+      `<span><kbd>${esc(h('search.trim_in'))}</kbd><kbd>${esc(h('search.trim_out'))}</kbd> in/out</span>` +
+      `<span><kbd>${esc(h('search.nle_drop'))}</kbd> overwrite to NLE</span>` +
+      `<span><kbd>${esc(h('global.shortcuts'))}</kbd> shortcuts</span></div>` +
+      `<div class="krow"><span><kbd>${esc(h('search.star_pull'))}</kbd> star pull</span>` +
+      `<span><kbd>${esc(h('search.view_pulls'))}</kbd> pulls</span>` +
+      `<span><kbd>${esc(h('search.copy_file'))}</kbd> copy WAV</span>` +
+      `<span><kbd>${esc(h('search.similar'))}</kbd> similar</span>` +
+      `<span><kbd>${esc(h('global.mode_sfx'))}</kbd> <kbd>${esc(h('global.mode_music'))}</kbd> <kbd>${esc(h('global.open_studio'))}</kbd> sfx / music / studio</span></div>`;
+  }
+}
+
+function applyShortcutsConfig(sc) {
+  if (!sc || typeof sc !== 'object') return;
+  if (sc.preset && PRESET_LABELS[sc.preset]) S.shortcuts.preset = sc.preset;
+  if (typeof sc.source === 'string') S.shortcuts.source = sc.source;
+  if (sc.overrides && typeof sc.overrides === 'object') S.shortcuts.overrides = Object.assign({}, sc.overrides);
+  cacheShortcutsLocal();
+  syncShortcutHintsDom();
+  if (!$('#shortcutsModal').hidden) renderShortcutsSheet();
+}
+syncShortcutHintsDom();
+
+async function saveShortcutsRemote(payload) {
+  cacheShortcutsLocal();
+  syncShortcutHintsDom();
+  try {
+    const r = await fetch('/api/shortcuts', {method: 'POST', body: JSON.stringify(Object.assign({action: 'set'}, payload))});
+    const d = await r.json();
+    if (d && d.ok && d.shortcuts) applyShortcutsConfig(d.shortcuts);
+  } catch (e) {}
+}
+
+function scopesOverlap(a, b) {
+  return a === b || a === 'global' || b === 'global';
+}
+
+async function assignCustomShortcut(actionId, newBinding) {
+  const targetDef = SHORTCUT_BY_ID[actionId];
+  if (!targetDef) return;
+  const patch = {};
+  let displaced = '';
+  if (newBinding) {
+    for (const d of SHORTCUT_DEFS) {
+      if (d.id === actionId || !scopesOverlap(d.scope, targetDef.scope)) continue;
+      if (activeBindingFor(d.id).toLowerCase() === newBinding.toLowerCase()) {
+        patch[d.id] = '';
+        displaced = d.label;
+      }
+    }
+  }
+  const defBind = defaultBindingFor(targetDef);
+  patch[actionId] = (newBinding === defBind && !displaced) ? '__DEFAULT__' : newBinding;
+  if (patch[actionId] === '__DEFAULT__') delete S.shortcuts.overrides[actionId];
+  else S.shortcuts.overrides[actionId] = newBinding;
+  for (const [k, v] of Object.entries(patch)) {
+    if (k !== actionId) S.shortcuts.overrides[k] = v;
+  }
+  S.shortcuts.recId = '';
+  renderShortcutsSheet();
+  await saveShortcutsRemote({overrides: patch, merge: true});
+  if (!newBinding) toast(`Cleared shortcut for "${targetDef.label}"`);
+  else if (displaced) toast(`Bound ${formatBindingHuman(newBinding)} to "${targetDef.label}" (unbound "${displaced}")`, 2800);
+  else toast(`Bound ${formatBindingHuman(newBinding)} to "${targetDef.label}"`);
+}
+
+function renderShortcutsSheet() {
+  const preset = S.shortcuts.preset || 'premiere';
+  const ovCount = Object.keys(S.shortcuts.overrides || {}).filter(id => {
+    const def = SHORTCUT_BY_ID[id];
+    return def && activeBindingFor(id) !== defaultBindingFor(def, preset);
+  }).length;
+  const srcTxt = S.shortcuts.source
+    ? `${S.shortcuts.source}${ovCount ? ` · ${ovCount} customized` : ''}`
+    : `${PRESET_LABELS[preset] || 'Premiere Pro'}${ovCount ? ` · ${ovCount} customized` : ''}`;
+  $('#ksActiveBadge').textContent = srcTxt;
+
+  document.querySelectorAll('#ksPresetTabs .ks-pbtn').forEach(b => {
+    b.classList.toggle('on', b.dataset.preset === preset && !S.shortcuts.source);
+  });
+  document.querySelectorAll('#ksCatTabs .ks-tab').forEach(b => {
+    b.classList.toggle('on', b.dataset.cat === (S.shortcuts.cat || 'all'));
+  });
+
+  const disc = S.shortcuts.discovered || [];
+  const dw = $('#ksDiscoveredWrap');
+  if (disc.length) {
+    dw.hidden = false;
+    $('#ksDiscoveredList').innerHTML = disc.map((pr, idx) =>
+      `<button type="button" class="ks-dchip" data-didx="${idx}" title="${esc(pr.app)} — Click to import into Search FX">` +
+      `<span>${esc(pr.name)}</span><span class="ktag">${esc(pr.custom ? 'Your Custom NLE' : 'NLE Preset')}</span></button>`
+    ).join('');
+  } else {
+    dw.hidden = true;
+  }
+
+  const q = (S.shortcuts.q || '').trim().toLowerCase();
+  const cat = S.shortcuts.cat || 'all';
+  const groupsHtml = [];
+  for (const [gk, gTitle] of Object.entries(SHORTCUT_GROUPS)) {
+    if (cat !== 'all' && cat !== 'modified' && cat !== gk) continue;
+    const rows = SHORTCUT_DEFS.filter(d => {
+      if (d.group !== gk) return false;
+      const cur = activeBindingFor(d.id);
+      const isMod = cur !== defaultBindingFor(d, preset);
+      if (cat === 'modified' && !isMod) return false;
+      if (!q) return true;
+      const hum = formatBindingHuman(cur).toLowerCase();
+      return d.label.toLowerCase().includes(q) || d.desc.toLowerCase().includes(q) || cur.toLowerCase().includes(q) || hum.includes(q);
+    });
+    if (!rows.length) continue;
+    groupsHtml.push(`<div class="ks-sec-hdr">${esc(gTitle)} (${rows.length})</div>`);
+    for (const d of rows) {
+      const cur = activeBindingFor(d.id);
+      const isMod = cur !== defaultBindingFor(d, preset);
+      const isRec = S.shortcuts.recId === d.id;
+      const capLbl = isRec ? 'Press keys…' : formatBindingHuman(cur);
+      groupsHtml.push(
+        `<div class="ks-row" data-ksid="${esc(d.id)}">` +
+          `<div class="ks-info">` +
+            `<div class="ks-name">${isMod ? '<span class="ks-mod-dot" title="Modified from preset default"></span>' : ''}<span>${esc(d.label)}</span></div>` +
+            `<div class="ks-desc">${esc(platText(d.desc))}</div>` +
+          `</div>` +
+          `<div class="ks-bind">` +
+            `${isMod ? `<button type="button" class="ks-rst" data-ksrst="${esc(d.id)}" title="Reset to ${esc(formatBindingHuman(defaultBindingFor(d, preset)))}">Reset</button>` : ''}` +
+            `<button type="button" class="ks-cap${isRec ? ' rec' : ''}${!cur && !isRec ? ' empty' : ''}" data-kscap="${esc(d.id)}" title="Click then press new key combination">${esc(capLbl)}</button>` +
+          `</div>` +
+        `</div>`
+      );
+    }
+  }
+  $('#ksList').innerHTML = groupsHtml.length
+    ? groupsHtml.join('')
+    : `<div style="padding:28px 12px;text-align:center;color:var(--mute);font:400 13.5px/1.5 var(--body)">No shortcuts match your filter.</div>`;
+}
+
+async function openShortcutsSheet() {
+  S.shortcuts.recId = '';
+  $('#shortcutsModal').hidden = false;
+  renderShortcutsSheet();
+  try {
+    const r = await fetch('/api/shortcuts', {method: 'POST', body: JSON.stringify({action: 'discover'})});
+    const d = await r.json();
+    if (d && d.ok) {
+      S.shortcuts.discovered = d.discovered || [];
+      if (d.shortcuts) applyShortcutsConfig(d.shortcuts);
+      else renderShortcutsSheet();
+    }
+  } catch (e) {}
+  setTimeout(() => { const inp = $('#ksSearchInput'); if (inp) inp.focus(); }, 40);
+}
+window.openShortcutsSheet = openShortcutsSheet;
+
+function closeShortcutsSheet() {
+  S.shortcuts.recId = '';
+  $('#shortcutsModal').hidden = true;
+}
+
+if ($('#shortcutsBtn')) $('#shortcutsBtn').onclick = () => openShortcutsSheet();
+$('#ksCloseBtn').onclick = closeShortcutsSheet;
+$('#ksDoneBtn').onclick = closeShortcutsSheet;
+$('#shortcutsModal').addEventListener('mousedown', e => { if (e.target.id === 'shortcutsModal') closeShortcutsSheet(); });
+
+$('#ksSearchInput').addEventListener('input', e => {
+  S.shortcuts.q = e.target.value || '';
+  renderShortcutsSheet();
+});
+$('#ksCatTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]');
+  if (!b) return;
+  S.shortcuts.cat = b.dataset.cat;
+  renderShortcutsSheet();
+});
+$('#ksPresetTabs').addEventListener('click', async e => {
+  const b = e.target.closest('[data-preset]');
+  if (!b) return;
+  const p = b.dataset.preset;
+  S.shortcuts.preset = p;
+  S.shortcuts.source = '';
+  S.shortcuts.overrides = {};
+  S.shortcuts.recId = '';
+  renderShortcutsSheet();
+  await saveShortcutsRemote({preset: p, overrides: {}, merge: false, source: ''});
+  toast(`Switched to ${PRESET_LABELS[p]} shortcuts`);
+});
+$('#ksResetAllBtn').onclick = async () => {
+  S.shortcuts.source = '';
+  S.shortcuts.overrides = {};
+  S.shortcuts.recId = '';
+  renderShortcutsSheet();
+  try {
+    const r = await fetch('/api/shortcuts', {method: 'POST', body: JSON.stringify({action: 'reset', preset: S.shortcuts.preset})});
+    const d = await r.json();
+    if (d && d.ok && d.shortcuts) applyShortcutsConfig(d.shortcuts);
+  } catch (e) {}
+  toast(`Reset all shortcuts to ${PRESET_LABELS[S.shortcuts.preset] || 'Premiere Pro'} defaults`);
+};
+$('#ksList').addEventListener('click', async e => {
+  const cap = e.target.closest('[data-kscap]');
+  if (cap) {
+    const id = cap.dataset.kscap;
+    S.shortcuts.recId = (S.shortcuts.recId === id) ? '' : id;
+    renderShortcutsSheet();
     return;
   }
-  if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'i' || e.key === 'I') && S.view === 'video') {
-    e.preventDefault(); toggleFxInspector(); return;
+  const rst = e.target.closest('[data-ksrst]');
+  if (rst) {
+    const id = rst.dataset.ksrst;
+    delete S.shortcuts.overrides[id];
+    renderShortcutsSheet();
+    await saveShortcutsRemote({overrides: {[id]: '__DEFAULT__'}, merge: true});
+    toast(`Restored default shortcut for "${(SHORTCUT_BY_ID[id] || {}).label || id}"`);
   }
-  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'c' || e.key === 'C' || e.code === 'KeyC') && S.view === 'video') {
-    e.preventDefault(); $('#fxCopyBtn').click(); return;
-  }
-  if ((e.metaKey || e.ctrlKey) && e.altKey && (e.key === 'v' || e.key === 'V' || e.code === 'KeyV') && S.view === 'video') {
-    e.preventDefault(); $('#fxPasteBtn').click(); return;
-  }
-  if ((e.metaKey || e.ctrlKey) && ((e.key === 'z' || e.key === 'Z') || (!e.shiftKey && (e.key === 'y' || e.key === 'Y'))) && S.view === 'video') {
-    const tag = document.activeElement && document.activeElement.tagName;
-    if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
-      e.preventDefault();
-      const isRedo = e.shiftKey || e.key === 'y' || e.key === 'Y';
-      studioPost({action: isRedo ? 'redo' : 'undo'}).then(d => { if (d && d.ok) toast(isRedo ? 'Redo' : 'Undo'); });
-      return;
+});
+$('#ksDiscoveredList').addEventListener('click', async e => {
+  const chip = e.target.closest('[data-didx]');
+  if (!chip) return;
+  const idx = +chip.dataset.didx;
+  try {
+    const r = await fetch('/api/shortcuts', {method: 'POST', body: JSON.stringify({action: 'import_discovered', index: idx})});
+    const d = await r.json();
+    if (d && d.ok && d.shortcuts) {
+      applyShortcutsConfig(d.shortcuts);
+      toast(`Imported ${d.imported.mapped_count} shortcuts from ${d.imported.source_name}`, 3200);
+    } else if (d && d.error) {
+      infoBox('Shortcut Import Failed', d.error);
     }
+  } catch (err) {
+    infoBox('Shortcut Import Failed', String(err));
   }
-  if ((e.metaKey || e.ctrlKey) && (e.key === 'b' || e.key === 'B') && !e.shiftKey) { e.preventDefault(); toggleSidebar(); return; }
-  if ((e.metaKey || e.ctrlKey) && (e.key === '\\' || (e.shiftKey && (e.key === 'm' || e.key === 'M')))) { e.preventDefault(); toggleMiniMode(); return; }
-  if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
-  if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
-  if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
-  const inInput = document.activeElement === $('#q') || (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT'));
-  if (e.target && (e.target.type === 'range' || (e.target.classList && e.target.classList.contains('kindsel')))) return;
+});
+
+async function importShortcutFileObject(file) {
+  if (!file) return;
+  const buf = await file.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  const b64 = btoa(bin);
+  const r = await fetch('/api/shortcuts', {
+    method: 'POST',
+    body: JSON.stringify({action: 'import_upload', filename: file.name, content_base64: b64}),
+  });
+  const d = await r.json();
+  if (d && d.ok && d.shortcuts) {
+    applyShortcutsConfig(d.shortcuts);
+    toast(`Imported ${d.imported.mapped_count} shortcuts from "${file.name}" (${d.imported.format_label})`, 3400);
+  } else {
+    infoBox('Could Not Import Shortcut File', (d && d.error) || 'Unsupported shortcut file format.');
+  }
+}
+
+$('#ksImportFileBtn').onclick = async () => {
+  const api = window.pywebview && window.pywebview.api;
+  if (api && api.choose_shortcut_file) {
+    try {
+      const r = await fetch('/api/shortcuts', {method: 'POST', body: JSON.stringify({action: 'import_discovered', choose: true})});
+      const d = await r.json();
+      if (d && d.cancelled) return;
+      if (d && d.ok && d.shortcuts) {
+        applyShortcutsConfig(d.shortcuts);
+        toast(`Imported ${d.imported.mapped_count} shortcuts from "${d.imported.source_name}" (${d.imported.format_label})`, 3400);
+        return;
+      }
+      if (d && d.error) { infoBox('Could Not Import Shortcut File', d.error); return; }
+    } catch (e) {}
+  }
+  const inp = $('#ksFileInput');
+  inp.value = '';
+  inp.click();
+};
+$('#ksFileInput').addEventListener('change', e => {
+  const f = e.target.files && e.target.files[0];
+  if (f) importShortcutFileObject(f);
+});
+{
+  const dlgEl = $('#ksDlg');
+  dlgEl.addEventListener('dragover', e => { e.preventDefault(); dlgEl.classList.add('ks-drop-active'); });
+  dlgEl.addEventListener('dragleave', e => { if (!dlgEl.contains(e.relatedTarget)) dlgEl.classList.remove('ks-drop-active'); });
+  dlgEl.addEventListener('drop', e => {
+    e.preventDefault();
+    dlgEl.classList.remove('ks-drop-active');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) importShortcutFileObject(f);
+  });
+}
+$('#ksExportBtn').onclick = () => {
+  const payload = {
+    name: S.shortcuts.source || PRESET_LABELS[S.shortcuts.preset] || 'Search FX Custom',
+    preset: S.shortcuts.preset,
+    overrides: S.shortcuts.overrides,
+    exported_at: new Date().toISOString(),
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'SearchFX_Keyboard_Shortcuts.json';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+  toast('Exported SearchFX_Keyboard_Shortcuts.json');
+};
+
+function findMatchingAction(binding, scope) {
+  const low = binding.toLowerCase();
+  for (const d of SHORTCUT_DEFS) {
+    if (d.scope !== scope) continue;
+    if (activeBindingFor(d.id).toLowerCase() === low) return d.id;
+  }
+  return '';
+}
+
+function executeShortcutAction(actId, e) {
+  if (actId === 'global.shortcuts') {
+    if ($('#shortcutsModal').hidden) openShortcutsSheet(); else closeShortcutsSheet();
+    return true;
+  }
+  if (actId === 'global.focus_search') {
+    if (S.view === 'video') setMode(S.kind || 'sfx').then(() => { $('#q').focus(); $('#q').select(); });
+    else { $('#q').focus(); $('#q').select(); }
+    return true;
+  }
+  if (actId === 'global.mode_sfx') { setMode('sfx'); return true; }
+  if (actId === 'global.mode_music') { setMode('music'); return true; }
+  if (actId === 'global.open_studio') { setMode('video'); return true; }
+  if (actId === 'global.sidebar') { toggleSidebar(); return true; }
+  if (actId === 'global.mini_dock') { toggleMiniMode(); return true; }
+  if (actId === 'global.refresh') { refreshWorkspace(false); return true; }
+  if (actId === 'global.hard_reload') { refreshWorkspace(true); return true; }
+
+  // ---- Studio Actions ----
   if (S.view === 'video') {
-    if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
     const cues = (S.spot && S.spot.session && S.spot.session.cues) || [];
     const activeCue = cues.find(c => c.id === S.spotSelId) || cues[0] || null;
-    if (e.key === ' ') {
-      e.preventDefault();
-      if (S.spotRapid && activeCue && !isSpotPlaying()) { auditionCue(activeCue); return; }
-      toggleSpotPlayback();
-      return;
+    const vidEl = $('#spotVid');
+    const fps = (S.spot && S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24;
+
+    if (actId === 'studio.play_pause') {
+      S.shuttleRate = 1;
+      if (vidEl) vidEl.playbackRate = 1;
+      if (S.spotRapid && activeCue && !isSpotPlaying()) auditionCue(activeCue);
+      else toggleSpotPlayback();
+      return true;
     }
-    if (e.key === 'x' || e.key === 'X') {
-      e.preventDefault();
-      if (activeCue) studioPost({action: 'split_clip', id: activeCue.id, time: curSpotTime()}).then(d => { if (d && d.ok) toast('Split clip at playhead'); });
-      return;
+    if (actId === 'studio.shuttle_stop') {
+      S.shuttleRate = 1;
+      if (vidEl) vidEl.playbackRate = 1;
+      pauseSpotPlayback();
+      return true;
     }
-    if (e.key === 'Enter' && cues.length) { e.preventDefault(); approveAndAdvanceSpotCue(false); return; }
-    if ((e.key === 'Backspace' || e.key === 'Delete') && S.spotRapid && activeCue) { e.preventDefault(); approveAndAdvanceSpotCue(true); return; }
-    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-      e.preventDefault();
-      const fps = (S.spot && S.spot.session && S.spot.session.video && S.spot.session.video.fps) || 24;
-      setSpotTime(curSpotTime() + (e.shiftKey ? 1.0 : (1 / fps)) * (e.key === 'ArrowLeft' ? -1 : 1));
-      return;
+    if (actId === 'studio.shuttle_right') {
+      if (!isSpotPlaying()) {
+        S.shuttleRate = 1;
+        if (vidEl) vidEl.playbackRate = 1;
+        toggleSpotPlayback();
+      } else {
+        const rates = [1, 1.5, 2];
+        const nxtR = rates[Math.min(rates.length - 1, rates.indexOf(S.shuttleRate) + 1)] || 1.5;
+        S.shuttleRate = nxtR;
+        if (vidEl) vidEl.playbackRate = nxtR;
+        toast(`Shuttle ${nxtR}×`, 1100);
+      }
+      return true;
     }
-    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && cues.length) {
-      e.preventDefault();
+    if (actId === 'studio.shuttle_left') {
+      if (isSpotPlaying() && S.shuttleRate > 1) {
+        S.shuttleRate = 1;
+        if (vidEl) vidEl.playbackRate = 1;
+        pauseSpotPlayback();
+      } else {
+        pauseSpotPlayback();
+        setSpotTime(Math.max(0, curSpotTime() - 1.0));
+      }
+      return true;
+    }
+    if (actId === 'studio.frame_back') { setSpotTime(curSpotTime() - (1 / fps)); return true; }
+    if (actId === 'studio.frame_fwd') { setSpotTime(curSpotTime() + (1 / fps)); return true; }
+    if (actId === 'studio.frame_back_many') { setSpotTime(curSpotTime() - (5 / fps)); return true; }
+    if (actId === 'studio.frame_fwd_many') { setSpotTime(curSpotTime() + (5 / fps)); return true; }
+    if (actId === 'studio.prev_cue' || actId === 'studio.next_cue') {
+      if (!cues.length) return true;
       const curIdx = activeCue ? cues.findIndex(c => c.id === activeCue.id) : 0;
-      const nxt = cues[Math.max(0, Math.min(cues.length - 1, curIdx + (e.key === 'ArrowDown' ? 1 : -1)))];
+      const nxt = cues[Math.max(0, Math.min(cues.length - 1, curIdx + (actId === 'studio.next_cue' ? 1 : -1)))];
       if (nxt) { auditionCue(nxt); const el = $(`#spotCues .scue[data-cid="${nxt.id}"]`); if (el) el.scrollIntoView({block: 'nearest'}); }
-      return;
+      return true;
     }
-    if (e.key === 'n' || e.key === 'N') { e.preventDefault(); if (activeCue) cycleNextAlt([activeCue.id], e.shiftKey ? -1 : 1); return; }
-    if (e.key === 'b') { e.preventDefault(); if (activeCue) cycleNextAlt([activeCue.id], -1); return; }
-    if (e.key === 'c') {
-      e.preventDefault();
+    if (actId === 'studio.split') {
+      if (activeCue) studioPost({action: 'split_clip', id: activeCue.id, time: curSpotTime()}).then(d => { if (d && d.ok) toast('Add Edit — split clip at playhead'); });
+      return true;
+    }
+    if (actId === 'studio.delete_clip') {
+      if (S.spotRapid && activeCue) { approveAndAdvanceSpotCue(true); return true; }
+      if (activeCue) spotPost({action: 'delete_cue', id: activeCue.id}).then(d => { if (d && d.ok) toast('Deleted clip (⌘Z to undo)'); });
+      return true;
+    }
+    if (actId === 'studio.duplicate_clip') {
+      if (activeCue) studioPost({action: 'duplicate_clip', id: activeCue.id}).then(d => { if (d && d.ok) toast('Duplicated clip'); });
+      return true;
+    }
+    if (actId === 'studio.toggle_mute_clip') {
+      if (activeCue) spotPost({action: 'update_cue', id: activeCue.id, muted: !activeCue.muted}).then(d => { if (d && d.ok) toast(activeCue.muted ? 'Clip enabled' : 'Clip muted'); });
+      return true;
+    }
+    if (actId === 'studio.vol_down' || actId === 'studio.vol_up') {
+      if (activeCue) {
+        const curG = activeCue.gain_db != null ? +activeCue.gain_db : -6;
+        const ng = Math.max(-36, Math.min(12, Math.round((curG + (actId === 'studio.vol_up' ? 1 : -1)) * 10) / 10));
+        spotPost({action: 'update_cue', id: activeCue.id, gain_db: ng}).then(d => { if (d && d.ok) toast(`Clip Gain ${ng > 0 ? '+' : ''}${ng} dB`, 1100); });
+      }
+      return true;
+    }
+    if (actId === 'studio.add_marker') { openMarkerDialog(null); return true; }
+    if (actId === 'studio.next_marker') {
+      const mks = ((S.spot && S.spot.session && S.spot.session.markers) || []).slice().sort((a, b) => (+a.time || 0) - (+b.time || 0));
+      if (!mks.length) { toast('No timeline markers yet — press M to add one'); return true; }
+      const tNow = curSpotTime() + 0.03;
+      const nxtM = mks.find(m => (+m.time || 0) > tNow) || mks[0];
+      setSpotTime(+nxtM.time || 0);
+      toast(`Marker: ${nxtM.label || 'Marker'}`, 1300);
+      return true;
+    }
+    if (actId === 'studio.zoom_in' || actId === 'studio.zoom_out') {
+      const zEl = $('#stZoom');
+      const nextZ = Math.max(1, Math.min(8, +(S.tlZoom || 1) + (actId === 'studio.zoom_in' ? 0.5 : -0.5)));
+      S.tlZoom = nextZ;
+      if (zEl) { zEl.value = String(nextZ); zEl.dispatchEvent(new Event('input')); }
+      return true;
+    }
+    if (actId === 'studio.zoom_fit') { if ($('#stZoomFit')) $('#stZoomFit').click(); return true; }
+    if (actId === 'studio.maximize_monitor') { if ($('#spotTheaterBtn')) $('#spotTheaterBtn').click(); return true; }
+    if (actId === 'studio.import_media') { if ($('#spotPickBtn')) $('#spotPickBtn').click(); return true; }
+    if (actId === 'studio.fx_inspector') { toggleFxInspector(); return true; }
+    if (actId === 'studio.mix_console') { if ($('#stConsoleBtn')) $('#stConsoleBtn').click(); return true; }
+    if (actId === 'studio.fx_copy') { if ($('#fxCopyBtn')) $('#fxCopyBtn').click(); return true; }
+    if (actId === 'studio.fx_paste') { if ($('#fxPasteBtn')) $('#fxPasteBtn').click(); return true; }
+    if (actId === 'studio.next_alt') { if (activeCue) cycleNextAlt([activeCue.id], 1); return true; }
+    if (actId === 'studio.prev_alt') { if (activeCue) cycleNextAlt([activeCue.id], -1); return true; }
+    if (actId === 'studio.describe_change') {
       const mk = cues.filter(c => c.marked);
       if (mk.length > 1) describeCueChange(mk.map(c => c.id), null);
       else if (mk.length === 1) describeCueChange([mk[0].id], mk[0]);
       else if (activeCue) describeCueChange([activeCue.id], activeCue);
+      return true;
+    }
+    if (actId === 'studio.mark_pin') { markFramePin(); return true; }
+    if (actId === 'studio.approve_next') { if (cues.length) approveAndAdvanceSpotCue(false); return true; }
+    if (actId === 'studio.undo') { studioPost({action: 'undo'}).then(d => { if (d && d.ok) toast('Undo'); }); return true; }
+    if (actId === 'studio.redo') { studioPost({action: 'redo'}).then(d => { if (d && d.ok) toast('Redo'); }); return true; }
+    return false;
+  }
+
+  // ---- Library Search Actions ----
+  if (actId === 'search.prev') { select(Math.max(0, S.sel - 1), true); return true; }
+  if (actId === 'search.next') { select(Math.min(S.res.length - 1, S.sel + 1), true); return true; }
+  if (actId === 'search.play_pause') { S.shuttleRate = 1; applyAudioPitch(); play(Math.max(0, S.sel)); return true; }
+  if (actId === 'search.shuttle_stop') { S.shuttleRate = 1; audio.pause(); applyAudioPitch(); return true; }
+  if (actId === 'search.shuttle_right') {
+    if (S.playing == null || audio.paused) {
+      S.shuttleRate = 1;
+      play(Math.max(0, S.sel));
+    } else {
+      const rates = [1, 1.5, 2, 3];
+      const nxtR = rates[Math.min(rates.length - 1, rates.indexOf(S.shuttleRate) + 1)] || 1.5;
+      S.shuttleRate = nxtR;
+      audio.playbackRate = Math.max(0.25, Math.min(4.0, Math.pow(2, (S.pitchSt || 0) / 12) * nxtR));
+      toast(`Shuttle ${nxtR}×`, 1100);
+    }
+    return true;
+  }
+  if (actId === 'search.shuttle_left') {
+    if (S.playing != null && audio.duration) {
+      S.shuttleRate = 1;
+      applyAudioPitch();
+      audio.currentTime = Math.max(0, (audio.currentTime || 0) - 2.5);
+      paintTime();
+    }
+    return true;
+  }
+  if (actId === 'search.scrub_back' || actId === 'search.scrub_fwd') {
+    if (S.playing != null && audio.duration) {
+      const step = ((e && e.shiftKey) ? 5 : 1) * (audio.duration < 10 ? 0.5 : 2) * (actId === 'search.scrub_back' ? -1 : 1);
+      audio.currentTime = Math.min(Math.max(0, audio.currentTime + step), Math.max(0, audio.duration - 0.05));
+      paintTime();
+    }
+    return true;
+  }
+  if (actId === 'search.trim_in') {
+    if (S.playing != null && audio.duration) {
+      const cur = audio.currentTime || 0;
+      const prevOut = (S.trim && S.trim.i === S.playing && S.trim.out > cur + 0.06) ? S.trim.out : audio.duration;
+      S.trim = {i: S.playing, in: cur, out: prevOut}; scheduleSubclipWarmup(); renderPlayer(); render(); toast(`Mark In at ${cur.toFixed(2)}s`);
+    }
+    return true;
+  }
+  if (actId === 'search.trim_out') {
+    if (S.playing != null && audio.duration) {
+      const cur = Math.max(0.08, audio.currentTime || audio.duration);
+      const prevIn = (S.trim && S.trim.i === S.playing && S.trim.in < cur - 0.06) ? S.trim.in : 0;
+      S.trim = {i: S.playing, in: prevIn, out: cur}; scheduleSubclipWarmup(); renderPlayer(); render(); toast(`Mark Out at ${cur.toFixed(2)}s`);
+    }
+    return true;
+  }
+  if (actId === 'search.trim_clear') {
+    if (S.trim || S.pitchSt) { clearTrim(); setPitch(0); toast('Cleared In/Out & pitch'); }
+    return true;
+  }
+  if (actId === 'search.goto_in') {
+    if (S.playing != null && audio.duration) {
+      audio.currentTime = (S.trim && S.trim.i === S.playing) ? S.trim.in : 0;
+      paintTime(); audio.play().catch(() => {});
+    }
+    return true;
+  }
+  if (actId === 'search.goto_out') {
+    if (S.playing != null && audio.duration) {
+      const outT = (S.trim && S.trim.i === S.playing) ? S.trim.out : audio.duration;
+      audio.currentTime = Math.max(0, outT - 0.6);
+      paintTime();
+    }
+    return true;
+  }
+  if (actId === 'search.loop') { $('#pLoop').click(); return true; }
+  if (actId === 'search.pitch_down') { if (S.playing != null) setPitch((S.pitchSt || 0) - 1); return true; }
+  if (actId === 'search.pitch_up') { if (S.playing != null) setPitch((S.pitchSt || 0) + 1); return true; }
+  if (actId === 'search.nle_drop') {
+    const recIdx = S.playing != null ? S.playing : (S.res[S.sel] ? S.res[S.sel].i : null);
+    if (recIdx != null) dropToNle(recIdx);
+    return true;
+  }
+  if (actId === 'search.nle_insert') {
+    const rec = S.res[S.sel] || (S.playing != null ? S.res.find(x => x.i === S.playing) : null);
+    if (rec) {
+      studioPost({action: 'drop_library_item', i: rec.i, lane: S.kind === 'music' ? 'music' : 'hits', time: curSpotTime()}).then(d => {
+        if (d && d.ok) toast(`Inserted "${rec.name}" onto SearchFX Studio timeline`);
+        else toast((d && d.error) || 'Open an episode in SearchFX Studio first to insert directly');
+      });
+    }
+    return true;
+  }
+  if (actId === 'search.copy_file') { act('copyfile', S.sel); return true; }
+  if (actId === 'search.reveal') { act('reveal', S.sel); return true; }
+  if (actId === 'search.star_pull') { act('star', S.sel); return true; }
+  if (actId === 'search.view_pulls') { $('#pullsBtn').click(); return true; }
+  if (actId === 'search.similar') { act('similar', S.sel); return true; }
+  if (actId === 'search.mute') { $('#pMute').click(); return true; }
+  if (actId === 'search.home') { home(); return true; }
+  return false;
+}
+
+document.addEventListener('keydown', e => {
+  // 1. Live Shortcut Recorder Mode inside #shortcutsModal
+  if (!$('#shortcutsModal').hidden) {
+    if (S.shortcuts.recId) {
+      if (['Meta', 'Control', 'Alt', 'Shift', 'CapsLock'].includes(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') {
+        S.shortcuts.recId = '';
+        renderShortcutsSheet();
+        return;
+      }
+      if ((e.key === 'Backspace' || e.key === 'Delete') && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        assignCustomShortcut(S.shortcuts.recId, '');
+        return;
+      }
+      const b = eventToBinding(e);
+      if (b) assignCustomShortcut(S.shortcuts.recId, b);
       return;
     }
-    if (e.key === 'm' || e.key === 'M') { e.preventDefault(); if (e.shiftKey) openMarkerDialog(null); else markFramePin(); return; }
-    if (e.key === 'h') { e.preventDefault(); home(); return; }
-    if (e.key === 't') { setMode(S.kind); return; }
+    if (e.key === 'Escape') { e.preventDefault(); closeShortcutsSheet(); return; }
+    const bindInSheet = eventToBinding(e);
+    if (bindInSheet && (bindInSheet.toLowerCase() === activeBindingFor('global.shortcuts').toLowerCase() || bindInSheet.toLowerCase() === 'mod+/')) {
+      e.preventDefault(); closeShortcutsSheet(); return;
+    }
     return;
   }
-  if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(S.res.length - 1, S.sel + 1), true); return; }
-  if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(0, S.sel - 1), true); return; }
-  if (e.key === 'Enter') { if (inInput) { clearTimeout(deb); if (S.res.length && !e.metaKey) play(Math.max(0, S.sel)); else run(); } else act('reveal', S.sel); return; }
-  if (e.key === 'Escape') { if (S.mode === 'similar') run(); else $('#q').blur(); return; }
-  if (inInput || e.metaKey || e.ctrlKey || e.altKey) return;
-  if (e.key === ' ') { e.preventDefault(); play(Math.max(0, S.sel)); }
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
-    e.preventDefault(); if (S.playing == null || !audio.duration) return;
-    const step = (e.shiftKey ? 5 : 1) * (audio.duration < 10 ? 0.5 : 2) * (e.key === 'ArrowLeft' ? -1 : 1);
-    audio.currentTime = Math.min(Math.max(0, audio.currentTime + step), Math.max(0, audio.duration - 0.05)); paintTime();
+
+  // 2. Active Dialog / Popover Escape handling
+  if (!$('#modal').hidden) { if (e.key === 'Escape' && modal.close) modal.close(null); return; }
+  if (!$('#tourModal').hidden) { if (e.key === 'Escape') closeTour(true); return; }
+  if ($('#stDeliverMenu') && !$('#stDeliverMenu').hidden && e.key === 'Escape') { $('#stDeliverMenu').hidden = true; return; }
+
+  const activeEl = document.activeElement;
+  const inText = !!(activeEl && (
+    activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT' || activeEl.isContentEditable
+  ));
+  if (e.target && (e.target.type === 'range' || (e.target.classList && e.target.classList.contains('kindsel')))) return;
+
+  const binding = eventToBinding(e);
+  const hasPrimaryMod = !!(e.metaKey || e.ctrlKey);
+
+  // 3. Universal Shortcuts Opener (configured binding, Cmd/Ctrl+/, or '?' outside text fields)
+  if (binding) {
+    if (binding.toLowerCase() === 'mod+/' || (!inText && e.key === '?')) {
+      e.preventDefault();
+      openShortcutsSheet();
+      return;
+    }
+    // Global actions with Mod+ work even while focused in search input (except standard Cmd+C/V/X/A/Z inside text boxes)
+    const gAct = findMatchingAction(binding, 'global');
+    if (gAct) {
+      const textSafeGlobal = hasPrimaryMod && !['mod+c', 'mod+v', 'mod+x', 'mod+a', 'mod+z', 'shift+mod+z'].includes(binding.toLowerCase());
+      if (!inText || textSafeGlobal) {
+        e.preventDefault();
+        executeShortcutAction(gAct, e);
+        return;
+      }
+    }
   }
-  else if (e.key === '/') { e.preventDefault(); $('#q').focus(); $('#q').select(); }
-  else if (e.key === 'd') { const recIdx = S.playing != null ? S.playing : (S.res[S.sel] ? S.res[S.sel].i : null); if (recIdx != null) dropToNle(recIdx); }
-  else if (e.key === 'i' && S.playing != null && audio.duration) {
-    const cur = audio.currentTime || 0;
-    const prevOut = (S.trim && S.trim.i === S.playing && S.trim.out > cur + 0.06) ? S.trim.out : audio.duration;
-    S.trim = {i: S.playing, in: cur, out: prevOut}; scheduleSubclipWarmup(); renderPlayer(); render(); toast(`In set at ${cur.toFixed(2)}s`);
+
+  // 4. Search input specific navigation (Enter plays/runs, Up/Down browses results, Escape blurs)
+  if (S.view !== 'video' && activeEl === $('#q')) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); select(Math.min(S.res.length - 1, S.sel + 1), true); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); select(Math.max(0, S.sel - 1), true); return; }
+    if (e.key === 'Enter') { clearTimeout(deb); if (S.res.length && !e.metaKey) play(Math.max(0, S.sel)); else run(); return; }
+    if (e.key === 'Escape') { if (S.mode === 'similar') run(); else $('#q').blur(); return; }
   }
-  else if (e.key === 'o' && S.playing != null && audio.duration) {
-    const cur = Math.max(0.08, audio.currentTime || audio.duration);
-    const prevIn = (S.trim && S.trim.i === S.playing && S.trim.in < cur - 0.06) ? S.trim.in : 0;
-    S.trim = {i: S.playing, in: prevIn, out: cur}; scheduleSubclipWarmup(); renderPlayer(); render(); toast(`Out set at ${cur.toFixed(2)}s`);
+
+  if (inText) {
+    // Still allow Mod+ studio shortcuts that don't clash with text editing if needed; otherwise let user type cleanly
+    return;
   }
-  else if (e.key === 'x' && (S.trim || S.pitchSt)) { clearTrim(); setPitch(0); toast('Cleared sub-clip trim & pitch'); }
-  else if (e.key === '[' && S.playing != null) setPitch((S.pitchSt || 0) - 1);
-  else if (e.key === ']' && S.playing != null) setPitch((S.pitchSt || 0) + 1);
-  else if (e.key === 'c') act('copy', S.sel);
-  else if (e.key === 'f') act('copyfile', S.sel);
-  else if (e.key === 'p') act('star', S.sel);
-  else if (e.key === 'v') { e.preventDefault(); $('#pullsBtn').click(); }
-  else if (e.key === 's') act('similar', S.sel);
-  else if (e.key === 'r') $('#pRestart').click();
-  else if (e.key === 'l') $('#pLoop').click();
-  else if (e.key === 'm') $('#pMute').click();
-  else if (e.key === 'h') { e.preventDefault(); home(); }
-  else if (e.key === 't') setMode(S.kind === 'music' ? 'sfx' : 'music');
-  else if (e.key === 'g') { e.preventDefault(); setMode('video'); }
+
+  if (S.view !== 'video' && e.key === 'Escape') {
+    if (S.mode === 'similar') run();
+    return;
+  }
+
+  // 5. Windows Ctrl+Y Redo convenience alias in Studio
+  if (S.view === 'video' && IS_WIN && e.ctrlKey && !e.shiftKey && !e.altKey && (e.key === 'y' || e.key === 'Y')) {
+    e.preventDefault();
+    executeShortcutAction('studio.redo', e);
+    return;
+  }
+
+  // 6. Scoped Studio or Library Search shortcut dispatch
+  if (binding) {
+    const scope = S.view === 'video' ? 'studio' : 'search';
+    const actId = findMatchingAction(binding, scope);
+    if (actId) {
+      e.preventDefault();
+      executeShortcutAction(actId, e);
+      return;
+    }
+    // Convenience: '/' always focuses search in Library mode if nothing else claimed '/'
+    if (scope === 'search' && binding === '/') {
+      e.preventDefault();
+      $('#q').focus();
+      $('#q').select();
+    }
+  }
 });
 document.addEventListener('click', e => { if (!e.detail) return; setTimeout(() => { const a = document.activeElement; if (a && a !== $('#q') && (a.tagName === 'BUTTON' || a.tagName === 'INPUT')) a.blur(); }, 0); });
 loadPlayer(); renderPlayer(); hydrateStudioBoot(); status(true); facets(); if (S.view !== 'video') $('#q').focus();

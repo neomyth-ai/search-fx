@@ -159,7 +159,7 @@ class Bridge(object):
         return str(res[0]) if res else ""
 
     def choose_audio(self):
-        """The Mac's file picker for selecting a Voice-Over or ADR audio file (.wav, .mp3, .m4a, .aiff, .flac)."""
+        """The OS file picker for selecting a Voice-Over or ADR audio file (.wav, .mp3, .m4a, .aiff, .flac)."""
         import webview
         kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
         if kind is None:
@@ -168,6 +168,28 @@ class Bridge(object):
             kind,
             allow_multiple=False,
             file_types=("Audio Files (*.wav;*.mp3;*.m4a;*.aac;*.aiff;*.aif;*.flac;*.ogg)", "All files (*.*)"),
+        )
+        if isinstance(res, str):
+            return res
+        return str(res[0]) if res else ""
+
+    def choose_shortcut_file(self):
+        """The OS file picker for importing Premiere Pro (.kys), Resolve (.txt), FCP (.commandset), or Search FX (.json) shortcuts."""
+        import webview
+        kind = getattr(getattr(webview, "FileDialog", None), "OPEN", None)
+        if kind is None:
+            kind = webview.OPEN_DIALOG
+        res = self.window.create_file_dialog(
+            kind,
+            allow_multiple=False,
+            file_types=(
+                "NLE Shortcut Profiles (*.kys;*.txt;*.commandset;*.json)",
+                "Premiere Pro Shortcuts (*.kys)",
+                "DaVinci Resolve Shortcuts (*.txt)",
+                "Final Cut Pro Command Set (*.commandset)",
+                "Search FX Profile (*.json)",
+                "All files (*.*)",
+            ),
         )
         if isinstance(res, str):
             return res
@@ -520,8 +542,67 @@ def main():
             pass
 
     server.QUIT_HOOK = _quit_for_ota
+
+    def _on_gui_ready():
+        if sys.platform != "darwin":
+            return
+        try:
+            import AppKit
+            from PyObjCTools import AppHelper
+
+            class _SFXMenuTarget(AppKit.NSObject):
+                def openShortcuts_(self, _sender):
+                    try:
+                        win.evaluate_js("window.openShortcutsSheet && window.openShortcutsSheet()")
+                    except Exception:
+                        pass
+
+            handler = _SFXMenuTarget.alloc().init()
+            bridge._menu_handler = handler
+
+            def _attach_menu():
+                main_menu = AppKit.NSApplication.sharedApplication().mainMenu()
+                if not main_menu or main_menu.numberOfItems() < 1:
+                    return
+                # 1. Insert "Keyboard Shortcuts… (⌥⌘K)" into the Search FX app menu (matches Premiere Pro!)
+                app_sub = main_menu.itemAtIndex_(0).submenu()
+                if app_sub and app_sub.indexOfItemWithTitle_("Keyboard Shortcuts…") < 0:
+                    idx_ins = min(2, app_sub.numberOfItems())
+                    app_sub.insertItem_atIndex_(AppKit.NSMenuItem.separatorItem(), idx_ins)
+                    item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                        "Keyboard Shortcuts…", "openShortcuts:", "k"
+                    )
+                    item.setKeyEquivalentModifierMask_(
+                        AppKit.NSEventModifierFlagCommand | AppKit.NSEventModifierFlagOption
+                    )
+                    item.setTarget_(handler)
+                    app_sub.insertItem_atIndex_(item, idx_ins + 1)
+                # 2. Also add "Keyboard Shortcuts Reference… (⌘/)" to Help menu (creating Help menu if needed)
+                help_sub = None
+                for i in range(main_menu.numberOfItems()):
+                    mi = main_menu.itemAtIndex_(i)
+                    if mi and str(mi.title() or "").lower() == "help":
+                        help_sub = mi.submenu()
+                        break
+                if help_sub is None:
+                    help_top = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_("Help", None, "")
+                    help_sub = AppKit.NSMenu.alloc().initWithTitle_("Help")
+                    help_top.setSubmenu_(help_sub)
+                    main_menu.addItem_(help_top)
+                if help_sub.indexOfItemWithTitle_("Keyboard Shortcuts Reference…") < 0:
+                    h_item = AppKit.NSMenuItem.alloc().initWithTitle_action_keyEquivalent_(
+                        "Keyboard Shortcuts Reference…", "openShortcuts:", "/"
+                    )
+                    h_item.setKeyEquivalentModifierMask_(AppKit.NSEventModifierFlagCommand)
+                    h_item.setTarget_(handler)
+                    help_sub.addItem_(h_item)
+
+            AppHelper.callAfter(_attach_menu)
+        except Exception:
+            pass
+
     try:
-        webview.start(private_mode=False, storage_path=os.path.join(A.data_dir(), "webview"))
+        webview.start(_on_gui_ready, private_mode=False, storage_path=os.path.join(A.data_dir(), "webview"))
     except Exception:
         print("Native webview runtime unavailable; falling back to default browser:\n%s" % traceback.format_exc(),
               flush=True)

@@ -32,6 +32,7 @@ import zipfile
 
 import sfxlib as L
 import nle_extensions as NX
+import shortcuts as SC
 import studio as ST
 
 VALID_THEMES = ("neobrutalism", "cinema", "aurora", "glassmorphism", "bento")
@@ -221,7 +222,43 @@ def load_settings():
     s.setdefault("font_family", "avenir")
     s.setdefault("wallpaper", {"mode": "aurora-mesh", "blur": 18, "dim": 22})
     s.setdefault("studio_license_key", "")
+    s.setdefault("shortcut_preset", "premiere")
+    s.setdefault("shortcut_source", "")
+    s.setdefault("shortcuts", {})
     return s
+
+
+def shortcuts_settings_public(s=None):
+    s = s or load_settings()
+    preset = s.get("shortcut_preset") if s.get("shortcut_preset") in SC.VALID_PRESETS else "premiere"
+    return {
+        "preset": preset,
+        "source": str(s.get("shortcut_source") or "")[:120],
+        "overrides": SC.clean_overrides_dict(s.get("shortcuts")),
+    }
+
+
+def set_shortcuts_settings(preset=None, overrides=None, merge=False, source=None):
+    with _SETTINGS_LOCK:
+        s = load_settings()
+        if preset in SC.VALID_PRESETS:
+            s["shortcut_preset"] = preset
+        if overrides is not None and isinstance(overrides, dict):
+            cleaned = SC.clean_overrides_dict(overrides)
+            if merge:
+                cur = SC.clean_overrides_dict(s.get("shortcuts"))
+                for k, v in cleaned.items():
+                    if v == "__DEFAULT__":
+                        cur.pop(k, None)
+                    else:
+                        cur[k] = v
+                s["shortcuts"] = cur
+            else:
+                s["shortcuts"] = {k: v for k, v in cleaned.items() if v != "__DEFAULT__"}
+        if source is not None:
+            s["shortcut_source"] = str(source or "").strip()[:120]
+        save_settings(s)
+        return shortcuts_settings_public(s)
 
 
 def theme_settings_public(s=None):

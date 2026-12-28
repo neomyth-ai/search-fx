@@ -40,6 +40,7 @@ import sfxlib as L  # noqa: E402
 import spotter as SP  # noqa: E402
 import studio as ST  # noqa: E402
 import nle_extensions as NX  # noqa: E402
+import shortcuts as SC  # noqa: E402
 import agent_api as AG  # noqa: E402
 
 APP_MODE = os.environ.get("SFX_APP") == "1"
@@ -74,7 +75,7 @@ SPOT_SESSION_PATH = os.path.join(SUPPORT, "spot_session.json")
 CHECK_EVERY = float(os.environ.get("SFX_CHECK_EVERY", "60"))
 FIRST_CHECK_GAP = float(os.environ.get("SFX_FIRST_GAP", "20"))
 
-ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "build_index.py", "ui/index.html")
+ENGINE_FILES = ("server.py", "sfxlib.py", "spotter.py", "studio.py", "nle_extensions.py", "shortcuts.py", "build_index.py", "ui/index.html")
 STUDIO = ST.StudioManager(SUPPORT)
 EXT_TOKEN = uuid.uuid4().hex
 
@@ -1198,6 +1199,7 @@ def status_payload(index):
         s["vision_install"] = dict(VISION.state) if VISION else None
         s["editor"] = A.editor_settings_public(cfg)
         s["theme"] = A.theme_settings_public(cfg)
+        s["shortcuts"] = A.shortcuts_settings_public(cfg)
         s["extensions"] = NX.extensions_status()
         s["studio"] = STUDIO.snapshot(SPOT_SESSION_PATH, cfg)
         s["spot_cues"] = len(((_peek_spot_session() or {}).get("cues")) or [])
@@ -1647,6 +1649,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     "wallpaper": body.get("wallpaper") or {"mode": "aurora-mesh", "blur": 14, "dim": 18},
                 }
             return self._send(200, {"ok": True, "theme": th})
+        if u.path == "/api/shortcuts":
+            return self.shortcuts_action(body)
         if u.path == "/api/extensions":
             act = body.get("action") or "status"
             base_root = body.get("base_root") if os.environ.get("SFX_ALLOW_TEST_EXT_ROOT") == "1" else None
@@ -1958,6 +1962,139 @@ class Handler(http.server.BaseHTTPRequestHandler):
             switch_library()
             return self._send(200, {"ok": True, "root": L.library_root(), "status": status_payload(ix())})
         return self._send(404, {"error": "unknown"})
+
+    # --- Keyboard Shortcuts & NLE (.kys / .txt / .commandset / .json) Importer
+    def _get_shortcuts_cfg(self):
+        if APP_MODE:
+            return A.shortcuts_settings_public()
+        raw = L.read_json(SETTINGS, {}) or {}
+        preset = raw.get("shortcut_preset") if raw.get("shortcut_preset") in SC.VALID_PRESETS else "premiere"
+        return {
+            "preset": preset,
+            "source": str(raw.get("shortcut_source") or "")[:120],
+            "overrides": SC.clean_overrides_dict(raw.get("shortcuts")),
+        }
+
+    def _save_shortcuts_cfg(self, preset=None, overrides=None, merge=False, source=None):
+        if APP_MODE:
+            return A.set_shortcuts_settings(preset=preset, overrides=overrides, merge=merge, source=source)
+        s = L.read_json(SETTINGS, {}) or {}
+        if preset in SC.VALID_PRESETS:
+            s["shortcut_preset"] = preset
+        if overrides is not None and isinstance(overrides, dict):
+            cleaned = SC.clean_overrides_dict(overrides)
+            if merge:
+                cur = SC.clean_overrides_dict(s.get("shortcuts"))
+                for k, v in cleaned.items():
+                    if v == "__DEFAULT__":
+                        cur.pop(k, None)
+                    else:
+                        cur[k] = v
+                s["shortcuts"] = cur
+            else:
+                s["shortcuts"] = {k: v for k, v in cleaned.items() if v != "__DEFAULT__"}
+        if source is not None:
+            s["shortcut_source"] = str(source or "").strip()[:120]
+        os.makedirs(SUPPORT, exist_ok=True)
+        L.write_json(SETTINGS, s)
+        return self._get_shortcuts_cfg()
+
+    def shortcuts_action(self, body):
+        act = str(body.get("action") or "status").strip()
+        if act in ("status", "discover"):
+            return self._send(200, {
+                "ok": True,
+                "shortcuts": self._get_shortcuts_cfg(),
+                "discovered": SC.discover_nle_profiles(),
+            })
+        if act == "set":
+            sc = self._save_shortcuts_cfg(
+                preset=body.get("preset"),
+                overrides=body.get("overrides") if isinstance(body.get("overrides"), dict) else None,
+                merge=bool(body.get("merge", False)),
+                source=body.get("source"),
+            )
+            return self._send(200, {"ok": True, "shortcuts": sc})
+        if act == "reset":
+            target_preset = body.get("preset") if body.get("preset") in SC.VALID_PRESETS else "premiere"
+            sc = self._save_shortcuts_cfg(preset=target_preset, overrides={}, merge=False, source="")
+            return self._send(200, {"ok": True, "shortcuts": sc})
+        if act == "import_discovered":
+            profs = SC.discover_nle_profiles()
+            target_path = ""
+            if body.get("choose"):
+                if DIALOG_BRIDGE is not None and hasattr(DIALOG_BRIDGE, "choose_shortcut_file"):
+                    try:
+                        target_path = DIALOG_BRIDGE.choose_shortcut_file() or ""
+                    except Exception:
+                        target_path = ""
+                if not target_path and sys.platform == "win32":
+                    ps = (
+                        "Add-Type -AssemblyName System.Windows.Forms; "
+                        "$d = New-Object System.Windows.Forms.OpenFileDialog; "
+                        "$d.Title = 'Import NLE Keyboard Shortcuts (.kys, .txt, .commandset, .json)'; "
+                        "$d.Filter = 'Shortcut Profiles (*.kys;*.txt;*.commandset;*.json)|*.kys;*.txt;*.commandset;*.json|All Files (*.*)|*.*'; "
+                        "if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $d.FileName }"
+                    )
+                    chosen, err = _win_ps_dialog(ps)
+                    if err:
+                        return self._send(400, {"ok": False, "error": err})
+                    target_path = chosen or ""
+                elif not target_path and sys.platform == "darwin":
+                    script = 'POSIX path of (choose file with prompt "Choose your Premiere Pro (.kys), DaVinci Resolve (.txt), Final Cut Pro (.commandset), or Search FX (.json) shortcut file")'
+                    r = subprocess.run(["osascript", "-e", "activate", "-e", script], capture_output=True, text=True, timeout=900)
+                    if r.returncode != 0:
+                        if "-128" in (r.stderr or ""):
+                            return self._send(200, {"ok": False, "cancelled": True})
+                        return self._send(400, {"ok": False, "error": (r.stderr or "").strip() or "Could not open file picker."})
+                    target_path = r.stdout.strip()
+                if not target_path:
+                    return self._send(200, {"ok": False, "cancelled": True})
+            else:
+                idx_p = body.get("index")
+                req_p = str(body.get("path") or "").strip()
+                if isinstance(idx_p, int) and 0 <= idx_p < len(profs):
+                    target_path = profs[idx_p]["path"]
+                elif req_p:
+                    allowed = {os.path.realpath(x["path"]): x["path"] for x in profs}
+                    target_path = allowed.get(os.path.realpath(req_p), "")
+            if not target_path or not os.path.isfile(target_path):
+                return self._send(404, {"ok": False, "error": "Shortcut profile file not found."})
+            try:
+                with open(target_path, "rb") as f:
+                    parsed = SC.parse_shortcut_file(target_path, f.read())
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            base_preset = parsed.get("preset") or (
+                "resolve" if parsed["format"] == "resolve_txt"
+                else ("fcp" if parsed["format"] == "fcp_commandset" else "premiere")
+            )
+            src_lbl = "%s · %s" % (parsed["format_label"], parsed.get("source_name") or os.path.basename(target_path))
+            sc = self._save_shortcuts_cfg(preset=base_preset, overrides=parsed["overrides"], merge=False, source=src_lbl)
+            return self._send(200, {"ok": True, "imported": parsed, "shortcuts": sc})
+        if act == "import_upload":
+            fn = str(body.get("filename") or "shortcuts.kys").strip()
+            b64 = body.get("content_base64")
+            if b64:
+                import base64
+                try:
+                    raw_b = base64.b64decode(str(b64))
+                except Exception:
+                    return self._send(400, {"ok": False, "error": "Could not decode shortcut file."})
+            else:
+                raw_b = str(body.get("content") or "").encode("utf-8", "replace")
+            try:
+                parsed = SC.parse_shortcut_file(fn, raw_b)
+            except Exception as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            base_preset = parsed.get("preset") or (
+                "resolve" if parsed["format"] == "resolve_txt"
+                else ("fcp" if parsed["format"] == "fcp_commandset" else "premiere")
+            )
+            src_lbl = "%s · %s" % (parsed["format_label"], parsed.get("source_name") or fn)
+            sc = self._save_shortcuts_cfg(preset=base_preset, overrides=parsed["overrides"], merge=False, source=src_lbl)
+            return self._send(200, {"ok": True, "imported": parsed, "shortcuts": sc})
+        return self._send(400, {"ok": False, "error": "Unknown shortcuts action: %s" % act})
 
     # --- app: locations
     def locations_action(self, body):
