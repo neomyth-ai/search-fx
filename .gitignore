@@ -30,3 +30,7 @@ promo/*.wav
 promo/*.mp3
 promo/renders/
 promo/.hyperframes/
+
+# Local Impeccable consent & dedup cache (shared .impeccable/config.json stays tracked)
+.impeccable/config.local.json
+.impeccable/hook.cache.json
