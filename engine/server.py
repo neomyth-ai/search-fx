@@ -950,8 +950,10 @@ def _slim_session_for_wire(sess):
     out = {k: v for k, v in sess.items() if k != "cues"}
     slim_cues = []
     keep_keys = ("i", "name", "path", "rel", "dur", "ch", "sr", "ext", "kind",
-                 "peak_offset", "peak_ready", "direct_vo", "peaks", "score")
-    alt_keys = ("i", "name", "path", "dur", "peak_offset", "peak_ready", "direct_vo")
+                 "peak_offset", "peak_ready", "direct_vo", "peaks", "score",
+                 "created_by", "created_badge")
+    alt_keys = ("i", "name", "path", "dur", "peak_offset", "peak_ready", "direct_vo",
+                "created_by", "created_badge")
     for c in (sess.get("cues") or []):
         if not isinstance(c, dict):
             continue
@@ -1206,12 +1208,77 @@ def start_create_sfx_job(engine, prompt, duration_s=4.0, variations=1):
     return True
 
 
-def start_spot_job(video_path, mode="auto", density="balanced", design_style="auto"):
+def _ensure_generated_sfx_location_synced():
+    """Register `<data_dir>/Generated SFX` as a Search FX library location (if not already present) and trigger sync."""
+    if not APP_MODE:
+        return False
+    gen_root = FG.generated_library_dir(SUPPORT)
+    cfg_now = A.load_settings()
+    norm_gen = os.path.realpath(gen_root)
+    existing = next((x for x in (cfg_now.get("locations") or [])
+                     if os.path.realpath(os.path.expanduser(str(x.get("path") or ""))) == norm_gen), None)
+    if existing:
+        start_sync(True, [existing["id"]])
+        return True
+    try:
+        added_loc = A.add_location(gen_root, "Generated SFX")
+        locations_changed([added_loc["id"]])
+        return True
+    except ValueError:
+        start_sync(True)
+        return True
+
+
+def _validate_spot_sound_source(index, req_source):
+    """Validate requested video sound_source against connected library + Local AI + Cloud BYOK availability.
+    Returns (resolved_source, err_payload_or_None)."""
+    ssrc = str(req_source or "smart").strip().lower()
+    if ssrc not in FG.VALID_SOUND_SOURCES:
+        ssrc = "smart"
+    has_lib = bool(index is not None and len(index.recs) > 0)
+    ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(FG.sfxgen_model_dir(SUPPORT))
+    cfg = A.load_settings() if APP_MODE else {}
+    cloud_ready = bool(str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip())
+
+    if ssrc == "library" and not has_lib:
+        return ssrc, {
+            "ok": False,
+            "error": "Add at least one sound library folder first, or switch Sound Source to Smart Fill / AI Create.",
+        }
+    if ssrc == "create_forge" and not has_lib:
+        if ai_ready or cloud_ready:
+            return "create_ai", None
+        return ssrc, {
+            "ok": False,
+            "needs_local_ai": True,
+            "error": "Forge All layers recordings from your library. Add a sound folder, or install Offline Local AI (~%d MB) to generate all video sounds from scratch." % FG.SFXGEN_TOTAL_MB,
+        }
+    if ssrc == "create_ai" and not (ai_ready or cloud_ready):
+        return ssrc, {
+            "ok": False,
+            "needs_local_ai": True,
+            "error": "Install Offline Local AI (~%d MB) or add an ElevenLabs key in Create -> Cloud Studio to generate all video sounds with AI." % FG.SFXGEN_TOTAL_MB,
+        }
+    if ssrc == "smart" and not has_lib and not (ai_ready or cloud_ready):
+        return ssrc, {
+            "ok": False,
+            "needs_local_ai": True,
+            "error": "No sound library folder connected yet — install Offline Local AI (~%d MB) to generate all sounds for your video automatically, or add a sound folder." % FG.SFXGEN_TOTAL_MB,
+        }
+    return ssrc, None
+
+
+def start_spot_job(video_path, mode="auto", density="balanced", design_style="auto", sound_source="smart"):
     vp = os.path.realpath(os.path.abspath(os.path.expanduser(str(video_path or "").strip())))
     SP.probe_video(vp)  # validate immediately before spawning background worker
     req_style = str(design_style or "auto").strip().lower()
     if req_style != "auto" and req_style not in SP.SOUND_DESIGN_STYLES_BY_ID:
         req_style = "auto"
+    req_src = str(sound_source or "smart").strip().lower()
+    if req_src not in FG.VALID_SOUND_SOURCES:
+        req_src = "smart"
+    if APP_MODE:
+        A.set_spot_settings(spot_sound_source=req_src)
     with _SPOT_LOCK:
         old_p = STATE["spot"].get("proc")
         if old_p is not None and old_p.poll() is None:
@@ -1222,6 +1289,7 @@ def start_spot_job(video_path, mode="auto", density="balanced", design_style="au
         STATE["spot"]["job"] = {
             "running": True, "phase": "starting", "done": 0, "total": 1,
             "error": None, "video": os.path.basename(vp), "design_style": req_style,
+            "sound_source": req_src,
             "started": time.time(), "finished": None,
         }
         STATE["spot"]["last_export"] = None
@@ -1229,7 +1297,10 @@ def start_spot_job(video_path, mode="auto", density="balanced", design_style="au
     def _worker():
         out_json = os.path.join(A.cache_dir() if APP_MODE else CACHE, "spot-result-%d.json" % int(time.time() * 1000))
         os.makedirs(os.path.dirname(out_json), exist_ok=True)
-        cmd = worker_cmd("spotter", ["--video", vp, "--out", out_json, "--mode", mode, "--density", density, "--style", req_style])
+        cmd = worker_cmd("spotter", [
+            "--video", vp, "--out", out_json, "--mode", mode,
+            "--density", density, "--style", req_style, "--sound-source", req_src,
+        ])
         if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
             cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
         env = dict(os.environ)
@@ -1237,6 +1308,7 @@ def start_spot_job(video_path, mode="auto", density="balanced", design_style="au
             env["SFX_APP"] = "1"
             env["SFX_MODELS"] = os.environ.get("SFX_MODELS") or A.model_dir()
             env["SFX_VISION_MODELS"] = os.environ.get("SFX_VISION_MODELS") or A.vision_dir()
+            env["SFX_GEN_MODELS"] = os.environ.get("SFX_GEN_MODELS") or A.sfxgen_dir()
         err_lines = []
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
@@ -1262,6 +1334,8 @@ def start_spot_job(video_path, mode="auto", density="balanced", design_style="au
                 except OSError:
                     pass
                 _save_spot_session(sess)
+                if isinstance(sess, dict) and int(sess.get("created_sfx_stems") or 0) > 0:
+                    _ensure_generated_sfx_location_synced()
                 with _SPOT_LOCK:
                     STATE["spot"]["job"].update(running=False, phase="done", error=None, finished=time.time())
             else:
@@ -2380,12 +2454,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
             pub = A.set_spot_settings(
                 gemini_api_key=body.get("gemini_api_key") if "gemini_api_key" in body else None,
                 spot_engine=body.get("spot_engine"),
+                spot_sound_source=body.get("spot_sound_source"),
             )
             return self._send(200, {"ok": True, "settings": pub, "spot": spot_payload()})
 
         if act == "analyze":
-            if len(index.recs) == 0:
-                return self._send(400, {"ok": False, "error": "Add at least one sound library folder first so Search FX has sounds to place on your video."})
+            cfg = A.load_settings() if APP_MODE else {}
+            req_src = body.get("sound_source") or cfg.get("spot_sound_source") or "smart"
+            sound_source, src_err = _validate_spot_sound_source(index, req_src)
+            if src_err:
+                return self._send(400, src_err)
             vp = body.get("path")
             if body.get("choose") and not vp:
                 if not _can_choose_dialog():
@@ -2400,7 +2478,6 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 vp = ((sess or {}).get("video") or {}).get("path")
             if not vp:
                 return self._send(400, {"ok": False, "error": "Choose a video file first."})
-            cfg = A.load_settings() if APP_MODE else {}
             mode = body.get("mode") or cfg.get("spot_engine") or "auto"
             if mode not in ("auto", "local", "gemini"):
                 mode = "auto"
@@ -2411,7 +2488,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if design_style != "auto" and design_style not in SP.SOUND_DESIGN_STYLES_BY_ID:
                 design_style = "auto"
             try:
-                start_spot_job(vp, mode=mode, density=density, design_style=design_style)
+                start_spot_job(vp, mode=mode, density=density, design_style=design_style, sound_source=sound_source)
             except (ValueError, RuntimeError, OSError) as e:
                 return self._send(400, {"ok": False, "error": str(e)})
             return self._send(200, {"ok": True, "spot": spot_payload()})
@@ -2514,7 +2591,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 cur_cand = cands[cur_sel] if cands else None
                 # Auto-expand older 3-candidate sessions (or exhausted pools) up to 32 distinct library matches!
                 want_pool = 24 if len(cands) <= 3 else (len(cands) + 12 if (cur_sel + step >= len(cands) and len(cands) < 48) else 0)
-                if want_pool:
+                if want_pool and index is not None and len(index.recs) > 0:
                     excl_terms = set(target.get("exclude_terms") or ())
                     re_m = SP.match_cue_to_library(index, target, peaks_fn=peaks_for, top_n=want_pool, exclude_terms=excl_terms)
                     fresh = re_m.get("candidates") or []
@@ -2805,43 +2882,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if not take or not os.path.isfile(take.get("path") or ""):
             return self._send(404, {"ok": False, "error": "Created sound take not found."})
 
-        def _persist_take_file(custom_title=""):
-            if take.get("saved_path") and os.path.isfile(take["saved_path"]):
-                return take["saved_path"]
-            gen_root = FG.generated_library_dir(SUPPORT)
-            cat_dir = os.path.join(gen_root, take.get("category") or "Designed SFX")
-            os.makedirs(cat_dir, exist_ok=True)
-            base_slug = FG._clean_slug(custom_title or take.get("title") or "Custom_SFX")
-            dest_p = os.path.join(cat_dir, "%s.wav" % base_slug)
-            n_try = 2
-            while os.path.exists(dest_p):
-                dest_p = os.path.join(cat_dir, "%s_%02d.wav" % (base_slug, n_try))
-                n_try += 1
-            shutil.copy2(take["path"], dest_p)
-            take["saved_path"] = dest_p
-            return dest_p
-
         if act == "save_to_library":
-            saved_p = _persist_take_file(str(body.get("title") or ""))
-            gen_root = FG.generated_library_dir(SUPPORT)
-            loc_registered = False
-            if APP_MODE:
-                cfg_now = A.load_settings()
-                norm_gen = os.path.realpath(gen_root)
-                existing = next((x for x in (cfg_now.get("locations") or [])
-                                 if os.path.realpath(os.path.expanduser(str(x.get("path") or ""))) == norm_gen), None)
-                if existing:
-                    start_sync(True, [existing["id"]])
-                    loc_registered = True
-                else:
-                    try:
-                        added_loc = A.add_location(gen_root, "Generated SFX")
-                        locations_changed([added_loc["id"]])
-                        loc_registered = True
-                    except ValueError:
-                        # gen_root might already sit inside an existing parent location
-                        start_sync(True)
-                        loc_registered = True
+            saved_p = FG.persist_take_to_generated_library(take, SUPPORT, str(body.get("title") or ""))
+            loc_registered = _ensure_generated_sfx_location_synced()
             return self._send(200, dict(
                 ok=True, saved_path=saved_p, filename=os.path.basename(saved_p),
                 library_synced=loc_registered, **create_sfx_payload(),
@@ -2863,24 +2906,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if not sess or not isinstance(sess.get("video"), dict):
                 return self._send(400, {"ok": False, "error": "Open or create an episode in SearchFX Studio first."})
             prev_sess = copy.deepcopy(sess)
-            saved_p = _persist_take_file(str(body.get("title") or ""))
+            saved_p = FG.persist_take_to_generated_library(take, SUPPORT, str(body.get("title") or ""))
+            _ensure_generated_sfx_location_synced()
             vdur = max(1.0, float(sess["video"].get("duration") or 30.0))
             fps = max(1.0, float(sess["video"].get("fps") or 24.0))
             snap_f = lambda t: round(round(max(0.0, float(t)) * fps) / fps, 4)
-            cand_entry = {
-                "name": os.path.splitext(os.path.basename(saved_p))[0],
-                "path": saved_p,
-                "dur": float(take.get("dur") or 2.0),
-                "sr": int(take.get("sr") or 48000),
-                "ch": int(take.get("ch") or 2),
-                "ext": "wav",
-                "kind": "sfx",
-                "direct_vo": True,
-                "peak_ready": True,
-                "peak_offset": float(take.get("peak_offset") or 0.0),
-                "peaks": list(take.get("peaks") or []),
-                "score": 1.0,
-            }
+            cand_entry = FG.take_to_spot_candidate(take, saved_p)
             rep_id = str(body.get("replace_cue_id") or "").strip()
             target_cue = next((c for c in (sess.get("cues") or []) if c.get("id") == rep_id), None) if rep_id else None
             if target_cue:
@@ -3021,11 +3052,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     copy_video=bool(body.get("copy_video", False)),
                 )
                 _sync_spot_mirror(sess)
-                if vp and body.get("auto_spot", True) and index is not None and len(index.recs) > 0:
+                req_ep_src = body.get("sound_source") or cfg.get("spot_sound_source") or "smart"
+                resolved_src, src_err = _validate_spot_sound_source(index, req_ep_src)
+                if vp and body.get("auto_spot", True) and src_err is None:
                     mode = body.get("mode") or cfg.get("spot_engine") or "auto"
                     density = body.get("density") or "balanced"
                     start_spot_job(ep["video_path"], mode=mode if mode in ("auto", "local", "gemini") else "auto",
-                                   density=density if density in ("sparse", "balanced", "rich") else "balanced")
+                                   density=density if density in ("sparse", "balanced", "rich") else "balanced",
+                                   sound_source=resolved_src)
                 return self._send(200, {"ok": True, "episode": ep, "studio": STUDIO.snapshot(SPOT_SESSION_PATH, cfg), "spot": spot_payload()})
 
             if act == "select_episode":
@@ -3270,7 +3304,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     return self._send(400, {"ok": False, "error": "video_path is required."})
                 density = body.get("density") if body.get("density") in ("sparse", "balanced", "rich") else "balanced"
                 mode = body.get("mode") if body.get("mode") in ("auto", "local", "gemini") else "auto"
-                start_spot_job(vp, mode=mode, density=density)
+                req_ag_src = body.get("sound_source") or cfg.get("spot_sound_source") or "smart"
+                resolved_ag_src, ag_err = _validate_spot_sound_source(index, req_ag_src)
+                if ag_err:
+                    return self._send(400, ag_err)
+                start_spot_job(vp, mode=mode, density=density, sound_source=resolved_ag_src)
                 if body.get("wait", True):
                     deadline = time.time() + 175.0
                     while time.time() < deadline:

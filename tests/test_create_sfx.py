@@ -299,14 +299,51 @@ make_stereo_wav(WAV_HALL, 68.0, dur=3.4)
 make_stereo_wav(WAV_WHOOSH, 640.0, dur=1.8)
 orig_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (WAV_SWORD, WAV_STONE, WAV_HALL, WAV_WHOOSH)}
 
-# Make tiny 4.0s 24fps test MP4 for SearchFX Studio timeline placement & replace-cue testing
+# Make tiny 4.5s 3-shot 24fps test MP4 + synthetic CLIP vision fixture for full-video spotting & auto-creation tests
+def make_clip_vision_fixture(dest):
+    os.makedirs(os.path.join(dest, "onnx"), exist_ok=True)
+    shutil.copy2(os.path.join(CLAP_FIXTURE, "tokenizer.json"), os.path.join(dest, "tokenizer.json"))
+    with open(os.path.join(dest, "preprocessor_config.json"), "w", encoding="utf-8") as f:
+        json.dump({"size": {"shortest_edge": 224}}, f)
+    with open(os.path.join(dest, "config.json"), "w", encoding="utf-8") as f:
+        json.dump({"projection_dim": 512}, f)
+    rng = np.random.RandomState(42)
+    wv = (rng.randn(3, 512) * 0.25 + 0.02).astype(np.float32)
+    a_axes_v = _fld(1, 2, "axes") + _fld(8, 0, 2) + _fld(8, 0, 3) + _fld(20, 0, 7)
+    a_keep0 = _fld(1, 2, "keepdims") + _fld(3, 0, 0) + _fld(20, 0, 2)
+    vg = (_fld(1, 2, _node("ReduceMean", ["pixel_values"], ["pooled"], "rm", [a_axes_v, a_keep0]))
+          + _fld(1, 2, _node("MatMul", ["pooled", "W"], ["image_embeds"], "mm"))
+          + _fld(2, 2, "vg") + _fld(5, 2, _tensor_f32("W", wv))
+          + _fld(11, 2, _value_info("pixel_values", 1, ["batch_size", 3, 224, 224]))
+          + _fld(12, 2, _value_info("image_embeds", 1, ["batch_size", 512])))
+    _write_onnx(os.path.join(dest, "onnx", "vision_model_quantized.onnx"), vg, opset=11)
+    wt = (rng.randn(1, 512) * 0.25 + 0.02).astype(np.float32)
+    a_to = _fld(1, 2, "to") + _fld(3, 0, 1) + _fld(20, 0, 2)
+    a_axes_t = _fld(1, 2, "axes") + _fld(8, 0, 1) + _fld(20, 0, 7)
+    a_keep1 = _fld(1, 2, "keepdims") + _fld(3, 0, 1) + _fld(20, 0, 2)
+    tg = (_fld(1, 2, _node("Cast", ["input_ids"], ["ids_f"], "cast", [a_to]))
+          + _fld(1, 2, _node("ReduceMean", ["ids_f"], ["pooled"], "rmt", [a_axes_t, a_keep1]))
+          + _fld(1, 2, _node("MatMul", ["pooled", "W"], ["text_embeds"], "mmt"))
+          + _fld(2, 2, "tg") + _fld(5, 2, _tensor_f32("W", wt))
+          + _fld(11, 2, _value_info("input_ids", 7, ["batch_size", "sequence_length"]))
+          + _fld(12, 2, _value_info("text_embeds", 1, ["batch_size", 512])))
+    _write_onnx(os.path.join(dest, "onnx", "text_model_quantized.onnx"), tg, opset=11)
+
+
+VISION_DIR = os.path.join(W, "vision_fixture")
+make_clip_vision_fixture(VISION_DIR)
+
 import spotter as SP  # noqa: E402
 FFMPEG = SP.find_ffmpeg()
 VID_MP4 = os.path.join(W, "Episode_Cut.mp4")
 subprocess.check_call([
     FFMPEG, "-y", "-v", "error",
-    "-f", "lavfi", "-i", "color=c=0x162238:s=360x640:r=24:d=4.0",
-    "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=4.0",
+    "-f", "lavfi", "-i", "color=c=0x162238:s=360x640:r=24:d=1.5",
+    "-f", "lavfi", "-i", "color=c=0xd95338:s=360x640:r=24:d=1.5",
+    "-f", "lavfi", "-i", "color=c=0x1f5a3f:s=360x640:r=24:d=1.5",
+    "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=4.5",
+    "-filter_complex", "[0:v][1:v][2:v]concat=n=3:v=1:a=0[vout]",
+    "-map", "[vout]", "-map", "3:a",
     "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", VID_MP4,
 ])
 
@@ -319,6 +356,7 @@ env.update({
     "SFX_APP": "1",
     "SFX_DATA": DATA_DIR,
     "SFX_MODELS": CLAP_FIXTURE,
+    "SFX_VISION_MODELS": VISION_DIR,
     "SFX_GEN_URL": f"http://127.0.0.1:{mock_port}",
     "SFX_CLOUD_API_URL": f"http://127.0.0.1:{mock_port}/v1/sound-generation",
     "SFX_PORT": str(PORT),
@@ -547,6 +585,76 @@ check("place_on_timeline with replace_cue_id swaps target timeline cue and suppo
       and undo_res.get("ok") is True
       and ((undone_first.get("candidates") or [{}])[0].get("path") != (rep_cue.get("candidates") or [{}])[0].get("path")),
       {"replaced": rep_cue.get("label")})
+
+# ------------------------------------------------------------------ 5. Option A: Full-Video Auto-Creation (Forge All, AI Create All & Zero-Library Smart Fill)
+fg_spot = api("api/spot", {"action": "analyze", "path": VID_MP4, "mode": "local", "density": "balanced", "sound_source": "create_forge"})
+for _ in range(90):
+    sp_fg = api("api/spot")
+    if not (sp_fg.get("job") or {}).get("running"):
+        break
+    time.sleep(0.15)
+sess_fg = sp_fg.get("session") or {}
+cues_fg = sess_fg.get("cues") or []
+all_forged = bool(cues_fg) and all(
+    ((c.get("candidates") or [{}])[0].get("created_by") == "forge" and os.path.isfile((c.get("candidates") or [{}])[0].get("path") or ""))
+    for c in cues_fg if c.get("lane") not in ("vo", "music")
+)
+check("Option A (`create_forge` / Forge All) automatically forges custom 48 kHz layered WAVs for every SFX cue on an uploaded video",
+      fg_spot.get("ok") is True and sess_fg.get("sound_source") == "create_forge"
+      and int(sess_fg.get("created_sfx_cues") or 0) >= 2 and all_forged is True,
+      {"cues": len(cues_fg), "forged_cues": sess_fg.get("created_sfx_cues"), "stems": sess_fg.get("created_sfx_stems")})
+
+# Clear ElevenLabs key so `create_ai` uses 100% Offline Local AI batched ONNX pipeline
+api("api/create_sfx", {"action": "settings", "elevenlabs_api_key": "", "create_engine": "local_ai"})
+ai_spot = api("api/spot", {"action": "analyze", "path": VID_MP4, "mode": "local", "density": "sparse", "sound_source": "create_ai"})
+for _ in range(100):
+    sp_ai = api("api/spot")
+    if not (sp_ai.get("job") or {}).get("running"):
+        break
+    time.sleep(0.15)
+sess_ai = sp_ai.get("session") or {}
+cues_ai = sess_ai.get("cues") or []
+all_ai_cues = bool(cues_ai) and all(
+    ((c.get("candidates") or [{}])[0].get("created_by") == "local_ai" and os.path.isfile((c.get("candidates") or [{}])[0].get("path") or ""))
+    for c in cues_ai if c.get("lane") != "vo"
+)
+exp_dir = os.path.join(W, "Export_AI_Video")
+os.makedirs(exp_dir, exist_ok=True)
+exp_ai = api("api/spot", {"action": "export", "dest": exp_dir, "include_alternates": False})
+check("Option A (`create_ai` / AI Create) synthesizes 100% offline ONNX 48 kHz WAV stems for the whole video and exports zero-offline Premiere XML & Resolve FCPXML",
+      ai_spot.get("ok") is True and sess_ai.get("created_sfx_engine") == "local_ai"
+      and all_ai_cues is True and exp_ai.get("ok") is True
+      and os.path.isfile((exp_ai.get("export") or {}).get("premiere_xml") or "")
+      and os.path.isfile((exp_ai.get("export") or {}).get("resolve_fcpxml") or ""),
+      {"cues": len(cues_ai), "stems": sess_ai.get("created_sfx_stems"), "exported": (exp_ai.get("export") or {}).get("placed_clips")})
+
+# Zero-Library Smart Fill: wait for any background sync to settle, remove ALL library locations (0 sounds in index!), and verify Smart Fill still builds the entire video soundtrack via Local AI!
+for _ in range(60):
+    st_pre = api("api/status")
+    if not (st_pre.get("sync") or {}).get("running") and not (st_pre.get("sync") or {}).get("queue"):
+        break
+    time.sleep(0.1)
+for loc_item in list((api("api/status").get("locations") or [])):
+    api("api/locations", {"action": "remove", "id": loc_item["id"]})
+for _ in range(40):
+    st_zero = api("api/status")
+    if st_zero.get("files") == 0 and not (st_zero.get("sync") or {}).get("running"):
+        break
+    time.sleep(0.1)
+
+zero_spot = api("api/spot", {"action": "analyze", "path": VID_MP4, "mode": "local", "density": "sparse", "sound_source": "smart"})
+for _ in range(100):
+    sp_zero = api("api/spot")
+    if not (sp_zero.get("job") or {}).get("running"):
+        break
+    time.sleep(0.15)
+sess_zero = sp_zero.get("session") or {}
+cues_zero = sess_zero.get("cues") or []
+check("Option A (`smart` / Smart Fill with ZERO sound library folders connected) automatically generates all required video sounds from scratch via Offline Local AI",
+      st_zero.get("files") == 0 and zero_spot.get("ok") is True
+      and len(cues_zero) >= 2 and sess_zero.get("created_sfx_engine") == "local_ai"
+      and all(bool(c.get("candidates")) for c in cues_zero),
+      {"zero_lib_before": st_zero.get("files"), "generated_cues": len(cues_zero), "stems": sess_zero.get("created_sfx_stems")})
 
 # Verify zero original user sound files were touched
 after_stats = {p: (os.path.getsize(p), int(os.stat(p).st_mtime_ns)) for p in (WAV_SWORD, WAV_STONE, WAV_HALL, WAV_WHOOSH)}

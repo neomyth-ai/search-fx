@@ -126,6 +126,53 @@ def generated_library_dir(data_root):
     return d
 
 
+VALID_SOUND_SOURCES = ("smart", "library", "create_forge", "create_ai")
+ENGINE_BADGES = {
+    "forge": "Forged",
+    "local_ai": "Local AI",
+    "cloud_byok": "Cloud",
+}
+
+
+def persist_take_to_generated_library(take, data_root, custom_title=""):
+    """Copy a staged 48 kHz 24-bit WAV take into `<data_root>/Generated SFX/<Category>/` permanently."""
+    if take.get("saved_path") and os.path.isfile(take["saved_path"]):
+        return take["saved_path"]
+    gen_root = generated_library_dir(data_root)
+    cat_dir = os.path.join(gen_root, take.get("category") or "Impacts & Designed SFX")
+    os.makedirs(cat_dir, exist_ok=True)
+    base_slug = _clean_slug(custom_title or take.get("title") or "Custom_SFX")
+    dest_p = os.path.join(cat_dir, "%s.wav" % base_slug)
+    n_try = 2
+    while os.path.exists(dest_p):
+        dest_p = os.path.join(cat_dir, "%s_%02d.wav" % (base_slug, n_try))
+        n_try += 1
+    shutil.copy2(take["path"], dest_p)
+    take["saved_path"] = dest_p
+    return dest_p
+
+
+def take_to_spot_candidate(take, saved_path):
+    """Build a SearchFX Studio timeline candidate entry from a created 48 kHz WAV take."""
+    eng = str(take.get("engine") or "forge")
+    return {
+        "name": os.path.splitext(os.path.basename(saved_path))[0],
+        "path": saved_path,
+        "dur": float(take.get("dur") or 2.0),
+        "sr": int(take.get("sr") or TARGET_SR),
+        "ch": int(take.get("ch") or 2),
+        "ext": "wav",
+        "kind": "sfx",
+        "direct_vo": True,
+        "peak_ready": True,
+        "peak_offset": float(take.get("peak_offset") or 0.0),
+        "peaks": list(take.get("peaks") or []),
+        "score": 1.0,
+        "created_by": eng,
+        "created_badge": ENGINE_BADGES.get(eng, "Created"),
+    }
+
+
 def _clean_slug(text, fallback="Custom_SFX"):
     cleaned = re.sub(r"[^A-Za-z0-9]+", "_", str(text or "").strip()).strip("_")
     return (cleaned[:44] or fallback)
@@ -540,6 +587,336 @@ def generate_local_onnx_sfx(model_dir, prompt, duration_s=4.0, variations=1, see
     if progress:
         progress("done", n_steps * n_vars + 2, n_steps * n_vars + 2)
     return takes
+
+
+def generate_local_onnx_sfx_batch(model_dir, stem_specs, steps=8, seed=-1, out_dir="", progress=None):
+    """Single-load batched Offline Stable Audio 3.0 Small SFX generator for full-video spotting.
+    Loads Text Encoder once, DiT once, and Decoder once across all deduplicated video stems (~15x less disk I/O,
+    <530 MB peak RAM, 0 MB idle RAM once the spotter worker exits)."""
+    if not stem_specs:
+        return {}
+    if not sfxgen_ready(model_dir):
+        raise RuntimeError("Offline Local AI SFX model (~683 MB) isn't installed yet.")
+
+    import onnxruntime as ort
+    from tokenizers import Tokenizer
+
+    n_steps = max(4, min(16, int(steps or 8)))
+    sess_opts = ort.SessionOptions()
+    sess_opts.intra_op_num_threads = max(1, min(6, (os.cpu_count() or 4)))
+    sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    providers = ["CPUExecutionProvider"]
+
+    total_stems = len(stem_specs)
+    if progress:
+        progress("create_ai", 0, total_stems)
+
+    tok = Tokenizer.from_file(os.path.join(model_dir, "tokenizer", "tokenizer.json"))
+    te_sess = ort.InferenceSession(os.path.join(model_dir, "onnx", "text_encoder_q4.onnx"), sess_options=sess_opts, providers=providers)
+    nc_sess = ort.InferenceSession(os.path.join(model_dir, "onnx", "number_conditioner.onnx"), sess_options=sess_opts, providers=providers)
+
+    encoded = []
+    for sp in stem_specs:
+        p_clean = str(sp.get("prompt") or "cinematic sound effect").strip()
+        sa3_p = p_clean if p_clean.lower().startswith("tracktype:") else ("TrackType: SFX. " + p_clean)
+        dur_s = max(0.8, min(12.0, float(sp.get("duration_s") or 3.5)))
+        n_vars = max(1, min(2, int(sp.get("variations") or 1)))
+        enc = tok.encode(sa3_p)
+        ids = list(enc.ids[:256])
+        mask = [1] * len(ids)
+        if len(ids) < 256:
+            pad_n = 256 - len(ids)
+            ids.extend([0] * pad_n)
+            mask.extend([0] * pad_n)
+        text_hidden = te_sess.run(None, {
+            "input_ids": np.array([ids], dtype=np.int64),
+            "attention_mask": np.array([mask], dtype=np.int64),
+        })[0].astype(np.float32)
+        dur_emb = nc_sess.run(None, {"seconds": np.array([dur_s], dtype=np.float32)})[0].astype(np.float32)
+        if dur_emb.ndim == 2:
+            dur_emb = dur_emb[:, None, :]
+        encoded.append({
+            "key": sp["key"],
+            "prompt": p_clean,
+            "dur_s": dur_s,
+            "n_vars": n_vars,
+            "cross_attn": np.concatenate([text_hidden, dur_emb], axis=1).astype(np.float32),
+            "global_embed": dur_emb[:, 0, :].astype(np.float32),
+        })
+
+    del te_sess, nc_sess, tok  # free ~250 MB before loading DiT!
+
+    t_lin = np.linspace(1.0, 0.0, n_steps + 1, dtype=np.float64)
+    logsnr = 2.0 - t_lin * (2.0 - (-6.2))
+    sigmas = 1.0 / (1.0 + np.exp(logsnr))
+    sigmas[0] = 1.0
+    sigmas[-1] = 0.0
+
+    dit_sess = ort.InferenceSession(os.path.join(model_dir, "onnx", "dit_q4.onnx"), sess_options=sess_opts, providers=providers)
+    base_seed = int(seed) if (seed is not None and int(seed) >= 0) else (int(time.time() * 1000) & 0x7FFFFFFF)
+    synthesized = []
+
+    for st_idx, item in enumerate(encoded):
+        dur_s = item["dur_s"]
+        t_lat = max(4, int(math.ceil((dur_s + 6.0) * SA3_SR / 8192.0)) * 2)
+        valid_tokens = min(t_lat, max(2, int(math.ceil((dur_s + 5.0) * SA3_SR / 4096.0))))
+        padding_mask = np.zeros((1, t_lat), dtype=bool)
+        padding_mask[:, :valid_tokens] = True
+        local_add_cond = np.zeros((1, 257, t_lat), dtype=np.float32)
+        var_lats = []
+        for v_idx in range(item["n_vars"]):
+            u_seed = (base_seed + st_idx * 4099 + v_idx * 7919) & 0x7FFFFFFF
+            rng = np.random.RandomState(u_seed)
+            x = rng.standard_normal((1, 256, t_lat)).astype(np.float32)
+            for s_idx in range(n_steps):
+                t_curr = float(sigmas[s_idx])
+                t_next = float(sigmas[s_idx + 1])
+                v_pred = dit_sess.run(None, {
+                    "x": x,
+                    "t": np.array([t_curr], dtype=np.float32),
+                    "cross_attn_cond": item["cross_attn"],
+                    "global_embed": item["global_embed"],
+                    "local_add_cond": local_add_cond,
+                    "padding_mask": padding_mask,
+                })[0].astype(np.float32)
+                denoised = x - (t_curr * v_pred)
+                if t_next > 0.0:
+                    x = ((1.0 - t_next) * denoised + t_next * rng.standard_normal(x.shape).astype(np.float32)).astype(np.float32)
+                else:
+                    x = denoised.astype(np.float32)
+            var_lats.append((x, u_seed))
+        synthesized.append((item, var_lats))
+        if progress:
+            progress("create_ai", st_idx + 1, total_stems)
+
+    del dit_sess  # free ~385 MB DiT before running decoder!
+
+    dec_sess = ort.InferenceSession(os.path.join(model_dir, "onnx", "decoder_q4.onnx"), sess_options=sess_opts, providers=providers)
+    out_map = {}
+    for item, var_lats in synthesized:
+        want_44k = max(256, int(round(item["dur_s"] * SA3_SR)))
+        takes_k = []
+        for v_idx, (lat_x, u_seed) in enumerate(var_lats):
+            dec_audio = dec_sess.run(None, {"latents": lat_x})[0]
+            st_44k = np.asarray(dec_audio[0], dtype=np.float64).T
+            if len(st_44k) > want_44k:
+                st_44k = st_44k[:want_44k]
+            st_48k = _resample_stereo(st_44k, SA3_SR, TARGET_SR)
+            takes_k.append(_write_staged_take(
+                st_48k, item["prompt"], item["dur_s"],
+                engine_id="local_ai", engine_label="Local AI",
+                recipe="Offline Stable Audio 3 SFX · %d steps · Seed %d" % (n_steps, u_seed),
+                out_dir=out_dir, idx=v_idx,
+            ))
+        out_map[item["key"]] = takes_k
+    del dec_sess
+    return out_map
+
+
+_GENERIC_PROMPT_WORDS = {
+    "sound", "effect", "sfx", "audio", "clean", "subtle", "sharp", "soft", "heavy",
+    "deep", "big", "fast", "slow", "short", "long", "close", "distant", "ambient",
+    "background", "room", "tone", "hit", "impact", "foley", "transition", "and",
+    "with", "the", "for", "from", "into", "over", "under", "cut", "shot", "scene",
+}
+
+
+def _cue_has_strong_library_match(cue):
+    """Return True when a spotted cue found a confident real recording in the user's library;
+    return False when candidates are empty or acoustically/lexically weak so Smart Fill auto-creates it."""
+    cands = cue.get("candidates") or []
+    if not cands:
+        return False
+    top = cands[0]
+    snd = float(top.get("sound") or 0.0)
+    lbl = float(top.get("label") or 0.0)
+    kw = float(top.get("kw") or 0.0)
+    if snd >= 0.24 or lbl >= 0.28 or kw >= 2.2:
+        return True
+    q_words = {
+        w for w in re.findall(r"[a-z]{3,}", str(cue.get("query") or cue.get("label") or "").lower())
+        if w not in _GENERIC_PROMPT_WORDS
+    }
+    cand_words = set(re.findall(r"[a-z]{3,}", ("%s %s" % (top.get("name") or "", top.get("rel") or "")).lower()))
+    if q_words and (q_words & cand_words):
+        return True
+    return False
+
+
+def _stem_dedup_key(cue):
+    ln = str(cue.get("lane") or "hits").lower()
+    base = str(cue.get("label") or cue.get("query") or ln).strip().lower()
+    slug = re.sub(r"[^a-z0-9]+", "_", base).strip("_")
+    return "%s::%s" % (ln, slug[:42] or "cue")
+
+
+def _target_stem_duration(cues_group, lane):
+    spans = [max(0.8, float(c.get("end") or 2.0) - float(c.get("start") or 0.0)) for c in cues_group]
+    hi = max(spans) if spans else 2.5
+    if lane in ("ambience", "music"):
+        return round(min(10.0, max(4.5, hi)), 1)
+    if lane == "transitions":
+        return round(min(5.0, max(1.8, hi + 0.5)), 1)
+    return round(min(4.5, max(1.6, hi + 0.4)), 1)
+
+
+def auto_create_cues_for_spot_session(
+    cues,
+    index,
+    sound_source="smart",
+    data_root="",
+    model_dir="",
+    elevenlabs_key="",
+    preferred_engine="forge",
+    progress=None,
+):
+    """Automatically forge or AI-generate sounds for an uploaded video's spotted cues:
+    - `library`: keep library matches only
+    - `smart`: keep strong library matches, auto-create weak/unmatched cues (or ALL cues if library is empty!)
+    - `create_forge`: forge custom layered 48 kHz WAVs for every SFX cue on the video (~2-4s total)
+    - `create_ai`: generate 100% brand-new AI WAV stems (Offline Local AI or Cloud BYOK) for every cue on the video"""
+    src_mode = str(sound_source or "smart").strip().lower()
+    if src_mode not in VALID_SOUND_SOURCES or src_mode == "library" or not cues:
+        return {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
+
+    has_lib = bool(index is not None and len(getattr(index, "recs", None) or ()) > 0)
+    ai_ok = sfxgen_ready(model_dir) if model_dir else sfxgen_ready()
+    cloud_ok = bool(str(elevenlabs_key or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip())
+
+    # Decide which cues need creation and which creation engine will synthesize them
+    target_cues = []
+    if src_mode == "smart":
+        if not has_lib:
+            target_cues = [c for c in cues if c.get("lane") != "vo"]
+        else:
+            target_cues = [
+                c for c in cues
+                if c.get("lane") not in ("vo", "music") and not _cue_has_strong_library_match(c)
+            ]
+        if not target_cues:
+            return {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
+        if preferred_engine == "cloud_byok" and cloud_ok:
+            eng_use = "cloud_byok"
+        elif ai_ok:
+            eng_use = "local_ai"
+        elif cloud_ok and not has_lib:
+            eng_use = "cloud_byok"
+        elif has_lib:
+            eng_use = "forge"
+        else:
+            raise RuntimeError("No sound library connected and Offline Local AI (~683 MB) isn't installed yet.")
+    elif src_mode == "create_forge":
+        target_cues = [c for c in cues if c.get("lane") not in ("vo", "music")]
+        if has_lib:
+            eng_use = "forge"
+        elif ai_ok:
+            eng_use = "local_ai"
+        elif cloud_ok:
+            eng_use = "cloud_byok"
+        else:
+            raise RuntimeError("Add a sound library folder to use Forge All, or install Offline Local AI (~683 MB).")
+    else:  # create_ai
+        target_cues = [c for c in cues if c.get("lane") != "vo"]
+        if preferred_engine == "cloud_byok" and cloud_ok:
+            eng_use = "cloud_byok"
+        elif ai_ok:
+            eng_use = "local_ai"
+        elif cloud_ok:
+            eng_use = "cloud_byok"
+        else:
+            raise RuntimeError("Install Offline Local AI (~683 MB) or add an ElevenLabs API key to use AI Create All.")
+
+    if not target_cues:
+        return {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
+
+    # Deduplicate repeated beats into reusable stems so an 80-cue cut only renders ~12-18 unique stems
+    max_stems = 24 if eng_use == "forge" else 18
+    groups = {}
+    ordered_keys = []
+    for c in target_cues:
+        k = _stem_dedup_key(c)
+        if k not in groups:
+            if len(ordered_keys) >= max_stems:
+                # Merge overflow cues onto the closest same-lane stem so compute stays bounded
+                same_ln = next((ek for ek in ordered_keys if ek.startswith((c.get("lane") or "hits") + "::")), ordered_keys[0])
+                groups[same_ln].append(c)
+                continue
+            groups[k] = []
+            ordered_keys.append(k)
+        groups[k].append(c)
+
+    stg = staging_dir(data_root)
+    takes_by_key = {}
+
+    if eng_use == "forge":
+        for idx_k, k in enumerate(ordered_keys):
+            grp = groups[k]
+            rep_c = grp[0]
+            if progress:
+                progress("create_forge", idx_k + 1, len(ordered_keys))
+            prompt_k = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            dur_k = _target_stem_duration(grp, rep_c.get("lane") or "hits")
+            takes_by_key[k] = forge_hybrid_sfx(
+                index=index, prompt=prompt_k, duration_s=dur_k,
+                variations=2, out_dir=stg,
+            )
+    elif eng_use == "local_ai":
+        specs = []
+        for k in ordered_keys:
+            grp = groups[k]
+            rep_c = grp[0]
+            specs.append({
+                "key": k,
+                "prompt": str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip(),
+                "duration_s": _target_stem_duration(grp, rep_c.get("lane") or "hits"),
+                "variations": 1,
+            })
+        takes_by_key = generate_local_onnx_sfx_batch(
+            model_dir=model_dir or sfxgen_model_dir(data_root),
+            stem_specs=specs, steps=8, out_dir=stg, progress=progress,
+        )
+    else:  # cloud_byok
+        for idx_k, k in enumerate(ordered_keys):
+            grp = groups[k]
+            rep_c = grp[0]
+            if progress:
+                progress("create_cloud", idx_k + 1, len(ordered_keys))
+            prompt_k = str(rep_c.get("query") or rep_c.get("label") or "cinematic sound effect").strip()
+            dur_k = _target_stem_duration(grp, rep_c.get("lane") or "hits")
+            takes_by_key[k] = generate_cloud_byok_sfx(
+                api_key=elevenlabs_key, prompt=prompt_k, duration_s=dur_k,
+                variations=1, out_dir=stg,
+            )
+
+    created_cues = 0
+    created_stems = 0
+    for k in ordered_keys:
+        t_list = takes_by_key.get(k) or []
+        if not t_list:
+            continue
+        grp = groups[k]
+        rep_title = str(grp[0].get("label") or grp[0].get("query") or "Created_SFX").strip()
+        cands_new = []
+        for v_i, tk in enumerate(t_list):
+            title_use = rep_title if v_i == 0 else ("%s_v%d" % (rep_title, v_i + 1))
+            saved_p = persist_take_to_generated_library(tk, data_root, custom_title=title_use)
+            cands_new.append(take_to_spot_candidate(tk, saved_p))
+        created_stems += len(cands_new)
+        for c_idx_in_grp, c_obj in enumerate(grp):
+            existing = list(c_obj.get("candidates") or [])
+            # Rotate primary variation across repeated occurrences when >1 variation exists so consecutive hits never sound robotic!
+            rot = c_idx_in_grp % len(cands_new)
+            rotated = cands_new[rot:] + cands_new[:rot]
+            c_obj["candidates"] = rotated + existing
+            c_obj["selected"] = 0
+            c_obj["created_by"] = eng_use
+            created_cues += 1
+
+    return {
+        "created_stems": created_stems,
+        "created_cues": created_cues,
+        "engine_used": eng_use,
+    }
 
 
 # ================================================================== Engine 3 (Option C): Optional Cloud Studio SFX (BYOK)

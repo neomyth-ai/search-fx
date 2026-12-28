@@ -725,9 +725,11 @@
   .spot-pod .spot-dens{
     flex:0 0 auto;width:auto;min-height:30px;height:auto;
     border:0!important;border-radius:0!important;box-shadow:none!important;
-    background-color:transparent;padding:4px 23px 4px 10px;
+    background-color:transparent;padding:4px 21px 4px 8px;
     font-size:12.5px;line-height:1.38;
   }
+  .spot-pod .spot-src{border-left:1px solid var(--b-subtle)!important}
+  html[data-theme="neobrutalism"] .spot-pod .spot-src{border-left:1.5px solid var(--b-strong)!important}
   .spot-pod .spot-dens:hover{background-color:var(--bg-pill-h)}
   .spot-pod>.btn,
   .spot-pod .style-btn{
@@ -921,6 +923,10 @@
     body.spotmode #stHdrLufs{display:none}
     body.spotmode .ds-pill{display:none}
   }
+  @media (max-width:1620px){
+    body.spotmode #themeBtn .ub-lbl{display:none}
+    body.spotmode #themeBtn{padding:0 8px}
+  }
   @media (max-width:1540px){
     body.spotmode .topbar{gap:8px;padding:6px 10px}
     body.spotmode .tb-left{gap:6px}
@@ -935,6 +941,8 @@
   }
   @media (max-width:1380px){
     .by{display:none}
+    body.spotmode #spotRerunBtn span:last-child{display:none}
+    body.spotmode #spotRerunBtn{padding:4px 8px}
     body.spotmode #appSettingsBtn .ub-lbl{display:none}
     body.spotmode #appSettingsBtn{padding:0 8px}
     body.spotmode #stWorkBtn>span:nth-child(2){display:none}
@@ -2119,7 +2127,13 @@
             <option value="balanced" selected>Balanced</option>
             <option value="rich">Rich</option>
           </select>
-          <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with selected density and design style" hidden>
+          <select class="spot-dens spot-src" id="spotSourceMode" title="Sound Source — Smart Fill pulls from your library &amp; auto-creates missing sounds, or pick Forge All / AI Create to create all sounds for the video" aria-label="Video sound source">
+            <option value="smart" selected>Smart Fill</option>
+            <option value="create_forge">Forge All</option>
+            <option value="create_ai">AI Create</option>
+            <option value="library">Library Only</option>
+          </select>
+          <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with selected density, sound source, and design style" hidden>
             <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
             <span>Re-Spot</span>
           </button>
@@ -6518,6 +6532,9 @@ function renderSpotView(fromPoll){
       vision: 'Watching scene keyframes with Local Vision AI…',
       gemini: 'Analyzing scene cuts & story beats with Gemini Flash Turbo…',
       match: `Matching & peak-aligning sounds from your library (${job.done || 0} of ${job.total || 0})…`,
+      create_forge: `Forging custom 48 kHz layered sounds (${job.done || 0} of ${job.total || 0})…`,
+      create_ai: `Generating offline AI sound stems (${job.done || 0} of ${job.total || 0})…`,
+      create_cloud: `Generating Cloud Studio sound stems (${job.done || 0} of ${job.total || 0})…`,
     }[job.phase] || 'Analyzing video…';
     const pct = job.total > 1 ? Math.round(100 * ((job.done || 0) / job.total)) : (job.phase === 'match' ? 85 : 45);
     $('#spotJobMsg').textContent = `${job.video ? job.video + ': ' : ''}${phaseTxt}`;
@@ -6537,6 +6554,12 @@ function renderSpotView(fromPoll){
   }
 
   const hasSess = !!(sess && sess.video);
+  if (!fromPoll && $('#spotSourceMode')) {
+    const savedSrc = (job.running && job.sound_source) || (sp.settings && sp.settings.spot_sound_source) || (hasSess && sess.sound_source) || 'smart';
+    if (['smart', 'create_forge', 'create_ai', 'library'].includes(savedSrc)) {
+      $('#spotSourceMode').value = savedSrc;
+    }
+  }
   if (hasSess) {
     S.spotDesignStyle = (sess.design_style_mode === 'manual' && sess.design_style) ? sess.design_style : 'auto';
   }
@@ -6791,8 +6814,9 @@ function renderSpotView(fromPoll){
     const spBadge = spMeta.length ? `<button type="button" class="sc-fx-tag" data-ca="fx" title="Open Apple FX Inspector (⌘I)">${esc(spMeta.slice(0, 3).join(' · '))}</button>` : '';
     const excl = (c.exclude_terms && c.exclude_terms.length) ? `<span class="sc-excl">no ${esc(c.exclude_terms.slice(0, 2).join(', '))}</span>` : '';
 
+    const cBadge = (curCand && curCand.created_badge) ? `<span class="cfx-eng-tag">${esc(curCand.created_badge)}</span>` : '';
     const soundCol = curCand
-      ? `<button type="button" class="altb cur" data-ca="jump" title="${esc(curCand.name)} (${dur(curCand.dur)}) — click to audition"><span class="alt-rk">${esc(poolLbl)}</span><span class="alt-nm">${esc(curCand.name)}</span>${miniWave}</button>`
+      ? `<button type="button" class="altb cur" data-ca="jump" title="${esc(curCand.name)} (${dur(curCand.dur)}) — click to audition"><span class="alt-rk">${esc(poolLbl)}</span><span class="alt-nm">${esc(curCand.name)}</span>${cBadge}${miniWave}</button>`
       : `<span class="meta" style="flex:1">No match yet</span>`;
 
     const gainTxt = `${(+c.gain_db || -6) > 0 ? '+' : ''}${(+c.gain_db || -6).toFixed(1)} dB`;
@@ -7000,6 +7024,31 @@ async function openSpotEngineSettings(){
   await p;
 }
 
+async function handleSpotSourceError(d){
+  if (d && d.needs_local_ai) {
+    const goAi = await confirmBox(
+      'Install Offline AI Sound Generator (~683 MB)?',
+      d.error || 'Install the one-time offline AI SFX model so Search FX can generate every sound effect your video needs automatically (0 MB idle RAM).',
+      'Open Local AI Setup'
+    );
+    if (goAi) {
+      S.cfx.engine = 'local_ai';
+      S.cfx.vars = 1;
+      openCreateSfxModal();
+    }
+    return true;
+  }
+  return false;
+}
+
+function activeSpotSourceMode(){
+  return ($('#spotSourceMode') && $('#spotSourceMode').value) || 'smart';
+}
+
+if ($('#spotSourceMode')) $('#spotSourceMode').addEventListener('change', () => {
+  fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'settings', spot_sound_source: activeSpotSourceMode()})}).catch(() => {});
+});
+
 async function chooseSpotVideo(explicitPath){
   if (!S.spot) await loadSpotState(true);
   const sp = S.spot || {}, cfg = sp.settings || {};
@@ -7015,15 +7064,17 @@ async function chooseSpotVideo(explicitPath){
   }
   let vp = explicitPath || null;
   const wantStyle = (S.spot && S.spot.session) ? 'auto' : (S.spotDesignStyle || 'auto');
+  const wantSrc = activeSpotSourceMode();
   const api = window.pywebview && window.pywebview.api;
   if (!vp) {
     if (api && api.choose_video) {
       vp = await api.choose_video();
       if (!vp) return;
     } else {
-      const d0 = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', choose: true, density: $('#spotDensity').value, design_style: wantStyle})})).json();
+      const d0 = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', choose: true, density: $('#spotDensity').value, design_style: wantStyle, sound_source: wantSrc})})).json();
       if (d0.ok) { toast('Analyzing video cut…', 2500); status(true); loadSpotState(); return; }
       if (d0.cancelled) return;
+      if (await handleSpotSourceError(d0)) return;
       if (d0.error && !('can_choose' in d0)) { infoBox("Couldn't spot video", d0.error); return; }
       const p = await ask('Choose a video cut', 'Paste the full path of an .mp4 or .mov video file:', '', 'Spot Video');
       if (!p || !p.trim()) return;
@@ -7031,18 +7082,29 @@ async function chooseSpotVideo(explicitPath){
     }
   }
   pauseSpotPlayback();
-  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', path: vp, density: $('#spotDensity').value, design_style: wantStyle})})).json();
-  if (!d.ok) { infoBox("Couldn't spot video", d.error || 'Video analysis failed.'); return; }
-  toast('Watching video & matching sounds…', 2500);
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', path: vp, density: $('#spotDensity').value, design_style: wantStyle, sound_source: wantSrc})})).json();
+  if (!d.ok) {
+    if (await handleSpotSourceError(d)) return;
+    infoBox("Couldn't spot video", d.error || 'Video analysis failed.');
+    return;
+  }
+  toast('Watching video & building soundtrack…', 2500);
   status(true); loadSpotState();
 }
 
 async function rerunSpotVideo(){
   pauseSpotPlayback();
   const styleId = S.spotDesignStyle || 'auto';
-  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', density: $('#spotDensity').value, design_style: styleId})})).json();
-  if (!d.ok) infoBox("Couldn't re-spot video", d.error || 'Failed');
-  else { toast('Re-spotting video…', 2000); status(true); loadSpotState(); }
+  const wantSrc = activeSpotSourceMode();
+  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', density: $('#spotDensity').value, design_style: styleId, sound_source: wantSrc})})).json();
+  if (!d.ok) {
+    if (await handleSpotSourceError(d)) return;
+    infoBox("Couldn't re-spot video", d.error || 'Failed');
+  } else {
+    toast('Re-spotting video…', 2000);
+    status(true);
+    loadSpotState();
+  }
 }
 
 function getSpotDesignStylesCatalog(){

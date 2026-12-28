@@ -32,6 +32,7 @@ except Exception:
 
 import sfxlib as L
 import fx_dsp as FX
+import sfx_forge as FG
 
 find_ffmpeg = L.find_ffmpeg
 find_ffprobe = L.find_ffprobe
@@ -1609,6 +1610,15 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
     """Match one spotted cue query against the user's local Search FX index, returning a deep pool of up to 24
     distinct alternatives for endless 1-click 'Next Sound' cycling."""
     used_counts = used_counts if used_counts is not None else {}
+    if index is None or not getattr(index, "recs", None):
+        cue_empty = dict(cue)
+        cue_empty["candidates"] = []
+        cue_empty["selected"] = 0
+        cue_empty.setdefault("muted", False)
+        cue_empty.setdefault("marked", False)
+        cue_empty.setdefault("nudge_sec", 0.0)
+        _recompute_cue_placement(cue_empty)
+        return cue_empty
     exclude_indices = set(exclude_indices or ())
     exclude_terms = set(exclude_terms or ())
     ln = cue["lane"]
@@ -1787,8 +1797,10 @@ def _recompute_cue_placement(cue, video_dur=None):
 
 
 def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="balanced",
-                       design_style="auto", vdir=None, peaks_fn=None, progress=None):
-    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio -> Vision AI + Sound Design Style -> CLAP match."""
+                       design_style="auto", sound_source="smart", data_root=None, sfxgen_dir=None,
+                       elevenlabs_key="", preferred_create_engine="forge",
+                       vdir=None, peaks_fn=None, progress=None):
+    """End-to-end spotting pipeline: probe -> cut & motion scan -> guide audio -> Vision AI + Sound Design Style -> CLAP match + Smart/Full Sound Creation."""
     if progress:
         progress("probe", 0, 1)
     info = probe_video(video_path)
@@ -1844,10 +1856,34 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
         if progress:
             progress("match", idx + 1, len(raw_cues))
 
+    src_mode = str(sound_source or "smart").strip().lower()
+    if src_mode not in FG.VALID_SOUND_SOURCES:
+        src_mode = "smart"
+    create_stats = {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
+    if src_mode != "library":
+        d_root = data_root or os.path.dirname(vdir or "") or tempfile.gettempdir()
+        create_stats = FG.auto_create_cues_for_spot_session(
+            cues=matched,
+            index=index,
+            sound_source=src_mode,
+            data_root=d_root,
+            model_dir=sfxgen_dir or FG.sfxgen_model_dir(d_root),
+            elevenlabs_key=elevenlabs_key,
+            preferred_engine=preferred_create_engine,
+            progress=progress,
+        )
+        if create_stats.get("created_cues", 0) > 0:
+            for m in matched:
+                _recompute_cue_placement(m, video_dur=info["duration"])
+
     sess = {
         "ok": True,
         "engine": engine_used,
         "density": density,
+        "sound_source": src_mode,
+        "created_sfx_stems": int(create_stats.get("created_stems") or 0),
+        "created_sfx_cues": int(create_stats.get("created_cues") or 0),
+        "created_sfx_engine": create_stats.get("engine_used") or "library",
         "created_at": time.time(),
         "video": info,
         "shots": shots,
@@ -2519,6 +2555,7 @@ def main(argv=None):
     ap.add_argument("--mode", default="auto", choices=("auto", "local", "gemini"))
     ap.add_argument("--density", default="balanced", choices=("sparse", "balanced", "rich"))
     ap.add_argument("--style", default="auto")
+    ap.add_argument("--sound-source", default="smart", choices=FG.VALID_SOUND_SOURCES)
     a = ap.parse_args(argv)
 
     def emit(phase, done=0, total=1):
@@ -2531,12 +2568,20 @@ def main(argv=None):
         ix = L.Index(sources=A.sources())
         cfg = A.load_settings()
         gem_key = str(cfg.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
-        vdir = vision_model_dir(A.data_dir())
+        xi_key = str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip()
+        pref_c_eng = str(cfg.get("create_sfx_engine") or "forge")
+        d_root = A.data_dir()
+        vdir = vision_model_dir(d_root)
+        sg_dir = A.sfxgen_dir()
         peaks_cache = os.path.join(A.cache_dir(), "peaks")
     else:
         ix = L.Index()
         gem_key = str(os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
+        xi_key = str(os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip()
+        pref_c_eng = "forge"
+        d_root = os.environ.get("SFX_DATA") or tempfile.gettempdir()
         vdir = vision_model_dir()
+        sg_dir = FG.sfxgen_model_dir(d_root)
         peaks_cache = None
 
     def cached_peaks(index, r):
@@ -2563,6 +2608,11 @@ def main(argv=None):
         gemini_key=gem_key if a.mode != "local" else "",
         density=a.density,
         design_style=a.style,
+        sound_source=a.sound_source,
+        data_root=d_root,
+        sfxgen_dir=sg_dir,
+        elevenlabs_key=xi_key,
+        preferred_create_engine=pref_c_eng,
         vdir=vdir,
         peaks_fn=cached_peaks,
         progress=emit,

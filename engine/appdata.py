@@ -318,13 +318,15 @@ def set_studio_license_key(license_key):
         return ST.studio_entitlement(s)
 
 
-def set_spot_settings(gemini_api_key=None, spot_engine=None):
+def set_spot_settings(gemini_api_key=None, spot_engine=None, spot_sound_source=None):
     with _SETTINGS_LOCK:
         s = load_settings()
         if gemini_api_key is not None:
             s["gemini_api_key"] = str(gemini_api_key).strip()
         if spot_engine in ("auto", "local", "gemini"):
             s["spot_engine"] = spot_engine
+        if spot_sound_source in ("smart", "library", "create_forge", "create_ai"):
+            s["spot_sound_source"] = spot_sound_source
         save_settings(s)
         return spot_settings_public(s)
 
@@ -333,10 +335,12 @@ def spot_settings_public(s=None):
     s = s or load_settings()
     key = str(s.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip()
     hint = ("%s…%s" % (key[:4], key[-4:])) if len(key) >= 10 else ("set" if key else "")
+    ssrc = s.get("spot_sound_source")
     return {
         "has_gemini_key": bool(key),
         "gemini_hint": hint,
         "spot_engine": s.get("spot_engine") if s.get("spot_engine") in ("auto", "local", "gemini") else "auto",
+        "spot_sound_source": ssrc if ssrc in ("smart", "library", "create_forge", "create_ai") else "smart",
     }
 
 
