@@ -42,3 +42,8 @@ is not bundled inside Search FX.app or its repository; when downloaded by the us
 Stability AI Community License (Powered by Stability AI — free commercial use for creators and organizations
 under USD $1M annual revenue, https://stability.ai/license) and Google's Gemma Terms of Use for the T5Gemma
 text encoder (https://ai.google.dev/gemma/terms).
+The optional on-demand Clean & Split audio models are not bundled inside Search FX.app or its repository;
+when downloaded by the user, they include HTDemucs ONNX (MIT License, Meta Platforms / Facebook Research),
+DeepFilterNet3 ONNX (MIT / Apache-2.0 dual license, Hendrick Schröter), and MDX-Net Reverb ONNX (MIT License).
+The optional on-demand AI Sound Conductor model (onnx-community/Qwen3-1.7B-ONNX, converted from
+Qwen/Qwen3-1.7B) is not bundled inside Search FX.app or its repository and is licensed under Apache-2.0.

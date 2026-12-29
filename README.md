@@ -4,17 +4,17 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on macOS &amp; Windows 10/11. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.3/Search-FX-2.4.3-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.4.3-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.4.3 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.5.0/Search-FX-2.5.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.5.0-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.5.0 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.3/Search-FX-2.4.3-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.4.3-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.4.3 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.5.0/Search-FX-2.5.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.5.0-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.5.0 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.4.3/Search-FX-2.4.3-Windows-x64.zip">
-      <img src="https://img.shields.io/badge/Download%20v2.4.3-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.4.3 Windows 10/11 x64 ZIP" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.5.0/Search-FX-2.5.0-Windows-x64.zip">
+      <img src="https://img.shields.io/badge/Download%20v2.5.0-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.5.0 Windows 10/11 x64 ZIP" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.4.3">
-      <img src="https://img.shields.io/badge/Release-v2.4.3%206%20Theme%20Icon%20Packs%20%2B%20Liquid%20Glass%20%2B%20Dockable%20Studio-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.4.3" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.5.0">
+      <img src="https://img.shields.io/badge/Release-v2.5.0%20AI%20Sound%20Conductor%20%2B%20Clean%20%26%20Split%20%2B%20AI%20SFX%20Suite-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.5.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -48,7 +48,12 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **10 Filmmaker Sound Design Styles, 6 Theme-Matched Icon Packs &amp; Clean 3-Zone Studio Bar (`NEW in v2.4.3`):**
+- **AI Sound Conductor, Offline Clean &amp; Split Audio, 3-Engine AI SFX Suite &amp; Complete Post-Production Finishing (`NEW in v2.5.0`):**
+  - **Offline AI Sound Conductor (`Qwen3-1.7B` INT4 ONNX · `0 MB` Idle RAM):** Orchestrates all specialist AI engines in an isolated Efficiency-core worker — reading multi-axis visual surfaces (`stone`, `dirt`, `wood`, `metal`, `cloth`, `water`, `fire`, `foliage`, `glass`), rescuing hard-to-find offline library files via **3-angle multi-query `CLAP` search (`Alt Match`)**, feeding distinct `Attack + Body + Tail` physical recipes to `Hybrid Forger`, translating director/story notes into clean acoustic synthesis prompts, and flagging noisy or music-contaminated video guide tracks for 1-click cleanup.
+  - **Offline 3-Model `Clean & Split` Audio Suite (`⌥⌘S` — `HTDemucs` + `DeepFilterNet3` + `MDX Reverb`):** Separate any video guide, timeline clip, `In–Out` range, or external file into **Voice, Impacts, Bass &amp; Music** stems at `48 kHz 24-bit`, scrub `0–100%` **Noise** and **Room Echo** removal with `~15 ms` live phase-residual remixing and **A/B Cleaned vs. Original** switching, and apply non-destructively as your **Clean Guide** (automatically staged as `[CLEAN GUIDE]` in Premiere Pro `.xml` and DaVinci Resolve `.fcpxml`).
+  - **3-Engine AI Sound Creation (`⌥⌘G`) &amp; Video `In–Out` Sound Creator (`⌥⌘I`):** Synthesize custom `48 kHz 24-bit` stereo WAVs via **Hybrid Forger** (`<0.25s`, zero download), **Offline Local AI** (`Stable Audio 3.0 Small SFX` 4-bit ONNX, `~683 MB`), or optional **Cloud Studio** (`ElevenLabs` BYOK). Mark **`I` / `O`** on any video moment and click **`AI In–Out`** to analyze the visual frames and drop a frame-synced sound onto the timeline, or spot entire cuts with **`Smart Fill`**, **`Forge All`**, or **`AI Create`**.
+  - **Universal Right-Click Context Menus, Saved Custom Workspaces &amp; Broadcast Mix Preflight:** Right-click across all 8 app surfaces for clip DSP (**Reverse `⌥R`**, **Pitch `-6..+6 st`**, **Normalize `-3 dB`**, **Smooth Fades**, **Copy/Paste Clip `⌘C / ⌘V`**, **Fill Ambience Gaps with Room Tone**, **Shot-Matched AI Regenerate**), save custom named workspace layouts (`Layout → Save Current…`) that reopen exactly as you left them, toggle **`9:16` (`16%–76%`) &amp; `16:9` Safe-Zone Guides**, monitor **`Mono Fold` (`⌥⇧M`)** &amp; live **Stereo Phase**, and run **`Deliver → Check Mix Health`** + 1-click **`Auto-Balance`**.
+- **10 Filmmaker Sound Design Styles, 6 Theme-Matched Icon Packs &amp; Clean 3-Zone Studio Bar (`v2.4.3`):**
   - **10 Skill-Grounded Sound Design Styles (`Design Style` Beside `Re-Spot`):** Automatically analyzes your uploaded cut's aspect ratio (`9:16` vs `16:9` / `2.39:1`), shot cut speed, active speech, and visual frames to apply the best style on first spot — or switch live across **10 styles** (*9:16 Vertical OTT · Mythic &amp; Period Epic · Horror &amp; Supernatural · Action &amp; Combat · Thriller &amp; Noir · Naturalistic Cinema Drama · Trailer &amp; Teaser · Sci-Fi &amp; Cyber World · Documentary &amp; Verite · Commercial &amp; Product*) with instant lane mix balance, restraint mutes, and bus FX.
   - **6 Complete Spatial &amp; Material Transformations + 6 Dedicated Vector Icon Systems (`348` Offline SVGs):** Morph live across **Apple LiquidGlass · visionOS Spatial** (*Liquid Glass Color* multi-plane translucent glass with top-left specular rims), **Apple Studio Pro · XDR Graphite** (*Heroicons v2* precision vectors), **Neumorphic Tactile Studio** (*Phosphor Duotone* two-plane soft relief), **Neo-Brutalist Zine Print** (*Remix Icon* solid drafting ink), **Analog SSL Mixing Console** (*Lucide* `1.85px` CAD hardware schematics), and **Swiss Bento Gallery** (*Phosphor Light* minimalist hairlines) — each in **Light &amp; Dark mode** with **5 self-hosted pure Regular `400` typefaces**.
   - **Clean 3-Zone Studio Header, Normalized Premiere Pro Dockable Panels &amp; Editable SMPTE Timecode:** Streamlined into three scannable header zones (*Workspace Switcher* · unified *Density / Re-Spot / Design Style* command pod · *FX / Mix / Layout / Deliver / Themes / Settings*), normalized live panel splitter math (`0px` bottom gap across all hidden/visible panel states), 5-zone drag-and-drop panel docking, and editable/scrubbable SMPTE timecode (`HH:MM:SS:FF`, `11412`, or `+12` frames).
@@ -214,7 +219,7 @@ Search FX is engineered from the ground up for **AI filmmaking swarms, Claude Co
 Search FX uses one shared Python engine (`engine/`), a zero-build single-file UI (`engine/ui/index.html`), and a lightweight native C launcher (`app/launcher/launcher.c`) that embeds standalone CPython 3.12 + PyObjC WebKit.
 
 ```bash
-# 1. Run all 12 automated test suites (every suite must end with ALL PASS)
+# 1. Run all 16 automated test suites (every suite must end with ALL PASS)
 pip3 install numpy onnxruntime tokenizers soundfile
 for t in tests/test_*.py; do python3 "$t" || break; done
 
@@ -222,11 +227,11 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.4.3 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.4.3 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.5.0 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.5.0 (Intel).dmg
 
 # 4. Cross-build Search FX for Windows 10/11 (x86_64) from macOS or Linux ($0 free ziglang cross-compiler)
-bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.4.3-Windows-x64.zip
+bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.5.0-Windows-x64.zip
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.
@@ -242,3 +247,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprintin
   - Upstream [`laion/larger_clap_general`](https://huggingface.co/laion/larger_clap_general) weights are published under the **Apache License 2.0** (`license: apache-2.0`), and the upstream [`LAION-AI/CLAP`](https://github.com/LAION-AI/CLAP) codebase is published under **CC0-1.0** — both explicitly permit **commercial use, modification, and redistribution** subject to preserving the standard Apache-2.0 license and attribution notices.
 - **CLIP-ViT Local Vision Model (`MIT License` — Commercial Use & Redistribution Permitted):**
   - Video Spotter's optional local vision download ([`Xenova/clip-vit-base-patch32`](https://huggingface.co/Xenova/clip-vit-base-patch32), an ONNX conversion of [`openai/clip-vit-base-patch32`](https://huggingface.co/openai/clip-vit-base-patch32)) is downloaded on demand (~155 MB) and licensed under the **MIT License**.
+- **Optional On-Demand Offline AI Packs (Not Bundled in Repo or Installer):**
+  - **AI Sound Conductor (`Apache-2.0`):** [`onnx-community/Qwen3-1.7B-ONNX`](https://huggingface.co/onnx-community/Qwen3-1.7B-ONNX) (INT4 ONNX conversion of [`Qwen/Qwen3-1.7B`](https://huggingface.co/Qwen/Qwen3-1.7B), ~1.4 GB) is licensed under **Apache-2.0**.
+  - **Clean &amp; Split Audio Pack (`MIT` / `Apache-2.0`):** `HTDemucs` ONNX (**MIT**), `DeepFilterNet3` ONNX (**MIT / Apache-2.0**), and `MDX-Net Reverb` ONNX (**MIT**, ~241 MB combined).
+  - **Offline AI SFX Creator (`Stability AI Community License` + `Gemma Terms`):** [`phanlipo/stable-audio-3-small-sfx-onnx`](https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx) (~683 MB, free commercial use under USD \$1M annual revenue).
