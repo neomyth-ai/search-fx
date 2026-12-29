@@ -112,10 +112,10 @@ def main():
         # 4. Save named custom workspaces
         r_c1 = http_json(url1 + "api/workspace", {
             "action": "save_custom",
-            "name": "Naresh 9:16 Edit",
+            "name": "Director 9:16 Edit",
             "state": state_payload,
         })
-        check(r_c1["ok"] is True and bool(r_c1.get("id")), "Saved custom workspace 'Naresh 9:16 Edit'")
+        check(r_c1["ok"] is True and bool(r_c1.get("id")), "Saved custom workspace 'Director 9:16 Edit'")
         ws_id_1 = r_c1["id"]
 
         alt_state = dict(state_payload, console_open=False, fx_open=False, side_collapsed=True, side_width=240)
@@ -140,10 +140,10 @@ def main():
         r_ren = http_json(url1 + "api/workspace", {
             "action": "rename_custom",
             "id": ws_id_1,
-            "name": "Naresh 9:16 Master",
+            "name": "Director 9:16 Master",
         })
         w1_ren = next(c for c in r_ren["workspace"]["custom_workspaces"] if c["id"] == ws_id_1)
-        check(w1_ren["name"] == "Naresh 9:16 Master", "rename_custom updated workspace name", w1_ren)
+        check(w1_ren["name"] == "Director 9:16 Master", "rename_custom updated workspace name", w1_ren)
 
         # Shut down server #1 and boot server #2 on a DIFFERENT random port (simulates quitting & reopening Search FX.app!)
         srv1.shutdown()
