@@ -25,7 +25,7 @@
      SEARCH FX & SEARCHFX STUDIO v2.2 — QUIET STUDIO CONSOLE ARCHITECTURE
      ========================================================================== */
   :root{
-    --side:268px;--deck-h:308px;--wp-blur:18px;--wp-dim:.22;
+    --side:272px;--deck-h:308px;--wp-blur:28px;--wp-dim:.20;
     --ico-xs:13.5px;--ico-sm:15px;--ico-md:16px;--ico-lg:18px;
     --tc-bg:var(--bg-track);--tc-ink:var(--yellow);
     --body:"Schibsted Grotesk",-apple-system,BlinkMacSystemFont,sans-serif;
@@ -74,35 +74,50 @@
     --tc-bg:#1d1d1f;--tc-ink:#f5b942;
   }
 
-  /* ---------------- 2. APPLE LIQUIDGLASS · VISIONOS SPATIAL (glassmorphism — Optical Refraction & Specular Squircles) ---------------- */
+  /* ---------------- 2. APPLE LIQUIDGLASS · VISIONOS SPATIAL (glassmorphism — Frosted Optical Refraction, Specular Bevels & Micro-Texture) ---------------- */
+  html[data-theme="glassmorphism"]{
+    --lg-grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.042'/%3E%3C/svg%3E");
+  }
   html[data-theme="glassmorphism"][data-mode="dark"]{
-    --cream:#0a111a;--paper:rgba(24,34,48,.52);--paper-2:rgba(34,47,66,.58);--paper-top:rgba(52,70,96,.66);--ink:#f6faff;--mute:#b8cce0;
-    --bg-topbar:rgba(20,29,42,.48);--bg-sidebar:rgba(18,27,39,.46);--bg-pill:rgba(255,255,255,.10);--bg-pill-h:rgba(255,255,255,.18);--bg-track:rgba(8,13,20,.48);
-    --yellow:#f4f9ff;--yellow-2:rgba(244,249,255,.20);--yellow-ink:#071320;
-    --blue:#5eaaff;--blue-2:rgba(94,170,255,.22);--green:#3ad08e;--green-2:rgba(58,208,142,.20);
-    --red:#ee6a60;--red-2:rgba(238,106,96,.20);--amber:#e6a84a;--amber-2:rgba(230,168,74,.20);--pink:#e27e96;--pink-2:rgba(226,126,150,.20);
-    --b-subtle:rgba(255,255,255,.18);--b-strong:rgba(255,255,255,.34);
-    --b:1px solid rgba(255,255,255,.28);--b-card:1px solid rgba(255,255,255,.20);
+    --cream:#08101a;
+    --paper:rgba(19,30,46,.66);--paper-2:rgba(28,42,63,.70);--paper-top:rgba(46,66,96,.76);
+    --lg-sheet-bg:rgba(16,26,42,.82);--lg-card-bg:rgba(29,44,66,.68);--lg-well-bg:rgba(7,13,23,.52);
+    --lg-caustic:radial-gradient(125% 78% at 16% -4%,rgba(150,218,255,.19),rgba(110,170,255,.05) 42%,transparent 66%);
+    --lg-sheen:linear-gradient(158deg,rgba(255,255,255,.15) 0%,rgba(255,255,255,.038) 38%,rgba(110,185,255,.03) 68%,rgba(6,13,24,.18) 100%);
+    --lg-btn-grad:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,.07) 48%,rgba(255,255,255,.02) 53%,rgba(120,198,255,.10) 100%);
+    --ink:#f6faff;--mute:#bfd2e6;
+    --bg-topbar:rgba(17,27,42,.64);--bg-sidebar:rgba(15,25,39,.62);--bg-pill:rgba(255,255,255,.11);--bg-pill-h:rgba(255,255,255,.19);--bg-track:rgba(7,13,22,.54);
+    --yellow:#f4f9ff;--yellow-2:rgba(244,249,255,.22);--yellow-ink:#071320;
+    --blue:#5eaaff;--blue-2:rgba(78,162,255,.26);--green:#3ad08e;--green-2:rgba(58,208,142,.22);
+    --red:#ee6a60;--red-2:rgba(238,106,96,.22);--amber:#e6a84a;--amber-2:rgba(230,168,74,.22);--pink:#e27e96;--pink-2:rgba(226,126,150,.22);
+    --b-subtle:rgba(255,255,255,.22);--b-strong:rgba(255,255,255,.38);
+    --b:1px solid rgba(255,255,255,.30);--b-card:1px solid rgba(255,255,255,.24);
     --r-shell:24px;--r-panel:22px;--r-card:16px;--r-btn:999px;--r-input:999px;--r-badge:999px;
-    --sh:0 24px 54px rgba(0,0,0,.44),inset 0 1.5px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.08);
-    --sh-s:0 12px 30px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.30);
-    --sh-btn:0 4px 12px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.32);
-    --sh-btn-h:0 8px 20px rgba(0,0,0,.30),inset 0 1.5px 0 rgba(255,255,255,.46);
+    --sh:0 28px 64px rgba(2,7,16,.58),0 0 0 .5px rgba(135,205,255,.22),inset 0 1.5px .5px rgba(255,255,255,.52),inset 1px 0 .5px rgba(255,255,255,.22),inset 0 -1.5px 2px rgba(105,190,255,.20);
+    --sh-s:0 14px 34px rgba(2,8,18,.38),inset 0 1.2px .5px rgba(255,255,255,.42),inset 1px 0 .5px rgba(255,255,255,.18),inset 0 -1px 1.5px rgba(110,192,255,.16);
+    --sh-btn:0 5px 14px rgba(2,8,18,.26),inset 0 1.2px .4px rgba(255,255,255,.48),inset 0 -1px 1.2px rgba(118,196,255,.20);
+    --sh-btn-h:0 8px 22px rgba(4,14,30,.36),inset 0 1.5px .8px rgba(255,255,255,.72),inset 0 -1.2px 1.8px rgba(135,212,255,.32);
     --tf-hover:none;--tf-active:scale(.972);--shell-pad:11px;
   }
   html[data-theme="glassmorphism"][data-mode="light"]{
-    --cream:#dce7f3;--paper:rgba(255,255,255,.58);--paper-2:rgba(255,255,255,.74);--paper-top:rgba(255,255,255,.88);--ink:#0e1824;--mute:#3e5166;
-    --bg-topbar:rgba(255,255,255,.56);--bg-sidebar:rgba(255,255,255,.50);--bg-pill:rgba(14,24,36,.065);--bg-pill-h:rgba(14,24,36,.115);--bg-track:rgba(220,232,245,.56);
-    --yellow:#0062cc;--yellow-2:rgba(0,98,204,.14);--yellow-ink:#ffffff;
-    --blue:#0066cc;--blue-2:rgba(0,102,204,.14);--green:#147a52;--green-2:rgba(20,122,82,.14);
-    --red:#c43b33;--red-2:rgba(196,59,51,.14);--amber:#ab6a0e;--amber-2:rgba(171,106,14,.14);--pink:#b54e6b;--pink-2:rgba(181,78,107,.14);
-    --b-subtle:rgba(255,255,255,.62);--b-strong:rgba(14,24,36,.18);
-    --b:1px solid rgba(255,255,255,.78);--b-card:1px solid rgba(255,255,255,.72);
+    --cream:#d6e4f2;
+    --paper:rgba(244,249,255,.70);--paper-2:rgba(250,253,255,.80);--paper-top:rgba(255,255,255,.90);
+    --lg-sheet-bg:rgba(242,248,255,.86);--lg-card-bg:rgba(255,255,255,.74);--lg-well-bg:rgba(182,202,226,.38);
+    --lg-caustic:radial-gradient(125% 78% at 16% -4%,rgba(255,255,255,.72),rgba(135,198,255,.16) 45%,transparent 68%);
+    --lg-sheen:linear-gradient(158deg,rgba(255,255,255,.68) 0%,rgba(255,255,255,.22) 42%,rgba(130,185,245,.10) 100%);
+    --lg-btn-grad:linear-gradient(180deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.42) 50%,rgba(205,228,252,.36) 100%);
+    --ink:#0d1724;--mute:#384b61;
+    --bg-topbar:rgba(244,249,255,.68);--bg-sidebar:rgba(240,247,255,.64);--bg-pill:rgba(14,24,36,.075);--bg-pill-h:rgba(14,24,36,.13);--bg-track:rgba(205,220,238,.58);
+    --yellow:#0062cc;--yellow-2:rgba(0,98,204,.15);--yellow-ink:#ffffff;
+    --blue:#0066cc;--blue-2:rgba(0,102,204,.16);--green:#147a52;--green-2:rgba(20,122,82,.15);
+    --red:#c43b33;--red-2:rgba(196,59,51,.15);--amber:#ab6a0e;--amber-2:rgba(171,106,14,.15);--pink:#b54e6b;--pink-2:rgba(181,78,107,.15);
+    --b-subtle:rgba(255,255,255,.78);--b-strong:rgba(14,24,36,.18);
+    --b:1px solid rgba(255,255,255,.86);--b-card:1px solid rgba(255,255,255,.82);
     --r-shell:24px;--r-panel:22px;--r-card:16px;--r-btn:999px;--r-input:999px;--r-badge:999px;
-    --sh:0 20px 44px rgba(15,28,46,.12),inset 0 1.5px 0 rgba(255,255,255,.92);
-    --sh-s:0 8px 22px rgba(15,28,46,.08),inset 0 1.5px 0 rgba(255,255,255,.88);
-    --sh-btn:0 3px 9px rgba(15,28,46,.07),inset 0 1px 0 rgba(255,255,255,.9);
-    --sh-btn-h:0 7px 16px rgba(15,28,46,.12),inset 0 1.5px 0 #ffffff;
+    --sh:0 24px 54px rgba(15,28,46,.16),0 0 0 .5px rgba(15,28,46,.08),inset 0 1.5px .5px #ffffff,inset 1px 0 .5px rgba(255,255,255,.85),inset 0 -1.5px 2px rgba(90,155,230,.18);
+    --sh-s:0 10px 26px rgba(15,28,46,.10),inset 0 1.5px .5px rgba(255,255,255,.94),inset 0 -1px 1.5px rgba(90,155,230,.14);
+    --sh-btn:0 4px 11px rgba(15,28,46,.08),inset 0 1.2px .4px #ffffff,inset 0 -1px 1px rgba(95,160,230,.16);
+    --sh-btn-h:0 8px 18px rgba(15,28,46,.14),inset 0 1.5px .8px #ffffff,inset 0 -1.2px 1.6px rgba(70,145,230,.24);
     --tf-hover:none;--tf-active:scale(.972);--shell-pad:11px;
   }
 
@@ -300,26 +315,199 @@
   html[data-theme="bento"] .amb-bento,
   html[data-theme="neobrutalism"] .amb-brutal{display:block}
 
+  /* ---- APPLE LIQUID GLASS OPTICAL MATERIAL ENGINE (Frosted Blur + Etched Texture + Refraction + Specular Reflection) ---- */
   html[data-theme="glassmorphism"] .topbar,
   html[data-theme="glassmorphism"] .side,
+  html[data-theme="glassmorphism"] .dock-leaf,
   html[data-theme="glassmorphism"] .list,
   html[data-theme="glassmorphism"] .wcard,
   html[data-theme="glassmorphism"] .spot-ecard,
-  html[data-theme="glassmorphism"] .spot-mon,
-  html[data-theme="glassmorphism"] .spot-tl,
-  html[data-theme="glassmorphism"] .spot-sheet,
-  html[data-theme="glassmorphism"] .mix-drawer,
-  html[data-theme="glassmorphism"] .player,
+  html[data-theme="glassmorphism"] .player{
+    background-image:var(--lg-grain),var(--lg-caustic),var(--lg-sheen);
+    background-size:140px 140px,100% 100%,100% 100%;
+    backdrop-filter:blur(var(--wp-blur,28px)) saturate(195%) contrast(1.04);
+    -webkit-backdrop-filter:blur(var(--wp-blur,28px)) saturate(195%) contrast(1.04);
+    box-shadow:var(--sh-s);
+  }
+  html[data-theme="glassmorphism"] .dock-hdr{
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));
+    border-bottom:1px solid var(--b-subtle);
+  }
+  /* Thick Frosted Liquid Glass for Elevated Popovers, Menus & Dialogs (Zero Underlying Text Bleed!) */
+  html[data-theme="glassmorphism"] .style-pop,
+  html[data-theme="glassmorphism"] .respot-pop,
+  html[data-theme="glassmorphism"] .work-pop,
+  html[data-theme="glassmorphism"] .deliver-pop,
+  html[data-theme="glassmorphism"] .settings-pop,
+  html[data-theme="glassmorphism"] .ctx-menu,
   html[data-theme="glassmorphism"] .dlg,
   html[data-theme="glassmorphism"] .ks-dlg,
   html[data-theme="glassmorphism"] .cfx-dlg,
+  html[data-theme="glassmorphism"] .cs-dlg,
   html[data-theme="glassmorphism"] .io-dlg,
-  html[data-theme="glassmorphism"] .tourdlg,
-  html[data-theme="glassmorphism"] .deliver-pop,
-  html[data-theme="glassmorphism"] .style-pop,
-  html[data-theme="glassmorphism"] .settings-pop{
-    backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
-    -webkit-backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
+  html[data-theme="glassmorphism"] .tourdlg{
+    background-color:var(--lg-sheet-bg)!important;
+    background-image:var(--lg-grain),var(--lg-caustic),var(--lg-sheen)!important;
+    background-size:140px 140px,100% 100%,100% 100%!important;
+    border:1px solid var(--b-strong)!important;
+    box-shadow:var(--sh)!important;
+    backdrop-filter:blur(max(40px,calc(var(--wp-blur,28px) * 1.6))) saturate(215%) contrast(1.06) brightness(1.03)!important;
+    -webkit-backdrop-filter:blur(max(40px,calc(var(--wp-blur,28px) * 1.6))) saturate(215%) contrast(1.06) brightness(1.03)!important;
+  }
+  html[data-theme="glassmorphism"] .modal{
+    background:rgba(4,9,16,.50);
+    backdrop-filter:blur(14px) saturate(140%);
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+  }
+  /* Sculpted Convex Liquid Glass Capsules, Buttons, Selects & Icon Pills */
+  html[data-theme="glassmorphism"] .btn:not(.y):not(.btn-feat-blue):not(.danger):not(.nle):not(.rec-on),
+  html[data-theme="glassmorphism"] .icon-pill,
+  html[data-theme="glassmorphism"] .home:not(.pinned),
+  html[data-theme="glassmorphism"] .pb:not(.big):not(.on),
+  html[data-theme="glassmorphism"] .play,
+  html[data-theme="glassmorphism"] .chips button,
+  html[data-theme="glassmorphism"] .qchip,
+  html[data-theme="glassmorphism"] .rsp-chip,
+  html[data-theme="glassmorphism"] .cfx-chip{
+    background-color:var(--paper-2);
+    background-image:var(--lg-btn-grad);
+    border:1px solid var(--b-subtle);
+    box-shadow:var(--sh-btn);
+  }
+  html[data-theme="glassmorphism"] select{
+    background-color:var(--paper-2);
+    border:1px solid var(--b-subtle);
+    box-shadow:var(--sh-btn);
+  }
+  html[data-theme="glassmorphism"] .btn:not(.y):not(.btn-feat-blue):not(.danger):not(.nle):hover,
+  html[data-theme="glassmorphism"] .icon-pill:hover,
+  html[data-theme="glassmorphism"] .home:hover,
+  html[data-theme="glassmorphism"] .chips button:hover{
+    background-color:var(--paper-top);
+    border-color:var(--b-strong);
+    box-shadow:var(--sh-btn-h);
+  }
+  /* Translucent Sapphire & Pearl Liquid Glass Lenses on Primary & Studio-Blue Controls */
+  html[data-theme="glassmorphism"] .btn.btn-feat-blue{
+    background:linear-gradient(180deg,rgba(68,162,255,.90) 0%,rgba(12,110,230,.84) 52%,rgba(0,86,204,.88) 100%);
+    border:1px solid rgba(175,225,255,.58);
+    box-shadow:0 6px 18px rgba(0,88,210,.34),inset 0 1.4px .6px rgba(255,255,255,.68),inset 0 -1.2px 1.8px rgba(145,220,255,.34);
+  }
+  html[data-theme="glassmorphism"] .btn.btn-feat-blue:hover{
+    background:linear-gradient(180deg,rgba(88,176,255,.95) 0%,rgba(22,122,242,.90) 52%,rgba(4,96,218,.94) 100%);
+    border-color:rgba(215,242,255,.80);
+    box-shadow:0 9px 24px rgba(0,102,230,.44),inset 0 1.6px .8px rgba(255,255,255,.85),inset 0 -1.5px 2.2px rgba(165,230,255,.42);
+  }
+  html[data-theme="glassmorphism"][data-mode="dark"] .btn.y{
+    background:linear-gradient(180deg,rgba(255,255,255,.96) 0%,rgba(224,239,255,.86) 100%);
+    border:1px solid rgba(255,255,255,.92);
+    box-shadow:0 6px 18px rgba(95,175,255,.24),inset 0 1.5px .5px #ffffff,inset 0 -1.2px 1.6px rgba(72,150,235,.32);
+  }
+  html[data-theme="glassmorphism"][data-mode="light"] .btn.y{
+    background:linear-gradient(180deg,rgba(42,138,245,.94) 0%,rgba(0,96,208,.90) 100%);
+    border:1px solid rgba(185,225,255,.72);
+    box-shadow:0 6px 18px rgba(0,92,204,.28),inset 0 1.5px .5px rgba(255,255,255,.65);
+  }
+  /* Concave Optical Glass Wells + Convex Water-Droplet Active Slider */
+  html[data-theme="glassmorphism"] .modes,
+  html[data-theme="glassmorphism"] .bgrp,
+  html[data-theme="glassmorphism"] .searchbox,
+  html[data-theme="glassmorphism"] .st-dbar input,
+  html[data-theme="glassmorphism"] .rsp-in{
+    background:var(--lg-well-bg);
+    border:1px solid var(--b-subtle);
+    box-shadow:inset 0 2px 5px rgba(2,8,18,.34),inset 0 -1px 0 rgba(255,255,255,.20);
+  }
+  html[data-theme="glassmorphism"][data-mode="light"] .modes,
+  html[data-theme="glassmorphism"][data-mode="light"] .bgrp,
+  html[data-theme="glassmorphism"][data-mode="light"] .searchbox,
+  html[data-theme="glassmorphism"][data-mode="light"] .st-dbar input,
+  html[data-theme="glassmorphism"][data-mode="light"] .rsp-in{
+    box-shadow:inset 0 2px 4px rgba(15,30,52,.10),inset 0 -1px 0 rgba(255,255,255,.85);
+  }
+  /* Frosted Inner Glass Modules, Playbook Cards & Option Plates */
+  html[data-theme="glassmorphism"] .ds-hero,
+  html[data-theme="glassmorphism"] .ds-opt,
+  html[data-theme="glassmorphism"] .rsp-sbtn,
+  html[data-theme="glassmorphism"] .wp-item,
+  html[data-theme="glassmorphism"] .vault-strip,
+  html[data-theme="glassmorphism"] .st-vid-pill,
+  html[data-theme="glassmorphism"] .st-lufs-row,
+  html[data-theme="glassmorphism"] .cond-bar,
+  html[data-theme="glassmorphism"] .pcard,
+  html[data-theme="glassmorphism"] .th-card,
+  html[data-theme="glassmorphism"] .fn-card{
+    background-color:var(--lg-card-bg);
+    background-image:var(--lg-grain),var(--lg-sheen);
+    background-size:140px 140px,100% 100%;
+    border:1px solid var(--b-subtle);
+    box-shadow:inset 0 1px .4px rgba(255,255,255,.38),inset 0 -1px 1.2px rgba(115,192,255,.15),0 4px 12px rgba(2,8,18,.16);
+  }
+  html[data-theme="glassmorphism"] .ds-opt:hover,
+  html[data-theme="glassmorphism"] .rsp-sbtn:hover,
+  html[data-theme="glassmorphism"] .wp-item:hover,
+  html[data-theme="glassmorphism"] .sm-item:hover{
+    background-color:var(--paper-top);
+    border-color:var(--b-strong);
+    box-shadow:inset 0 1.2px .6px rgba(255,255,255,.56),0 6px 16px rgba(4,12,26,.22);
+  }
+  html[data-theme="glassmorphism"] .ds-opt.on,
+  html[data-theme="glassmorphism"] .rsp-sbtn.on,
+  html[data-theme="glassmorphism"] .wp-item.on,
+  html[data-theme="glassmorphism"] .th-card.on,
+  html[data-theme="glassmorphism"] .fn-card.on{
+    background-color:rgba(30,96,196,.44);
+    background-image:var(--lg-grain),linear-gradient(155deg,rgba(82,172,255,.34) 0%,rgba(20,96,212,.22) 100%);
+    border-color:rgba(138,208,255,.72);
+    box-shadow:0 8px 22px rgba(8,82,196,.28),inset 0 1.4px .6px rgba(255,255,255,.62),inset 0 -1.2px 1.8px rgba(125,205,255,.30);
+  }
+  html[data-theme="glassmorphism"][data-mode="light"] .ds-opt.on,
+  html[data-theme="glassmorphism"][data-mode="light"] .rsp-sbtn.on,
+  html[data-theme="glassmorphism"][data-mode="light"] .wp-item.on,
+  html[data-theme="glassmorphism"][data-mode="light"] .th-card.on,
+  html[data-theme="glassmorphism"][data-mode="light"] .fn-card.on{
+    background-color:rgba(214,234,255,.82);
+    border-color:rgba(0,102,204,.52);
+    box-shadow:0 6px 16px rgba(0,88,196,.14),inset 0 1.4px .5px #ffffff;
+  }
+  html[data-theme="glassmorphism"] .ds-chip,
+  html[data-theme="glassmorphism"] .ds-tag,
+  html[data-theme="glassmorphism"] .ds-pill,
+  html[data-theme="glassmorphism"] .sm-meta{
+    background-image:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.03));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.36);
+  }
+  /* Timeline Clips, Mixer Channel Strips, FX Modules & Selected Cues as Translucent Colored Glass */
+  html[data-theme="glassmorphism"] .tl-ruler{background:transparent}
+  html[data-theme="glassmorphism"] .tl-rtrack,
+  html[data-theme="glassmorphism"] .tl-track,
+  html[data-theme="glassmorphism"] .mx-stat,
+  html[data-theme="glassmorphism"] .fx-xy,
+  html[data-theme="glassmorphism"] .fx-eq{
+    background:var(--lg-well-bg);
+    border:1px solid rgba(255,255,255,.14);
+    box-shadow:inset 0 2px 5px rgba(2,8,18,.32),inset 0 -1px 0 rgba(255,255,255,.16);
+  }
+  html[data-theme="glassmorphism"] .tl-clip:not(.ln-guide){
+    border-radius:7px;
+    background-image:linear-gradient(180deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.04) 52%,rgba(0,0,0,.08) 100%);
+    box-shadow:inset 0 1px .3px rgba(255,255,255,.48),0 2px 6px rgba(2,8,18,.24);
+  }
+  html[data-theme="glassmorphism"] .mx-strip,
+  html[data-theme="glassmorphism"] .mx-tog,
+  html[data-theme="glassmorphism"] .fxi-sec,
+  html[data-theme="glassmorphism"] .fx-scrub{
+    background-color:var(--lg-card-bg);
+    background-image:var(--lg-grain),var(--lg-sheen);
+    background-size:140px 140px,100% 100%;
+    border:1px solid var(--b-subtle);
+    box-shadow:inset 0 1px .4px rgba(255,255,255,.36),0 3px 10px rgba(2,8,18,.14);
+  }
+  html[data-theme="glassmorphism"] .scue.sel,
+  html[data-theme="glassmorphism"] .row.sel{
+    background-color:rgba(36,108,214,.30);
+    background-image:linear-gradient(160deg,rgba(255,255,255,.14) 0%,rgba(74,162,255,.08) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(120,198,255,.22);
   }
 
   /* ---- NEUMORPHIC TACTILE WORLD: True Extruded Surfaces & Concave Debossed Wells ---- */
@@ -390,7 +578,16 @@
   }
   html[data-theme="neobrutalism"] .mode-pill-bg{background:var(--yellow);border:2px solid var(--b-strong);box-shadow:var(--sh-btn)}
   html[data-theme="neumorphism"] .mode-pill-bg{background:var(--bg-track);border-color:transparent;box-shadow:var(--neu-in)}
-  html[data-theme="glassmorphism"] .mode-pill-bg{background:var(--paper-top);border:1px solid rgba(255,255,255,.44)}
+  html[data-theme="glassmorphism"] .mode-pill-bg{
+    background:linear-gradient(180deg,rgba(255,255,255,.30) 0%,rgba(255,255,255,.10) 100%);
+    border:1px solid rgba(255,255,255,.52);
+    box-shadow:0 4px 12px rgba(2,8,18,.28),inset 0 1.5px .5px rgba(255,255,255,.76),inset 0 -1px 1.2px rgba(130,208,255,.28);
+  }
+  html[data-theme="glassmorphism"][data-mode="light"] .mode-pill-bg{
+    background:linear-gradient(180deg,#ffffff 0%,rgba(235,245,255,.88) 100%);
+    border:1px solid rgba(255,255,255,.95);
+    box-shadow:0 3px 10px rgba(15,30,52,.12),inset 0 1.5px .5px #ffffff;
+  }
   .modes.pill-ready .mode.on{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
 
   /* Subtle Iconic Micro-Motion & Acoustic Stage Centerpieces */
@@ -569,8 +766,9 @@
   .bgrp .btn.on,.bgrp .btn.y{background:var(--yellow);color:var(--yellow-ink)}
 
   select{
-    width:100%;appearance:none;-webkit-appearance:none;
+    width:100%;min-width:0;appearance:none;-webkit-appearance:none;
     font:400 12.5px/1.4 var(--body);color:var(--ink);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     background:var(--paper-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='7'%3E%3Cpath d='M1 1l4.5 4.5L10 1' fill='none' stroke='%238896a6' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 9px center;
     border:1px solid var(--b-strong);border-radius:var(--r-input);padding:5px 26px 5px 10px;min-height:30px;cursor:pointer;outline:none;
   }
@@ -596,11 +794,11 @@
      ========================================================================== */
   .shell{
     position:relative;z-index:1;width:100vw;height:100vh;
-    display:grid;grid-template-columns:var(--side,258px) 8px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
+    display:grid;grid-template-columns:var(--side,272px) 8px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;
     gap:var(--shell-pad);padding:var(--shell-pad);
   }
   .shell>.main{min-width:0;min-height:0}
-  body.side-right .shell{grid-template-columns:minmax(0,1fr) 8px var(--side,258px)}
+  body.side-right .shell{grid-template-columns:minmax(0,1fr) 8px var(--side,272px)}
   body.side-right #appSidebar{grid-column:3;grid-row:2;border-right:0;border-left:1px solid var(--b-subtle)}
   body.side-right #sideResizer{grid-column:2;grid-row:2}
   body.side-right .shell>.main{grid-column:1;grid-row:2}
@@ -616,8 +814,8 @@
     background:var(--b-strong);opacity:.42;transition:opacity .14s,background .14s,height .14s;
   }
   .side-resizer:hover::after,.side-resizer.active::after{opacity:1;background:var(--icon-blue);height:56px}
-  html[data-theme="aurora"] .shell,html[data-theme="cinema"] .shell{grid-template-columns:var(--side,258px) 6px minmax(0,1fr)}
-  html[data-theme="aurora"] body.side-right .shell,html[data-theme="cinema"] body.side-right .shell{grid-template-columns:minmax(0,1fr) 6px var(--side,258px)}
+  html[data-theme="aurora"] .shell,html[data-theme="cinema"] .shell{grid-template-columns:var(--side,272px) 6px minmax(0,1fr)}
+  html[data-theme="aurora"] body.side-right .shell,html[data-theme="cinema"] body.side-right .shell{grid-template-columns:minmax(0,1fr) 6px var(--side,272px)}
   html[data-theme="aurora"] .side-resizer,html[data-theme="cinema"] .side-resizer{width:6px;margin:0;border-radius:0;background:var(--bg-sidebar);border-right:1px solid var(--b-subtle)}
   body.spotmode .player,body.spotmode #libMainPanel,body.spotmode #filterPanel,body.spotmode #projBtn{display:none!important}
   body:not(.spotmode) #studioSidePanel,body:not(.spotmode) #spotTopTools,body:not(.spotmode) #studioRightTools{display:none!important}
@@ -626,28 +824,31 @@
 
   .topbar{
     position:relative;
-    grid-column:1/-1;min-height:52px;
-    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    grid-column:1/-1;min-height:50px;
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;
     background:var(--bg-topbar);color:var(--ink);
     border-bottom:1px solid var(--b-subtle);border-radius:var(--r-shell);
-    padding:7px 14px;z-index:38;
+    padding:7px 14px;z-index:38;min-width:0;box-sizing:border-box;
   }
   .topbar .btn.sm,.topbar .spot-dens,.topbar .spot-eng{min-height:32px}
   .tb-sep{width:1px;height:18px;background:var(--b-subtle);flex:0 0 1px;margin:0 2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   html[data-theme="glassmorphism"] .topbar,
   html[data-theme="bento"] .topbar,
   html[data-theme="neobrutalism"] .topbar{border:var(--b-card);box-shadow:var(--sh-s)}
 
-  .tb-left{display:flex;align-items:center;gap:10px;flex:0 0 auto;min-width:0}
+  .tb-left{display:flex;align-items:center;gap:9px;min-width:0;justify-self:start}
   .icon-pill{
-    width:32px;height:32px;border-radius:var(--r-btn);border:1px solid transparent;
+    position:relative;
+    width:32px;height:32px;flex:0 0 32px;border-radius:var(--r-btn);border:1px solid transparent;
     background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;
-    cursor:pointer;padding:0;transition:background .14s,color .14s;
+    cursor:pointer;padding:0;transition:background .14s,color .14s,border-color .14s;
   }
-  .icon-pill:hover{background:var(--bg-pill-h);color:var(--ink)}
+  .icon-pill:hover,.icon-pill.on{background:var(--bg-pill-h);color:var(--ink);border-color:var(--b-subtle)}
   .icon-pill svg{transition:transform .42s var(--ease)}
   .icon-pill.spinning svg{transform:rotate(360deg)}
-  html[data-theme="neobrutalism"] .icon-pill{border:2px solid var(--b-strong);color:var(--ink);background:var(--paper)}
+  html[data-theme="neobrutalism"] .icon-pill{border:2px solid var(--b-strong);color:var(--ink);background:var(--paper);box-shadow:var(--sh-btn)}
+  html[data-theme="neumorphism"] .icon-pill{background:var(--paper);box-shadow:var(--neu-out-s)}
 
   .brand{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;cursor:pointer;flex:0 0 auto}
   .logo{
@@ -657,18 +858,24 @@
   }
   html[data-theme="neobrutalism"] .logo{border:2px solid var(--b-strong)}
   .logo svg{width:17px;height:17px}
-  .wm-wrap{display:flex;align-items:baseline;gap:6px}
+  .wm-wrap{display:flex;align-items:center;gap:6px}
   .wm{font:400 16px/1.35 var(--display);letter-spacing:-.01em;white-space:nowrap}
   html[data-font="editorial"] .wm{font-size:19px}
   .wm span{color:var(--yellow)}
   html[data-theme="neobrutalism"][data-mode="light"] .wm span{
     color:var(--ink);background:var(--yellow);padding:0 5px;border-radius:4px;border:1.5px solid var(--ink);
   }
-  .by{font:400 12px/1.35 var(--body);color:var(--mute);white-space:nowrap}
-  body.spotmode .by{display:none}
+  .by{display:none}
+  .chan-pill{
+    font:400 12px/1.25 var(--mono);letter-spacing:.04em;padding:2px 7px;border-radius:999px;
+    background:color-mix(in srgb,var(--yellow) 16%,var(--paper));color:var(--yellow);
+    border:1px solid color-mix(in srgb,var(--yellow) 45%,var(--b-strong));white-space:nowrap;
+  }
+  html[data-theme="neobrutalism"][data-mode="light"] .chan-pill{background:var(--ink);color:var(--yellow);border-color:var(--ink)}
 
   /* Calm Segmented Mode Switcher (SFX | Music | Studio) */
   .modes{
+    position:relative;
     display:inline-flex;align-items:center;gap:2px;padding:3px;
     background:var(--bg-pill);border:1px solid var(--b-subtle);
     border-radius:calc(var(--r-btn) + 3px);flex:0 0 auto;
@@ -684,18 +891,19 @@
   .mode:hover{color:var(--ink);background:var(--bg-pill-h)}
   .mode .ml{font:400 13px/1.35 var(--body)}
   .mode .mc{font:400 12px/1.35 var(--mono);color:inherit;opacity:.78;font-variant-numeric:tabular-nums}
+  body.spotmode .mode .mc{display:none}
   .mode.on{color:var(--ink);background:var(--paper-top);border-color:var(--b-strong);box-shadow:var(--sh-btn)}
   html[data-theme="neobrutalism"] .mode.on{background:var(--yellow);color:var(--yellow-ink);border-color:var(--b-strong)}
   .mode.on .mc{opacity:1;color:var(--yellow)}
   html[data-theme="neobrutalism"] .mode.on .mc{color:inherit}
   .mode-pill-bg{top:3px;height:calc(100% - 6px)}
 
-  /* Center Command Stage */
-  .tb-center{flex:1 1 180px;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
-  body.spotmode .tb-center{flex:1 1 auto;min-width:max-content;overflow:visible}
-  .tb-search-wrap{display:flex;align-items:center;gap:8px;width:100%;max-width:560px;min-width:180px}
+  /* Center Command Stage — Mathematically Overflow-Proof */
+  .tb-center{width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;overflow:hidden}
+  body.spotmode .tb-center{min-width:0;overflow:visible}
+  .tb-search-wrap{display:flex;align-items:center;gap:8px;width:100%;max-width:540px;min-width:0}
   .searchbox{
-    flex:1;min-width:150px;height:36px;display:flex;align-items:center;gap:8px;
+    flex:1;min-width:140px;height:36px;display:flex;align-items:center;gap:8px;
     background:var(--paper-2);color:var(--ink);
     border:1px solid var(--b-strong);border-radius:var(--r-input);padding:0 5px 0 12px;
     cursor:text;transition:border-color .15s;
@@ -711,43 +919,18 @@
     cursor:pointer;flex:0 0 auto;
   }
 
-  /* Quiet Studio Episode Context Bar — Centered & Grouped into Clean Spotting Pod */
+  /* Quiet Studio Center Command Group (Load Video · Re-Spot · Design Style) */
   .tb-spot-wrap{
-    display:flex;align-items:center;justify-content:center;gap:8px;
-    flex-wrap:nowrap;min-width:max-content;width:auto;max-width:none;overflow:visible;
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    flex-wrap:nowrap;min-width:0;max-width:100%;
   }
-  .spot-vmeta{display:none!important}
   .spot-pod{
-    display:inline-flex;align-items:stretch;min-height:32px;
-    background:var(--bg-pill);border:1px solid var(--b-strong);
-    border-radius:var(--r-btn);overflow:hidden;flex:0 0 auto;
+    display:inline-flex;align-items:center;gap:7px;min-width:0;flex:0 1 auto;
   }
-  html[data-theme="neobrutalism"] .spot-pod{border:2px solid var(--b-strong);background:var(--paper);box-shadow:var(--sh-btn)}
-  html[data-theme="neumorphism"] .spot-pod{background:var(--paper);border-color:transparent;box-shadow:var(--neu-out-s)}
-  .spot-pod .spot-dens{
-    flex:0 0 auto;width:auto;min-height:30px;height:auto;
-    border:0!important;border-radius:0!important;box-shadow:none!important;
-    background-color:transparent;padding:4px 21px 4px 8px;
-    font-size:12.5px;line-height:1.38;
-  }
-  .spot-pod .spot-src{border-left:1px solid var(--b-subtle)!important}
-  html[data-theme="neobrutalism"] .spot-pod .spot-src{border-left:1.5px solid var(--b-strong)!important}
-  .spot-pod .spot-dens:hover{background-color:var(--bg-pill-h)}
-  .spot-pod>.btn,
-  .spot-pod .style-btn{
-    flex:0 0 auto;
-    border:0!important;border-left:1px solid var(--b-subtle)!important;
-    border-radius:0!important;box-shadow:none!important;transform:none!important;
-    background:transparent;min-height:30px;padding:4px 10px;
-  }
-  html[data-theme="neobrutalism"] .spot-pod>.btn,
-  html[data-theme="neobrutalism"] .spot-pod .style-btn{border-left:1.5px solid var(--b-strong)!important}
-  .spot-pod>.btn:hover,
-  .spot-pod .style-btn:hover{background:var(--bg-pill-h)!important;transform:none!important;box-shadow:none!important}
-  .spot-pod .style-btn.on{background:var(--blue-2)!important}
+  .spot-pod .respot-wrap.is-hidden{display:none}
 
   /* Sound Design Style Topbar Picker & 10-Style Playbook Popover (Fixed Viewport Overlay — Zero Clipping & Zero Header Overlap) */
-  .style-wrap{position:relative;display:inline-flex;flex:0 0 auto}
+  .style-wrap{position:relative;display:inline-flex;flex:0 1 auto;min-width:0}
   .style-btn{gap:6px;white-space:nowrap}
   .style-btn.on{border-color:var(--icon-blue);background:var(--blue-2)}
   .ds-lbl{font:400 12.5px/1.38 var(--body);color:var(--ink);white-space:nowrap}
@@ -756,13 +939,13 @@
     padding:1px 7px;border-radius:var(--r-badge);
     background:var(--blue-2);color:var(--ink);
     border:1px solid color-mix(in srgb,var(--icon-blue) 52%,var(--b-subtle));
-    max-width:124px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    max-width:116px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   }
   html[data-theme="neobrutalism"] .ds-pill{background:var(--yellow);color:var(--yellow-ink);border:1.5px solid var(--b-strong)}
   .style-pop{
     position:fixed;top:58px;left:240px;
     width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);
-    max-height:min(78vh,610px);z-index:82;
+    max-height:min(78vh,610px);z-index:84;
     background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
     box-shadow:var(--sh);padding:12px;display:flex;flex-direction:column;gap:9px;
     box-sizing:border-box;overflow:hidden;
@@ -824,21 +1007,20 @@
   .spot-eng:hover{background:var(--bg-pill-h)}
   .spot-eng.warn{background:var(--amber-2);border-color:color-mix(in srgb,var(--amber) 45%,var(--b-subtle))}
 
-  /* Right Header Cluster + Clean Settings Menu */
-  .tb-right{display:flex;align-items:center;gap:7px;flex:0 0 auto;position:relative}
+  /* Right Header Cluster — Focused Stage Tools + Compact Icon Utilities */
+  .tb-right{display:flex;align-items:center;justify-content:flex-end;gap:7px;min-width:0;justify-self:end;position:relative}
   .studio-rtools{display:inline-flex;align-items:center;gap:6px;padding-right:8px;border-right:1px solid var(--b-subtle)}
   .tb-stage-pair{display:inline-flex;align-items:center;gap:5px}
   .tb-app-utils{display:inline-flex;align-items:center;gap:5px}
   .settings-wrap{position:relative;display:inline-flex}
-  .settings-btn{gap:5px;position:relative}
-  .settings-btn.on{background:var(--bg-pill-h);color:var(--ink);border-color:var(--b-strong)}
   .settings-dot{
+    position:absolute;top:4px;right:4px;
     width:7px;height:7px;border-radius:50%;background:var(--amber);
-    display:inline-block;flex:0 0 7px;
+    box-shadow:0 0 0 1.5px var(--paper);pointer-events:none;
   }
   .settings-pop{
     position:fixed;top:58px;right:14px;
-    width:min(336px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:82;
+    width:min(336px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:84;
     background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
     box-shadow:var(--sh);padding:10px;display:flex;flex-direction:column;gap:4px;
     box-sizing:border-box;
@@ -880,21 +1062,22 @@
   }
   html[data-theme="neobrutalism"] .home{background:var(--paper);color:var(--ink);border:2px solid var(--b-strong)}
   .home:hover,.home.on{background:var(--bg-pill-h);color:var(--ink)}
-  .home.projbtn{max-width:165px}
-  .home.projbtn .ub-lbl{overflow:hidden;text-overflow:ellipsis;max-width:120px}
+  .home.projbtn{max-width:155px}
+  .home.projbtn .ub-lbl{overflow:hidden;text-overflow:ellipsis;max-width:112px}
   .home.projbtn.pinned{background:var(--green-2);color:var(--ink)}
   .home.minibtn.on{background:var(--blue-2);color:var(--ink)}
 
-  /* Sleek Anchored Deliver & Workspace Popovers (MacBook Pro & Monospace Overflow-Proof) */
+  /* Sleek Fixed Viewport Deliver & Workspace Popovers (Zero Clipping Across Every Width) */
   .deliver-wrap,.work-wrap{position:relative;display:inline-flex}
   .deliver-pop,.work-pop{
-    position:absolute;top:calc(100% + 8px);right:0;
-    width:min(420px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:46;
+    position:fixed;top:58px;right:14px;
+    width:min(416px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:84;
     background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
     box-shadow:var(--sh);padding:14px;display:flex;flex-direction:column;gap:10px;
-    box-sizing:border-box;
+    box-sizing:border-box;overflow-y:auto;
   }
-  .work-pop{width:min(378px,calc(100vw - 24px));padding:13px;gap:10px;max-height:min(620px,calc(100vh - 76px));overflow-y:auto}
+  .work-pop{width:min(376px,calc(100vw - 24px));padding:13px;gap:10px;max-height:min(620px,calc(100vh - 76px))}
+  html[data-theme="glassmorphism"] .deliver-pop,
   html[data-theme="glassmorphism"] .work-pop{
     backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
     -webkit-backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
@@ -949,52 +1132,30 @@
     font:400 12px/1.42 var(--body);color:var(--mute);padding:6px 9px;
     border-radius:var(--r-btn);background:var(--bg-pill);border:1px dashed var(--b-subtle);
   }
-  #stWorkBtnLbl{max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #stWorkBtnLbl{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  @media (max-width:1720px){
-    body.spotmode #stHdrLufs{display:none}
-    body.spotmode .ds-pill{display:none}
-  }
-  @media (max-width:1660px){
-    body.spotmode #themeBtn .ub-lbl{display:none}
-    body.spotmode #themeBtn{padding:0 8px}
-    body.spotmode #appSettingsBtn .ub-lbl{display:none}
-    body.spotmode #appSettingsBtn{padding:0 8px}
-  }
-  @media (max-width:1580px){
-    body.spotmode .topbar{gap:7px;padding:6px 10px}
-    body.spotmode .tb-left{gap:5px}
-    body.spotmode .tb-right{gap:5px}
-    body.spotmode .studio-rtools{gap:5px;padding-right:6px}
-    body.spotmode .mode{padding:4px 9px;gap:5px}
-    body.spotmode .cfx-open-btn .cfx-btn-lbl{display:none}
-    body.spotmode .cfx-open-btn{padding:4px 8px}
-    body.spotmode .spot-vmeta{display:none}
-  }
-  @media (max-width:1500px){
-    .by{display:none}
-    body.spotmode #spotRerunBtn span:last-child{display:none}
-    body.spotmode #spotRerunBtn{padding:4px 8px}
-    body.spotmode #stWorkBtn>span:nth-child(2){display:none}
-    body.spotmode #stWorkBtn{padding:4px 8px}
-    body.spotmode .mode .mc{display:none}
-  }
   @media (max-width:1380px){
-    #themeBtn .ub-lbl{display:none}
-    #themeBtn{padding:0 8px}
+    .topbar{gap:8px;padding:6px 11px}
     body.spotmode .style-btn .ds-lbl{display:none}
-    body.spotmode #spotPickBtn span:last-child{display:none}
-    body.spotmode #spotPickBtn{padding:4px 8px}
+    body.spotmode #stWorkBtnLbl{display:none}
+    body.spotmode #stWorkBtn{padding:4px 8px}
+    .mode .mc{display:none}
   }
-  @media (max-width:1260px){
+  @media (max-width:1320px){
+    body.spotmode #spotRerunBtn .rsp-btn-lbl{display:none}
+    body.spotmode #spotRerunBtn{padding:4px 8px}
+  }
+  @media (max-width:1180px){
+    body.spotmode #spotPickBtn .pick-lbl{display:none}
+    body.spotmode #spotPickBtn{padding:4px 9px}
     #home .ub-lbl{display:none}
     #home{padding:0 8px}
-    .cfx-open-btn .cfx-btn-lbl{display:none}
-    .cfx-open-btn{padding:4px 8px}
+    #projBtn .ub-lbl{display:none}
+    #projBtn{padding:0 8px}
   }
 
   /* ==========================================================================
-     BORDERLESS TONAL SIDEBAR (Zero Nested Boxes-Inside-Boxes!)
+     ORGANIZED STUDIO & LIBRARY SIDEBAR (Calm Hierarchy, Zero Clutter)
      ========================================================================== */
   .side{
     min-height:0;overflow-y:auto;overflow-x:hidden;
@@ -1008,34 +1169,51 @@
   .side::-webkit-scrollbar,.list::-webkit-scrollbar,.spot-cues::-webkit-scrollbar,.tl-scroll::-webkit-scrollbar,.st-tree::-webkit-scrollbar,.st-dlist::-webkit-scrollbar{width:6px;height:6px}
   .side::-webkit-scrollbar-thumb,.list::-webkit-scrollbar-thumb,.spot-cues::-webkit-scrollbar-thumb,.tl-scroll::-webkit-scrollbar-thumb,.st-tree::-webkit-scrollbar-thumb,.st-dlist::-webkit-scrollbar-thumb{background:rgba(135,148,165,.28);border-radius:99px}
 
+  /* Persistent Top AI Creation & Cleaning Dock (Shared Across SFX, Music & Studio) */
+  .side-ai-dock{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+    padding:0 2px 10px;border-bottom:1px solid var(--b-subtle);flex:none;
+  }
+  .side-ai-dock>.btn{width:100%;min-width:0;justify-content:center;padding:5px 8px}
+
   /* Flat Sidebar Sections Separated Only by Hairline Dividers */
-  .panel{background:transparent;border:0;border-bottom:1px solid var(--b-subtle);border-radius:0;box-shadow:none;padding:10px 2px 14px}
-  .panel:last-child{border-bottom:0;padding-bottom:6px}
+  .panel{flex:none;background:transparent;border:0;border-bottom:1px solid var(--b-subtle);border-radius:0;box-shadow:none;padding:9px 2px 11px}
+  .panel:last-of-type{border-bottom:0}
   .ph-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
   .ph{font:400 12.5px/1.4 var(--body);color:var(--mute)}
 
-  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-  .stat{display:flex;flex-direction:column;gap:2px;background:var(--bg-pill);border-radius:var(--r-card);padding:7px 10px;min-width:0}
-  .stat.b{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px}
-  html[data-theme="neobrutalism"] .stat{border:2px solid var(--b-strong);background:var(--paper)}
-  .stat .tl{font:400 12px/1.35 var(--body);color:var(--mute)}
-  .stat .tv{font:400 13px/1.38 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:var(--ink)}
-  .stat.y .tv{color:var(--yellow)}
+  /* Compact Single-Strip Vault Readout (Replaces 3 Bulky Stat Boxes) */
+  .vault-strip{
+    display:flex;flex-direction:column;gap:4px;
+    background:var(--bg-pill);border:1px solid var(--b-subtle);
+    border-radius:var(--r-card);padding:8px 10px;
+  }
+  html[data-theme="neobrutalism"] .vault-strip{border:2px solid var(--b-strong);background:var(--paper)}
+  .vs-top{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0}
+  .vs-count{display:inline-flex;align-items:baseline;gap:5px;min-width:0}
+  .vs-count .tv{font:400 14px/1.35 var(--mono);font-variant-numeric:tabular-nums;color:var(--yellow)}
+  html[data-theme="neobrutalism"][data-mode="light"] .vs-count .tv{color:var(--ink)}
+  .vs-count .tl{font:400 12px/1.35 var(--body);color:var(--mute)}
+  .vs-mode{
+    font:400 12px/1.3 var(--body);padding:2px 7px;border-radius:var(--r-badge);
+    background:var(--paper);border:1px solid var(--b-subtle);color:var(--ink);white-space:nowrap;
+  }
+  .vs-sub{font:400 12px/1.35 var(--body);color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:6px}
+  .vs-sub .tv{font:400 12px/1.35 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
 
-  .libacts{display:flex;flex-direction:column;gap:7px;margin-top:10px}
-  .libacts>.btn{width:100%}
-  .librow{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .librow .btn{flex:1}
+  .libacts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+  .librow{display:flex;align-items:center;justify-content:space-between;gap:7px}
+  .librow .btn{flex:1;min-width:0;justify-content:center}
   .pullsbox{display:flex;gap:6px}
-  .pullsbox .btn{flex:1}
+  .pullsbox .btn{flex:1;min-width:0;justify-content:center}
   .pullsbox .btn.on{background:var(--yellow);color:var(--yellow-ink)}
   .lib{font:400 12px/1.45 var(--mono);color:var(--mute);word-break:break-all;margin-top:8px}
   .libbtns{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 
-  .locs{margin-top:12px;border-top:1px solid var(--b-subtle);padding-top:10px}
-  .lochead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-  .loclist{display:flex;flex-direction:column;gap:4px}
-  .loc{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:8px;align-items:start;border-radius:var(--r-card);padding:7px 8px;transition:background .14s}
+  .locs{margin-top:10px;border-top:1px solid var(--b-subtle);padding-top:9px}
+  .lochead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+  .loclist{display:flex;flex-direction:column;gap:3px}
+  .loc{display:grid;grid-template-columns:8px minmax(0,1fr) auto;gap:8px;align-items:start;border-radius:var(--r-card);padding:6px 8px;transition:background .14s}
   .loc:hover{background:var(--bg-pill)}
   .loc .dot{width:7px;height:7px;border-radius:50%;background:var(--green);margin-top:6px}
   .loc.busy .dot{background:var(--blue)}
@@ -1051,10 +1229,18 @@
   .lmenu{width:24px;height:24px;border:0;border-radius:6px;background:transparent;color:var(--mute);font:400 14px/1.35 var(--body);cursor:pointer;padding:0;display:grid;place-items:center}
   .lmenu:hover{background:var(--bg-pill-h);color:var(--ink)}
 
-  .appmeta{margin-top:10px;border-top:1px solid var(--b-subtle);padding-top:9px;display:flex;flex-direction:column;gap:3px}
-  .am-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
-  .am-ver{font:400 12px/1.4 var(--mono);color:var(--ink)}
-  .am-sub{font:400 12px/1.45 var(--body);color:var(--mute)}
+  /* Pinned Sidebar Footer (Shared Across SFX, Music & Studio) */
+  .side-foot{
+    margin-top:auto;padding:9px 2px 6px;
+    border-top:1px solid var(--b-subtle);
+    display:flex;flex-direction:column;gap:6px;flex:none;
+  }
+  .side-qbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .side-qbar>.btn{width:100%;min-width:0;justify-content:center;padding:4px 6px}
+  .appmeta{display:flex;flex-direction:column;gap:2px}
+  .am-row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;min-width:0}
+  .am-ver{font:400 12px/1.35 var(--mono);color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .am-sub{font:400 12px/1.38 var(--body);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .fstack{display:flex;flex-direction:column;gap:10px}
   .seg>label,.flabel{display:block;font:400 12px/1.4 var(--body);color:var(--mute);margin-bottom:5px}
@@ -1064,14 +1250,48 @@
   .seg button.on{background:var(--yellow);color:var(--yellow-ink)}
   body:not(.music) [data-mode=music],body.music [data-mode=sfx]{display:none!important}
 
-  /* ---- Borderless Finder-Style Studio Project Tree & Drawer ---- */
-  .st-side{display:flex;flex-direction:column;gap:0;min-height:0;flex:1}
+  /* ---- Studio Sidebar: Spotting & Mix Controls + Projects + Library Drawer ---- */
+  .st-side{display:flex;flex-direction:column;gap:0;flex:1 0 auto}
+  .st-spot-cfg{display:flex;flex-direction:column;gap:7px}
+  .st-vid-pill{
+    display:flex;align-items:center;gap:6px;min-width:0;
+    padding:5px 8px;border-radius:var(--r-card);
+    background:var(--bg-pill);border:1px solid var(--b-subtle);
+    font:400 12px/1.35 var(--mono);color:var(--ink);
+  }
+  .st-vid-pill[hidden]{display:none!important}
+  html[data-theme="neobrutalism"] .st-vid-pill{border:1.5px solid var(--b-strong);background:var(--paper)}
+  .st-vid-pill .vi{color:var(--icon-blue);flex:none}
+  .spot-vmeta{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .st-cfg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .st-cfg-field{display:flex;flex-direction:column;gap:3px;min-width:0}
+  .st-cfg-field label{font:400 12px/1.3 var(--body);color:var(--mute)}
+  .st-cfg-field select{width:100%;min-width:0;min-height:30px;padding:4px 22px 4px 8px;font-size:12.5px}
+  .st-lufs-row{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding:5px 8px;border-radius:var(--r-card);
+    background:var(--bg-pill);border:1px solid var(--b-subtle);
+  }
+  html[data-theme="neobrutalism"] .st-lufs-row{border:1.5px solid var(--b-strong);background:var(--paper)}
+  .st-lufs-lbl{font:400 12px/1.35 var(--body);color:var(--mute)}
+  .st-lufs-jump{
+    border:0;background:transparent;color:var(--ink);padding:0;cursor:pointer;
+    display:inline-flex;align-items:center;gap:5px;font:400 12px/1.35 var(--mono);
+  }
+  .st-lufs-jump .lufs-pill{
+    background:var(--blue-2);color:var(--ink);
+    border:1px solid color-mix(in srgb,var(--icon-blue) 45%,var(--b-subtle));
+    padding:2px 7px;border-radius:var(--r-badge);
+  }
+  html[data-theme="neobrutalism"] .st-lufs-jump .lufs-pill{background:var(--yellow);color:var(--yellow-ink);border-color:var(--b-strong)}
+  .st-lufs-jump:hover .lufs-pill{border-color:var(--icon-blue)}
+
   .st-tier{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px}
   .st-badge{font:400 12px/1.35 var(--body);color:var(--mute)}
   .st-pbar{display:flex;gap:5px;align-items:center}
-  .st-pbar select{flex:1}
+  .st-pbar select{flex:1;min-width:0}
   .st-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:7px}
-  .st-tree{display:flex;flex-direction:column;gap:2px;max-height:230px;overflow-y:auto;margin-top:8px;padding-right:2px}
+  .st-tree{display:flex;flex-direction:column;gap:2px;max-height:190px;overflow-y:auto;margin-top:8px;padding-right:2px}
   .st-fld{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:5px 7px;border-radius:var(--r-btn);color:var(--mute);font:400 12.5px/1.4 var(--body)}
   .st-fld:hover{background:var(--bg-pill);color:var(--ink)}
   .st-fld .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;min-width:0;flex:1}
@@ -1083,9 +1303,11 @@
   .st-ep:hover{background:var(--bg-pill)}
   .st-ep.on{background:var(--yellow-2);color:var(--ink)}
   html[data-theme="neobrutalism"] .st-ep.on{background:var(--yellow);color:var(--yellow-ink)}
+  html[data-theme="neobrutalism"] .st-ep.on .em,
+  html[data-theme="neobrutalism"] .st-ep.on .st-ib{color:var(--yellow-ink);opacity:.84}
   .st-ep .en{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1;display:inline-flex;align-items:center;gap:6px}
   .st-ep .em{font:400 12px/1.35 var(--mono);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
-  .st-drawer{display:flex;flex-direction:column;gap:8px;flex:1;min-height:170px}
+  .st-drawer{display:flex;flex-direction:column;gap:8px;flex:1 0 auto;min-height:145px}
   .st-dbar{display:flex;gap:5px}
   .st-dbar input{flex:1;min-width:0;border:1px solid var(--b-strong);border-radius:var(--r-input);padding:5px 10px;font:400 13px/1.4 var(--body);background:var(--paper-2);color:var(--ink);outline:none}
   .st-dbar input::placeholder{color:var(--mute);opacity:1}
@@ -1511,7 +1733,7 @@
 
   .tl-scroll{position:relative;flex:1;min-height:0;overflow:auto;padding-right:2px}
   .tl-canvas{position:relative;min-width:100%;display:flex;flex-direction:column;gap:3px}
-  .tl-ruler{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;align-items:center;position:sticky;top:0;z-index:7;background:var(--paper);padding-bottom:2px}
+  .tl-ruler{display:grid;grid-template-columns:184px minmax(0,1fr);gap:8px;align-items:center;position:sticky;top:0;z-index:7;background:var(--paper);padding-bottom:2px}
   .tl-rcorner{font:400 12px/1.35 var(--body);color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tl-rtrack{position:relative;height:22px;background:var(--bg-track);border-radius:5px;cursor:pointer;overflow:hidden}
   .tl-tick{position:absolute;bottom:0;width:1px;height:6px;background:var(--b-strong);pointer-events:none}
@@ -1523,7 +1745,7 @@
   .tl-mkr.c-gold{color:#e09624}.tl-mkr.c-red{color:#dc5042}.tl-mkr.c-emerald{color:#3aa873}.tl-mkr.c-cyan{color:#4d94d6}.tl-mkr.c-violet{color:#d97559}
 
   .tl-lanes{position:relative;display:flex;flex-direction:column;gap:3px}
-  .tl-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px;align-items:center}
+  .tl-row{display:grid;grid-template-columns:184px minmax(0,1fr);gap:8px;align-items:center}
   .tl-lhdr{
     display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0;
     padding:2px 4px 2px 6px;height:27px;border-radius:5px;
@@ -1840,21 +2062,93 @@
   .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);background:var(--ink);color:var(--paper);border-radius:var(--r-btn);box-shadow:var(--sh);padding:8px 16px;font:400 13px/1.4 var(--body);opacity:0;transition:opacity .16s,transform .16s;pointer-events:none;z-index:60}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
-  /* ---- Slim 1-Row AI Sound Conductor Studio Bar ---- */
-  .cond-bar{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-    background:var(--bg-pill);border:1px solid var(--b-subtle);border-radius:var(--r-card);
-    padding:5px 11px;margin:0 0 6px;font:400 12.5px/1.4 var(--body);color:var(--ink);
+  /* ---- Smart Re-Spot Popover (#spotRespotMenu) ---- */
+  .respot-wrap{position:relative;display:inline-flex}
+  .respot-pop{
+    position:fixed;top:58px;left:16px;
+    width:min(428px,calc(100vw - 24px));max-width:calc(100vw - 24px);z-index:84;
+    background:var(--paper);border:var(--b-card);border-radius:var(--r-panel);
+    box-shadow:var(--sh);padding:13px 14px;display:flex;flex-direction:column;gap:10px;
+    box-sizing:border-box;overflow-y:auto;
   }
+  .respot-pop[hidden]{display:none!important}
+  html[data-theme="glassmorphism"] .respot-pop{
+    backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
+    -webkit-backdrop-filter:blur(var(--wp-blur,24px)) saturate(185%);
+  }
+  .rsp-hdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .rsp-title{font:400 14px/1.35 var(--head);color:var(--ink)}
+  .rsp-badge{
+    font:400 12px/1.3 var(--mono);padding:2px 8px;border-radius:var(--r-badge);
+    background:var(--bg-pill);color:var(--icon-blue);border:1px solid var(--b-subtle);white-space:nowrap;
+  }
+  .rsp-sec{display:flex;flex-direction:column;gap:6px}
+  .rsp-lbl{font:400 12px/1.35 var(--body);color:var(--mute);display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .rsp-scopes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .rsp-sbtn{
+    display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+    padding:7px 9px;border-radius:var(--r-card);border:1px solid var(--b-subtle);
+    background:var(--paper-2);color:var(--ink);font:400 12.5px/1.35 var(--body);
+    cursor:pointer;text-align:left;transition:background .14s,border-color .14s;
+  }
+  .rsp-sbtn:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  .rsp-sbtn.on{background:var(--blue-2);border-color:var(--icon-blue)}
+  html[data-theme="neobrutalism"] .rsp-sbtn{border:2px solid var(--b-strong);background:var(--paper)}
+  html[data-theme="neobrutalism"] .rsp-sbtn.on{background:color-mix(in srgb,var(--yellow) 26%,var(--paper))}
+  .rsp-ssub{font:400 12px/1.35 var(--body);color:var(--mute)}
+  .rsp-lanes{display:flex;flex-wrap:wrap;gap:5px}
+  .rsp-lanes[hidden]{display:none!important}
+  .rsp-lchip{
+    font:400 12px/1.35 var(--body);padding:4px 9px;border-radius:var(--r-badge);
+    border:1px solid var(--b-subtle);background:var(--bg-pill);color:var(--mute);
+    cursor:pointer;display:inline-flex;align-items:center;gap:5px;
+    transition:background .12s,border-color .12s,color .12s;
+  }
+  .rsp-lchip:hover{color:var(--ink);border-color:var(--b-strong)}
+  .rsp-lchip.on{background:var(--blue-2);color:var(--ink);border-color:var(--icon-blue)}
+  .rsp-in{
+    display:flex;align-items:center;gap:7px;padding:6px 10px;
+    border-radius:var(--r-input);border:1px solid var(--b-strong);background:var(--paper-2);
+  }
+  .rsp-in:focus-within{border-color:var(--icon-blue)}
+  .rsp-in input{
+    flex:1;min-width:0;border:0;outline:none;background:transparent;
+    color:var(--ink);font:400 12.5px/1.38 var(--body);
+  }
+  .rsp-chips{display:flex;flex-wrap:wrap;gap:5px}
+  .rsp-chip{
+    font:400 12px/1.35 var(--body);padding:3px 8px;border-radius:var(--r-badge);
+    border:1px solid var(--b-subtle);background:var(--bg-pill);color:var(--ink);cursor:pointer;
+  }
+  .rsp-chip:hover{background:var(--bg-pill-h);border-color:var(--b-strong)}
+  .rsp-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    padding-top:8px;border-top:1px solid var(--b-subtle);flex-wrap:wrap;
+  }
+
+  /* ---- Embedded Sidebar AI Sound Conductor Card ---- */
+  .cond-bar{
+    position:relative;
+    display:flex;flex-direction:column;gap:6px;
+    background:var(--bg-pill);border:1px solid var(--b-subtle);border-radius:var(--r-card);
+    padding:8px 9px;margin:2px 0 0;font:400 12px/1.4 var(--body);color:var(--ink);
+  }
+  html[data-theme="neobrutalism"] .cond-bar{border:1.5px solid var(--b-strong);background:var(--paper)}
   .cond-bar[hidden]{display:none !important}
-  .cond-bar-l{display:inline-flex;align-items:center;gap:8px;min-width:0;flex:1 1 260px}
-  .cond-bar-l .vi{color:var(--icon-blue);flex:none}
-  .cond-bar-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cond-bar-r{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .cond-bar-l{display:flex;align-items:flex-start;gap:7px;min-width:0;padding-right:20px}
+  .cond-bar-l .vi{color:var(--icon-blue);flex:none;margin-top:1px}
+  .cond-bar-txt{min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+  .cond-bar-r{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+  .cond-close{
+    position:absolute;top:5px;right:5px;width:20px;height:20px;padding:0;
+    border:0;border-radius:5px;background:transparent;color:var(--mute);
+    font:400 14px/1 var(--body);display:grid;place-items:center;cursor:pointer;
+  }
+  .cond-close:hover{background:var(--bg-pill-h);color:var(--ink)}
   .cond-pill{
-    display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:var(--r-badge);
+    display:inline-flex;align-items:center;gap:5px;padding:2px 7px;border-radius:var(--r-badge);
     border:1px solid var(--b-subtle);background:var(--paper);color:var(--mute);
-    font:400 12px/1.35 var(--body);
+    font:400 12px/1.32 var(--body);
   }
   .cond-pill.warn{color:var(--yellow);border-color:var(--b-strong)}
 
@@ -2261,7 +2555,7 @@
     .rightc{grid-column:1/-1;justify-content:space-between}
   }
   @media (max-width:760px){
-    .topbar{flex-wrap:wrap;padding:8px 10px}
+    .topbar{display:flex;flex-wrap:wrap;padding:8px 10px}
     .tb-center{flex:1 1 100%;order:3}
     .spot-upper{grid-template-columns:1fr!important;height:auto!important;max-height:none}
     .scue{grid-template-columns:80px minmax(0,1fr);row-gap:4px}
@@ -2272,7 +2566,7 @@
   body.minimode .shell{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr) auto;padding:6px;gap:6px}
   body.minimode.spotmode .shell{grid-template-rows:auto minmax(0,1fr)}
   body.minimode .side,body.minimode #sideToggleBtn,body.minimode #home,body.minimode #tourBtn,body.minimode #themeBtn,body.minimode .brand .by,body.minimode .row .kindsel,body.minimode .row [data-a="copy"],body.minimode .row [data-a="tag"],body.minimode .row [data-a="similar"],body.minimode .keys{display:none!important}
-  body.minimode .topbar{flex-wrap:wrap;gap:6px;padding:7px 9px;border-radius:10px}
+  body.minimode .topbar{display:flex;flex-wrap:wrap;gap:6px;padding:7px 9px;border-radius:10px}
   body.minimode .tb-center{flex:1 1 100%;order:10}
   body.minimode .tb-search-wrap{max-width:none}
   body.minimode .ub-lbl{display:none!important}
@@ -2356,30 +2650,23 @@
         </div>
         <div class="wm-wrap">
           <div class="wm">Search <span>FX</span></div>
+          <span class="chan-pill" id="appChanBadge" title="Test Environment — shares downloaded AI models without touching Production Search FX.app" hidden>TEST</span>
           <div class="by">NeoMyth.ai</div>
         </div>
       </a>
       <span class="tb-sep" aria-hidden="true"></span>
       <div class="modes" id="modes" role="tablist" aria-label="Workspace mode">
         <span class="mode-pill-bg" id="modeSlidePill" aria-hidden="true"></span>
-        <button class="mode on" data-kind="sfx" role="tab" aria-selected="true" title="Sound Effects Library (t)">
+        <button class="mode on" data-kind="sfx" role="tab" aria-selected="true" title="Sound Effects Library">
           <span class="ml">SFX</span><span class="mc" id="cSfx">…</span>
         </button>
-        <button class="mode" data-kind="music" role="tab" aria-selected="false" title="Music & Score Library (t)">
+        <button class="mode" data-kind="music" role="tab" aria-selected="false" title="Music Library">
           <span class="ml">Music</span><span class="mc" id="cMusic">…</span>
         </button>
-        <button class="mode" data-kind="video" role="tab" aria-selected="false" title="SearchFX Studio — Video Sound, VO & Mastering Suite (g)">
+        <button class="mode" data-kind="video" role="tab" aria-selected="false" title="SearchFX Studio">
           <span class="ml">Studio</span><span class="mc" id="cVideo">0</span>
         </button>
       </div>
-      <button type="button" class="btn sm btn-feat-blue cfx-open-btn" id="openCreateSfxBtn" title="Create a new 48 kHz sound effect — Hybrid Forger, Offline Local AI, or Cloud Studio (⌥⌘G)">
-        <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12v.1M7.5 8.5v7M11 5.5v13M14.5 9v6"/><path d="M19 9v6M16 12h6"/></svg></span>
-        <span class="cfx-btn-lbl">Create</span>
-      </button>
-      <button type="button" class="btn sm btn-feat-blue cfx-open-btn" id="openCleanSplitBtn" title="Clean &amp; Split Audio Layers — remove music, noise, room echo, or vocals offline (⌥⌘S)">
-        <span class="vi sm" data-ico="wave" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h2.5l2.2-5.5 3.6 11 3.4-8.5 2.3 3H21"/></svg></span>
-        <span class="cfx-btn-lbl">Clean</span>
-      </button>
     </div>
 
     <div class="tb-center">
@@ -2396,30 +2683,88 @@
       </div>
 
       <div class="tb-spot-wrap" id="spotTopTools">
-        <button class="btn y sm" id="spotPickBtn" title="Pick an .mp4 or .mov cut to spot sound effects onto">
+        <button class="btn y sm" id="spotPickBtn" title="Load video cut (.mp4 / .mov)">
           <span class="vi sm" data-ico="film" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.8" y="4.8" width="18.4" height="14.4" rx="2.8" fill="currentColor" fill-opacity=".15"/><polygon points="10.2,8.8 15.8,12 10.2,15.2" fill="currentColor" stroke="none"/></svg></span>
-          <span>Load Video…</span>
+          <span class="pick-lbl">Load Video…</span>
         </button>
-        <span class="spot-vmeta" id="spotVidMeta" hidden></span>
 
         <div class="spot-pod" id="spotCommandPod" role="group" aria-label="Video spotting and sound design style">
-          <select class="spot-dens" id="spotDensity" title="Cue spotting density (Sparse, Balanced, or Rich)" aria-label="Cue spotting density">
-            <option value="sparse">Sparse</option>
-            <option value="balanced" selected>Balanced</option>
-            <option value="rich">Rich</option>
-          </select>
-          <select class="spot-dens spot-src" id="spotSourceMode" title="Sound Source — Smart Fill pulls from your library &amp; auto-creates missing sounds, or pick Forge All / AI Create to create all sounds for the video" aria-label="Video sound source">
-            <option value="smart" selected>Smart Fill</option>
-            <option value="create_forge">Forge All</option>
-            <option value="create_ai">AI Create</option>
-            <option value="library">Library Only</option>
-          </select>
-          <button class="btn sm" id="spotRerunBtn" title="Re-analyze video with selected density, sound source, and design style" hidden>
-            <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
-            <span>Re-Spot</span>
-          </button>
+          <div class="respot-wrap is-hidden" id="spotRespotWrap">
+            <button type="button" class="btn sm" id="spotRerunBtn" aria-haspopup="dialog" aria-expanded="false" title="Smart Re-Spot" hidden>
+              <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
+              <span class="rsp-btn-lbl">Re-Spot</span>
+              <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
+            </button>
+            <div class="respot-pop" id="spotRespotMenu" role="dialog" aria-label="Smart Re-Spot" hidden>
+              <div class="rsp-hdr">
+                <span class="rsp-title">Smart Re-Spot</span>
+                <span class="rsp-badge" id="rspEngineBadge">Library + AI</span>
+              </div>
+
+              <div class="rsp-sec">
+                <div class="rsp-lbl"><span>What to re-spot</span><span id="rspMemoryLbl">Remembers rejected picks</span></div>
+                <div class="rsp-scopes" id="rspScopeGrid">
+                  <button type="button" class="rsp-sbtn on" data-rsp-scope="other_tracks">
+                    <span>Other Tracks</span>
+                    <span class="rsp-ssub">Ambience, Hits &amp; Trans · Keep Foley</span>
+                  </button>
+                  <button type="button" class="rsp-sbtn" data-rsp-scope="lanes">
+                    <span>Pick Tracks</span>
+                    <span class="rsp-ssub">Choose exact tracks below</span>
+                  </button>
+                  <button type="button" class="rsp-sbtn" data-rsp-scope="range">
+                    <span>In–Out Range</span>
+                    <span class="rsp-ssub" id="rspIoSub">Re-spot marked I–O range</span>
+                  </button>
+                  <button type="button" class="rsp-sbtn" data-rsp-scope="all">
+                    <span>Full Timeline</span>
+                    <span class="rsp-ssub">Refresh all unlocked tracks</span>
+                  </button>
+                </div>
+                <div class="rsp-lanes" id="rspLaneChips" hidden>
+                  <button type="button" class="rsp-lchip on" data-rsp-ln="ambience"><span class="sc-dot ln-ambience"></span><span>Ambience</span></button>
+                  <button type="button" class="rsp-lchip on" data-rsp-ln="hits"><span class="sc-dot ln-hits"></span><span>Hits</span></button>
+                  <button type="button" class="rsp-lchip on" data-rsp-ln="transitions"><span class="sc-dot ln-transitions"></span><span>Transitions</span></button>
+                  <button type="button" class="rsp-lchip" data-rsp-ln="foley"><span class="sc-dot ln-foley"></span><span>Foley</span></button>
+                  <button type="button" class="rsp-lchip" data-rsp-ln="music"><span class="sc-dot ln-music"></span><span>Music</span></button>
+                </div>
+              </div>
+
+              <div class="rsp-sec">
+                <div class="rsp-lbl"><span>Library + AI sound source</span></div>
+                <select id="rspSourceSel" aria-label="Smart Re-Spot sound source">
+                  <option value="smart">Smart Fill · Best Library + AI for Missing/Weak</option>
+                  <option value="create_ai">AI Create · Synthesize Fresh 48k AI Stems</option>
+                  <option value="create_forge">Forge 3-Layer · Sculpt Attack + Body + Tail</option>
+                  <option value="library">Library Only · Vault Recordings Only</option>
+                </select>
+              </div>
+
+              <div class="rsp-sec">
+                <div class="rsp-lbl"><span>Director steering note (optional)</span></div>
+                <label class="rsp-in">
+                  <span class="vi xs" data-ico="fx" aria-hidden="true"></span>
+                  <input type="text" id="rspPromptIn" autocomplete="off" spellcheck="false" placeholder="e.g. natural stone room air, no voices, tight single hits">
+                </label>
+                <div class="rsp-chips" id="rspSteerChips">
+                  <button type="button" class="rsp-chip" data-rschip="natural room air, no voices">+ No Voices in Ambience</button>
+                  <button type="button" class="rsp-chip" data-rschip="tight single physical impacts">+ Tight Single Hits</button>
+                  <button type="button" class="rsp-chip" data-rschip="subtle organic air transitions, no dubstep">+ Clean Transitions</button>
+                  <button type="button" class="rsp-chip" data-rschip="authentic organic textures, no synth">+ Organic Textures</button>
+                </div>
+              </div>
+
+              <div class="rsp-foot">
+                <label class="switch" title="Keep every cue you marked Approved (✓) untouched"><input type="checkbox" id="rspKeepApproved" checked><span class="sw"></span>Keep Approved</label>
+                <button type="button" class="btn sm y" id="rspRunBtn">
+                  <span class="vi xs" data-ico="refresh" aria-hidden="true"></span>
+                  <span id="rspRunLbl">Run Smart Re-Spot</span>
+                </button>
+              </div>
+            </div>
+          </div>
           <div class="style-wrap" id="spotStyleWrap">
-            <button type="button" class="btn sm style-btn" id="spotStyleBtn" aria-haspopup="dialog" aria-expanded="false" title="Choose Sound Design Style — auto-matched ready on first spot, or pick any of the 10 filmmaker styles">
+            <button type="button" class="btn sm style-btn" id="spotStyleBtn" aria-haspopup="dialog" aria-expanded="false" title="Sound Design Style">
               <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
               <span class="ds-lbl">Design Style</span>
               <span class="ds-pill" id="spotStyleVal">Auto-Match</span>
@@ -2429,7 +2774,7 @@
               <div class="ds-hero" id="spotStyleHero"></div>
               <div class="ds-list-hdr">
                 <span id="spotStyleListTitle">All 10 sound design styles</span>
-                <button type="button" class="btn xs" id="spotStyleAutoBtn" title="Let Search FX auto-match the best sound design style to your video">Auto-Match</button>
+                <button type="button" class="btn xs" id="spotStyleAutoBtn" title="Auto-match the best sound design style to your video">Auto-Match</button>
               </div>
               <div class="ds-list" id="spotStyleList"></div>
             </div>
@@ -2441,21 +2786,20 @@
     <div class="tb-right">
       <div class="studio-rtools" id="studioRightTools">
         <div class="tb-stage-pair">
-          <button type="button" class="btn sm btn-feat-blue" id="stFxBtn" title="Toggle Apple Sound-Design & FX Inspector (⇧5)">
+          <button type="button" class="btn sm btn-feat-blue" id="stFxBtn" title="FX Inspector (⇧5)">
             <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
             <span>FX</span>
             <span class="lufs-pill" id="stHdrFxCnt" hidden>0</span>
           </button>
 
-          <button type="button" class="btn sm btn-feat-blue" id="stConsoleBtn" title="Toggle Re-Recording Mix Console, Voice-Pocket Ducking & Live LUFS Radar (⇧6)">
+          <button type="button" class="btn sm btn-feat-blue" id="stConsoleBtn" title="Mix Console (⇧6)">
             <span class="vi sm" data-ico="sliders" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><circle cx="4" cy="12" r="2"/><circle cx="12" cy="10" r="2"/><circle cx="20" cy="14" r="2"/></svg></span>
             <span>Mix</span>
-            <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
           </button>
         </div>
 
         <div class="work-wrap" id="stWorkWrap">
-          <button type="button" class="btn sm" id="stWorkBtn" title="Studio Workspace Layouts — save your own custom layouts; reopens just as you left it">
+          <button type="button" class="btn sm" id="stWorkBtn" title="Workspace Layouts">
             <span class="vi sm" data-ico="layout" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.4" fill="currentColor" fill-opacity=".13"/><line x1="10" y1="4" x2="10" y2="20"/><line x1="10" y1="12" x2="21" y2="12"/></svg></span>
             <span id="stWorkBtnLbl">Layout</span>
             <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
@@ -2464,7 +2808,7 @@
             <div class="dp-sec">
               <div class="dp-title">
                 <span>My Workspaces</span>
-                <button type="button" class="btn xs btn-feat-blue" id="stSaveWorkOpenBtn" title="Save your current panel arrangement, sizes, and open drawers as a reusable workspace">Save Current…</button>
+                <button type="button" class="btn xs btn-feat-blue" id="stSaveWorkOpenBtn" title="Save current panel layout">Save Current…</button>
               </div>
               <form class="wp-save-form" id="stSaveWorkForm" hidden>
                 <input type="text" id="stSaveWorkInput" maxlength="44" placeholder="Name layout (e.g. My 9:16 Edit)" spellcheck="false" autocomplete="off">
@@ -2503,7 +2847,7 @@
         </div>
 
         <div class="deliver-wrap">
-          <button type="button" class="btn sm y" id="stDeliverBtn" title="Master Broadcast Video & WAV, or send timeline to Premiere Pro & DaVinci Resolve">
+          <button type="button" class="btn sm y" id="stDeliverBtn" title="Master &amp; Deliver">
             <span>Deliver</span>
             <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
@@ -2550,39 +2894,38 @@
       </div>
 
       <div class="tb-app-utils">
-        <button class="home projbtn" id="projBtn" title="Pin episode SFX folder & configure 1-click Premiere / Resolve drop" hidden>
+        <button class="home projbtn" id="projBtn" title="Pin episode SFX folder" hidden>
           <span class="vi sm" data-ico="folder" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2.5h6.5A2.5 2.5 0 0 1 21 10v8.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 18.5z" fill="currentColor" fill-opacity=".16"/></svg></span>
           <span class="ub-lbl">Project SFX</span>
         </button>
 
-        <button class="home themebtn" id="themeBtn" title="Visual Worlds &amp; Typography Studio" aria-label="Themes">
+        <button class="icon-pill themebtn" id="themeBtn" title="Themes &amp; Typography" aria-label="Themes">
           <span class="vi sm" data-ico="palette" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 2.8 2.8 0 0 0 2.8-2.8c0-1.4-1-2.2-1-3.3 0-1.2 1.1-2 2.4-2h3.5A9 9 0 0 0 12 3z" fill="currentColor" fill-opacity=".15"/><circle cx="8.2" cy="10.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="11.8" cy="7.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.4" cy="9.6" r="1.2" fill="currentColor" stroke="none"/></svg></span>
-          <span class="ub-lbl">Themes</span>
+          <span class="ub-lbl sr-only">Themes</span>
         </button>
 
-        <button class="home minibtn" id="floatPinBtn" title="Keep floating Mini-Dock above Premiere Pro & DaVinci Resolve" hidden>
+        <button class="home minibtn" id="floatPinBtn" title="Keep Mini-Dock pinned on top" hidden>
           <span class="vi sm" data-ico="pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z" fill="currentColor" fill-opacity=".16"/><line x1="12" y1="15" x2="12" y2="21"/></svg></span>
           <span class="ub-lbl">Pinned</span>
         </button>
-        <button type="button" class="home minibtn mini-exit-only" id="miniExitBtn" title="Return to Full Search FX Window (⌘\)">
+        <button type="button" class="home minibtn mini-exit-only" id="miniExitBtn" title="Return to Full Window (⌘\)">
           <span class="vi sm" data-ico="expand" aria-hidden="true"></span>
           <span class="ub-lbl">Full</span>
         </button>
 
         <div class="settings-wrap" id="appSettingsWrap">
-          <button type="button" class="home settings-btn" id="appSettingsBtn" aria-haspopup="menu" aria-expanded="false" title="Shortcuts, Vision AI, NLE Plugins, Guided Setup, Mini Dock &amp; Refresh">
+          <button type="button" class="icon-pill settings-btn" id="appSettingsBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Settings and Tools" title="Settings &amp; Studio Tools">
             <span class="vi sm" data-ico="compass" aria-hidden="true"></span>
-            <span class="ub-lbl">Settings</span>
+            <span class="ub-lbl sr-only">Settings</span>
             <span class="settings-dot" id="appSettingsDot" hidden></span>
-            <span class="vi xs" data-ico="chevronDown" aria-hidden="true"><svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
           <div class="settings-pop" id="appSettingsMenu" role="menu" aria-label="Search FX Settings and Tools" hidden>
             <div class="sm-hdr">Studio tools &amp; preferences</div>
-            <button type="button" class="sm-item" id="appMenuCreateSfxBtn" role="menuitem" title="Create new 48 kHz sound effects — Hybrid Forger, Offline Local AI, or Cloud Studio (⌥⌘G)">
+            <button type="button" class="sm-item" id="appMenuCreateSfxBtn" role="menuitem" title="Create new 48 kHz sound effects (⌥⌘G)">
               <span class="sm-item-l"><span class="vi sm" data-ico="waveformPlus" aria-hidden="true"></span><span>Create Sound Effect</span></span>
               <span class="sm-meta">⌥⌘G</span>
             </button>
-            <button type="button" class="sm-item" id="appMenuCleanSplitBtn" role="menuitem" title="Remove music, noise, echo, or vocals &amp; split 48 kHz stems offline (⌥⌘S)">
+            <button type="button" class="sm-item" id="appMenuCleanSplitBtn" role="menuitem" title="Clean &amp; Split 48 kHz audio layers offline (⌥⌘S)">
               <span class="sm-item-l"><span class="vi sm" data-ico="wave" aria-hidden="true"></span><span>Clean &amp; Split Audio</span></span>
               <span class="sm-meta">⌥⌘S</span>
             </button>
@@ -2618,28 +2961,43 @@
   </header>
 
   <aside class="side" id="appSidebar">
+    <div class="side-ai-dock" role="group" aria-label="AI Sound Tools">
+      <button type="button" class="btn sm btn-feat-blue cfx-open-btn" id="openCreateSfxBtn" title="Create Sound Effect (⌥⌘G)">
+        <span class="vi sm" data-ico="waveformPlus" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12v.1M7.5 8.5v7M11 5.5v13M14.5 9v6"/><path d="M19 9v6M16 12h6"/></svg></span>
+        <span class="cfx-btn-lbl">Create</span>
+      </button>
+      <button type="button" class="btn sm btn-feat-blue cfx-open-btn" id="openCleanSplitBtn" title="Clean &amp; Split Audio (⌥⌘S)">
+        <span class="vi sm" data-ico="wave" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12h2.5l2.2-5.5 3.6 11 3.4-8.5 2.3 3H21"/></svg></span>
+        <span class="cfx-btn-lbl">Clean</span>
+      </button>
+    </div>
+
     <section class="panel" id="libMainPanel">
-      <div class="ph-row"><span class="ph">Library</span></div>
-      <div class="stats">
-        <div class="stat y"><span class="tl">Sounds</span><span class="tv" id="tSounds">…</span></div>
-        <div class="stat g"><span class="tl">Synced</span><span class="tv" id="tUpdated">…</span></div>
-        <div class="stat b"><span class="tl">Engine</span><span class="tv" id="tMode">…</span></div>
+      <div class="ph-row">
+        <span class="ph">Library</span>
+        <button class="btn xs y" id="checkBtn" title="Scan for sounds added, moved, or removed">
+          <span class="vi xs" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
+          <span>Sync</span>
+        </button>
+      </div>
+      <div class="vault-strip">
+        <div class="vs-top">
+          <span class="vs-count"><span class="tv" id="tSounds">…</span><span class="tl">sounds</span></span>
+          <span class="vs-mode"><span class="tv" id="tMode">…</span></span>
+        </div>
+        <div class="vs-sub"><span>Last synced</span><span class="tv" id="tUpdated">…</span></div>
       </div>
       <div class="libacts">
-        <button class="btn y sm" id="checkBtn" title="Scan for sounds added, moved or removed">
-          <span class="vi sm" data-ico="refresh" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.6"/><polyline points="20 4 20 11 13 11"/></svg></span>
-          <span>Check for new sounds</span>
-        </button>
-        <div class="librow">
-          <button class="btn w sm" id="reportBtn" title="Damaged files, label check, tracklist audit">Library check</button>
-          <label class="switch" title="Add new sounds automatically while open"><input type="checkbox" id="autoAdd"><span class="sw"></span>Auto-add</label>
-        </div>
         <div class="pullsbox" id="pullsBox">
           <button class="btn w sm" id="pullsBtn" title="Show starred pulls shortlist (v)">
             <span class="vi sm" data-ico="star" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="12 2.8 14.9 8.6 21.3 9.5 16.6 14 17.7 20.4 12 17.4 6.3 20.4 7.4 14 2.7 9.5 9.1 8.6" fill="currentColor" fill-opacity=".18"/></svg></span>
             <span>Pulls (<span id="cPulls">0</span>)</span>
           </button>
           <button class="btn y sm" id="pullsCopyBtn" title="Copy starred sounds into episode folder" hidden>Copy…</button>
+        </div>
+        <div class="librow">
+          <button class="btn w xs" id="reportBtn" title="Damaged files, label check, tracklist audit">Library check</button>
+          <label class="switch" title="Add new sounds automatically while open"><input type="checkbox" id="autoAdd"><span class="sw"></span>Auto-add</label>
         </div>
       </div>
       <div id="driveLib">
@@ -2649,13 +3007,6 @@
       <div class="locs" id="locs" hidden>
         <div class="lochead"><span class="flabel" style="margin:0">Folders</span><button class="btn xs y" id="addLoc" title="Add a sound folder or drive">+ Add</button></div>
         <div class="loclist" id="locList"></div>
-      </div>
-      <div class="appmeta" id="appMeta" hidden>
-        <div class="am-row">
-          <span class="am-ver" id="appVerLbl">Search FX</span>
-          <button class="btn xs" id="checkUpdBtn" title="Check for Search FX & listening model updates">Updates</button>
-        </div>
-        <div class="am-sub" id="appEcoLbl">0% idle CPU · Apple Silicon E-core indexing</div>
       </div>
     </section>
 
@@ -2676,10 +3027,52 @@
     </section>
 
     <div class="st-side" id="studioSidePanel">
+      <section class="panel st-spot-cfg" id="studioSpotSideSec">
+        <div class="st-tier" style="margin-bottom:0">
+          <span class="ph">Spotting &amp; Mix</span>
+          <span class="st-badge" id="stTierBadge">Studio</span>
+        </div>
+        <div class="st-vid-pill" id="spotSideVidCard" hidden>
+          <span class="vi xs" data-ico="film" aria-hidden="true"></span>
+          <span class="spot-vmeta" id="spotVidMeta" hidden></span>
+        </div>
+        <div class="st-cfg-grid">
+          <div class="st-cfg-field">
+            <label for="spotDensity">Density</label>
+            <select class="spot-dens" id="spotDensity" title="Cue spotting density" aria-label="Cue spotting density">
+              <option value="sparse">Sparse</option>
+              <option value="balanced" selected>Balanced</option>
+              <option value="rich">Rich</option>
+            </select>
+          </div>
+          <div class="st-cfg-field">
+            <label for="spotSourceMode">Source</label>
+            <select class="spot-dens spot-src" id="spotSourceMode" title="Sound source for spotting" aria-label="Video sound source">
+              <option value="smart" selected>Smart Fill</option>
+              <option value="create_forge">Forge All</option>
+              <option value="create_ai">AI Create</option>
+              <option value="library">Library Only</option>
+            </select>
+          </div>
+        </div>
+        <div class="st-lufs-row">
+          <span class="st-lufs-lbl">Mix target</span>
+          <button type="button" class="st-lufs-jump" id="stSideLufsBtn" title="Open Re-Recording Mix Console (⇧6)">
+            <span class="lufs-pill" id="stHdrLufs">-16.0 LUFS</span>
+          </button>
+        </div>
+        <div class="cond-bar" id="spotConductorBar" hidden>
+          <div class="cond-bar-l">
+            <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
+            <span class="cond-bar-txt" id="spotCondSummary"></span>
+          </div>
+          <div class="cond-bar-r" id="spotCondActions"></div>
+        </div>
+      </section>
+
       <section class="panel">
         <div class="st-tier">
           <span class="ph">Projects</span>
-          <span class="st-badge" id="stTierBadge">Studio</span>
         </div>
         <div class="st-pbar">
           <select id="stProjSel" title="Active SearchFX Studio Project" aria-label="Active Studio Project"></select>
@@ -2722,6 +3115,21 @@
         </div>
       </section>
     </div>
+
+    <footer class="side-foot">
+      <div class="side-qbar" role="group" aria-label="Studio preferences">
+        <button type="button" class="btn xs" id="sideThemeBtn" title="Visual Worlds &amp; Typography">Themes</button>
+        <button type="button" class="btn xs" id="sideShortcutsBtn" title="Keyboard Shortcuts &amp; NLE Importer">Keys</button>
+        <button type="button" class="btn xs" id="sideSetupBtn" title="Guided Setup, AI Models &amp; Permissions">Setup</button>
+      </div>
+      <div class="appmeta" id="appMeta" hidden>
+        <div class="am-row">
+          <span class="am-ver" id="appVerLbl">Search FX</span>
+          <button class="btn xs" id="checkUpdBtn" title="Check for Search FX &amp; listening model updates">Updates</button>
+        </div>
+        <div class="am-sub" id="appEcoLbl">0% idle CPU · Apple Silicon E-core</div>
+      </div>
+    </footer>
   </aside>
 
   <div class="side-resizer" id="sideResizer" title="Drag left or right to resize Sidebar · Double-click to reset width"></div>
@@ -2782,14 +3190,6 @@
         <span class="msg" id="spotJobMsg"></span>
         <span class="bacts" id="spotJobAct"></span>
         <div class="progress" id="spotJobBar" hidden><div id="spotJobFill"></div></div>
-      </div>
-
-      <div class="cond-bar" id="spotConductorBar" hidden>
-        <div class="cond-bar-l">
-          <span class="vi sm" data-ico="fx" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M18.5 16.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg></span>
-          <span class="cond-bar-txt" id="spotCondSummary"></span>
-        </div>
-        <div class="cond-bar-r" id="spotCondActions"></div>
       </div>
 
       <div class="spot-empty" id="spotEmpty">
@@ -3745,6 +4145,7 @@ const S = {
   monoCheck: false, safeZonesOn: false, clipClipboard: null, guideOvKey: '', preflightAudit: null,
   tlTool: 'select', tlSnap: true, tlLoop: false,
   ioAi: {inTime: 0, outTime: 2.5, analysis: null, pollT: 0},
+  respot: {scope: 'other_tracks', lanes: ['ambience', 'hits', 'transitions'], lastFinishedAt: 0},
 };
 try { if (localStorage.getItem('searchfx.kind') === 'music') S.kind = 'music'; } catch (e) {}
 
@@ -3775,8 +4176,8 @@ function applyThemeDom(th){
   const wp = S.theme.wallpaper || {};
   const wl = document.getElementById('wpLayer');
   if (wl) wl.dataset.wp = wp.mode || 'aurora-mesh';
-  h.style.setProperty('--wp-blur', (wp.blur != null ? wp.blur : 18) + 'px');
-  h.style.setProperty('--wp-dim', ((wp.dim != null ? wp.dim : 22) / 100).toFixed(2));
+  h.style.setProperty('--wp-blur', (wp.blur != null ? wp.blur : 28) + 'px');
+  h.style.setProperty('--wp-dim', ((wp.dim != null ? wp.dim : 20) / 100).toFixed(2));
   try { localStorage.setItem('searchfx.theme', JSON.stringify(S.theme)); } catch (e) {}
   syncAllThemeIcons();
   setTimeout(() => {
@@ -3876,6 +4277,7 @@ function applyMode(animateStage){
   if (!isVid && $('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
   if (!isVid && $('#stWorkMenu')) $('#stWorkMenu').hidden = true;
   if (!isVid && $('#spotStyleMenu')) { $('#spotStyleMenu').hidden = true; if ($('#spotStyleBtn')) { $('#spotStyleBtn').classList.remove('on'); $('#spotStyleBtn').setAttribute('aria-expanded', 'false'); } }
+  if (!isVid && $('#spotRespotMenu')) { $('#spotRespotMenu').hidden = true; if ($('#spotRerunBtn')) { $('#spotRerunBtn').classList.remove('on'); $('#spotRerunBtn').setAttribute('aria-expanded', 'false'); } }
   if (isVid) {
     $('#bar').hidden = true; $('#list').hidden = true; $('#empty').hidden = true; $('#welcome').hidden = true;
     if (animateStage) sfxSpring($('#spotPanel'), {opacity: [0, 1], transform: ['translateY(6px)', 'translateY(0px)']}, {stiffness: 480, damping: 36});
@@ -4112,10 +4514,15 @@ function renderApp(s){
   $('#driveLib').hidden = true; $('#locs').hidden = false; $('#tourBtn').hidden = S.mini; $('#appMeta').hidden = false;
   $('#projBtn').hidden = false; $('#miniBtn').hidden = false; $('#floatPinBtn').hidden = !S.mini;
   paintEditorChrome();
-  $('#appVerLbl').textContent = 'Search FX v' + (s.app_version || '2.4.3');
+  const isTestChan = s.channel === 'test';
+  const chanBadge = $('#appChanBadge');
+  if (chanBadge) chanBadge.hidden = !isTestChan;
+  if (isTestChan && document.title.indexOf('Test') < 0) document.title = 'Search FX Test';
+  $('#appVerLbl').textContent = (isTestChan ? 'Search FX Test v' : 'Search FX v') + (s.app_version || '2.6.0');
+  $('#appVerLbl').title = isTestChan ? 'Test Channel — shares Production AI models vault' : 'NeoMyth.ai';
   requestAnimationFrame(syncModeSlidePill);
-  const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core indexing' : '0% idle CPU · Apple Silicon E-core indexing';
-  $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver active · E-core indexing' : ecoIdle;
+  const ecoIdle = IS_WIN ? '0% idle CPU · Windows EcoQoS E-core' : '0% idle CPU · Apple Silicon E-core';
+  $('#appEcoLbl').textContent = s.on_battery ? 'Battery Saver · E-core indexing' : ecoIdle;
   renderOta(s);
   const none = !S.locs.length;
   $('#welcome').hidden = !none || S.view === 'video';
@@ -7413,22 +7820,29 @@ function renderSpotView(fromPoll){
     $('#spotJobFill').style.width = pct + '%';
   } else if (job.running) {
     jb.hidden = false;
+    const isRsp = !!job.is_respot;
+    const rspScopeTag = isRsp
+      ? (job.scope === 'other_tracks' ? 'Smart Re-Spot (Non-Foley Tracks)'
+        : (job.scope === 'lanes' && job.lanes && job.lanes.length ? `Smart Re-Spot (${job.lanes.join(', ')})`
+          : (job.scope === 'range' ? 'Smart Re-Spot (In–Out Range)' : 'Smart Re-Spot')))
+      : '';
     const phaseTxt = {
-      starting: 'Starting Efficiency-core video spotter…',
+      starting: isRsp ? 'Starting Smart Re-Spot (preserving Foley & approved cues)…' : 'Starting Efficiency-core video spotter…',
       load_index: 'Loading your sound library index…',
       probe: 'Inspecting video frame rate & tracks…',
       scan: 'Detecting frame-exact scene cuts & visual impact peaks…',
       audio: 'Mapping guide-track dialogue, noise floor & transients…',
       vision: 'Watching scene keyframes & surfaces with Local Vision AI…',
       gemini: 'Analyzing scene cuts & story beats with Gemini Flash…',
-      conduct: `AI Sound Conductor orchestrating scene arc & search queries (${job.done || 0} of ${job.total || 0})…`,
-      match: `Multi-query matching & peak-aligning library sounds (${job.done || 0} of ${job.total || 0})…`,
-      create_forge: `Forging 3-layer Attack + Body + Tail sounds (${job.done || 0} of ${job.total || 0})…`,
-      create_ai: `Generating offline AI sound stems (${job.done || 0} of ${job.total || 0})…`,
-      create_cloud: `Generating Cloud Studio sound stems (${job.done || 0} of ${job.total || 0})…`,
-    }[job.phase] || 'Analyzing video…';
+      conduct: `AI Sound Conductor orchestrating search queries & AI recipes (${job.done || 0} of ${job.total || 0})…`,
+      match: `CLAP audio listening & waveform-envelope matching (${job.done || 0} of ${job.total || 0})…`,
+      create_forge: `Forging 3-layer Attack + Body + Tail stems (${job.done || 0} of ${job.total || 0})…`,
+      create_ai: `Synthesizing bespoke 48 kHz AI sound stems for missing/weak tracks (${job.done || 0} of ${job.total || 0})…`,
+      create_cloud: `Synthesizing 48 kHz Cloud Studio sound stems (${job.done || 0} of ${job.total || 0})…`,
+    }[job.phase] || (isRsp ? 'Running Smart Re-Spot…' : 'Analyzing video…');
     const pct = job.total > 1 ? Math.round(100 * ((job.done || 0) / job.total)) : (job.phase === 'match' ? 85 : 45);
-    $('#spotJobMsg').textContent = `${job.video ? job.video + ': ' : ''}${phaseTxt}`;
+    const prefixLbl = rspScopeTag ? `${rspScopeTag}: ` : (job.video ? `${job.video}: ` : '');
+    $('#spotJobMsg').textContent = `${prefixLbl}${phaseTxt}`;
     $('#spotJobAct').innerHTML = '<button class="btn sm" id="spotCancelBtn">Cancel</button>';
     $('#spotJobBar').hidden = false;
     $('#spotJobFill').style.width = Math.min(100, Math.max(6, pct)) + '%';
@@ -7441,6 +7855,18 @@ function renderSpotView(fromPoll){
     $('#spotJobBar').hidden = true;
     const db = $('#spotDlVisBtn'); if (db) db.onclick = installVisionModel;
   } else {
+    if (!job.running && job.phase === 'done' && job.is_respot && job.finished && S.respot.lastFinishedAt !== job.finished) {
+      S.respot.lastFinishedAt = job.finished;
+      SpotAudio.bufs.clear();
+      const lr = job.last_respot || (sess && sess.last_respot) || {};
+      const repN = +lr.replaced_cues || 0;
+      const aiN = +lr.created_cues || 0;
+      const vaultN = Math.max(0, repN - aiN);
+      const parts = [];
+      if (vaultN > 0) parts.push(`${vaultN} vault`);
+      if (aiN > 0) parts.push(`${aiN} AI-created`);
+      toast(`Smart Re-Spot updated ${repN} cue${repN === 1 ? '' : 's'}${parts.length ? ' (' + parts.join(' · ') + ')' : ''} · ⌘Z to undo`, 3600);
+    }
     jb.hidden = true;
   }
 
@@ -7459,7 +7885,9 @@ function renderSpotView(fromPoll){
   $('#spotEmpty').hidden = hasSess;
   $('#spotStage').hidden = !hasSess;
   $('#spotVidMeta').hidden = !hasSess;
+  if ($('#spotSideVidCard')) $('#spotSideVidCard').hidden = !hasSess;
   $('#spotRerunBtn').hidden = !hasSess;
+  if ($('#spotRespotWrap')) $('#spotRespotWrap').classList.toggle('is-hidden', !hasSess);
   const cbar = $('#spotConductorBar');
   if (cbar) {
     const cb = hasSess ? (sess.conductor_brief || null) : null;
@@ -7479,8 +7907,8 @@ function renderSpotView(fromPoll){
       } else if (sess.guide_override_path) {
         actHtml += `<span class="cond-pill">Clean Guide Active</span>`;
       }
-      actHtml += `<button type="button" class="btn xs" id="spotCondCfgBtn" title="Configure Vision &amp; Conductor AI">Conductor…</button>`;
-      actHtml += `<button type="button" class="btn xs" id="spotCondHideBtn" title="Dismiss Conductor summary" aria-label="Dismiss">×</button>`;
+      actHtml += `<button type="button" class="btn xs" id="spotCondCfgBtn" title="Configure Vision &amp; Conductor AI">AI Setup</button>`;
+      actHtml += `<button type="button" class="cond-close" id="spotCondHideBtn" title="Dismiss Conductor summary" aria-label="Dismiss">×</button>`;
       $('#spotCondActions').innerHTML = actHtml;
       const cgBtn = $('#spotCondCleanGuideBtn');
       if (cgBtn) cgBtn.onclick = () => openCleanSplitModal({source: 'guide', preset: gd.recommended_preset, autoRun: true});
@@ -7499,11 +7927,12 @@ function renderSpotView(fromPoll){
   const vid = sess.video;
   const videoOnline = !!(vid.path && vid.online !== false);
   const videoCloudOff = !!(vid.path && vid.online === false);
-  const metaSummary = `${vid.name} · ${vid.fps} fps · ${vid.width && vid.height ? (vid.width + '×' + vid.height) : 'Audio Seq'}`;
+  const metaSummary = `${vid.name} · ${vid.fps}fps · ${vid.width && vid.height ? (vid.width + '×' + vid.height) : 'Audio'}`;
   $('#spotVidMeta').textContent = metaSummary;
   $('#spotVidMeta').title = vid.path || 'Studio Audio Sequence';
-  if ($('#spotPickBtn')) $('#spotPickBtn').title = `Load another video cut — Current: ${metaSummary}`;
+  if ($('#spotPickBtn')) $('#spotPickBtn').title = `Load video cut (${vid.name})`;
   $('#spotRerunBtn').hidden = !vid.path;
+  if ($('#spotRespotWrap')) $('#spotRespotWrap').classList.toggle('is-hidden', !vid.path);
   if (sess.density && !fromPoll) $('#spotDensity').value = sess.density;
   updateMonitorAspect(vid.width, vid.height, videoOnline, vid.name, videoCloudOff);
   const ovEl = $('#spotGuideOvAudio');
@@ -7751,7 +8180,11 @@ function renderSpotView(fromPoll){
       const handles = isLock ? '' : `<span class="cl-h cl-hl" data-edge="in" title="Drag left edge to trim In"></span><span class="cl-h cl-hr" data-edge="out" title="Drag right edge to trim Out"></span>`;
       return `<div class="tl-clip ln-${lk}${S.spotSelId === c.id ? ' sel' : ''}${c.marked ? ' marked' : ''}${c.approved ? ' approved' : ''}${c.muted ? ' muted' : ''}${cBadges.length ? ' has-fx' : ''}" data-cid="${esc(c.id)}" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%" title="${esc(c.label)}${cBadges.length ? ' [' + esc(cBadges.join(', ')) + ']' : ''} · ${cand ? esc(cand.name) : 'No match'} (${(+c.gain_db || -6).toFixed(1)} dB)">${wvSvg}${handles}<span class="cl-txt">${c.approved ? '✓ ' : ''}${c.fx && c.fx.reverse ? '⇄ ' : ''}${esc(c.label)}</span></div>`;
     }).join('');
-    return `<div class="tl-row"><div class="tl-lhdr lh-${lk}" data-lane="${lk}"><span class="tl-lbl">${lbl}</span><span class="tl-sm"><button type="button" class="tl-smb${hasTrkFx ? ' fxon' : ''}" data-lna="fx" data-ln="${lk}" title="Track Bus FX for ${lbl}${hasTrkFx ? ': ' + esc(trkFxBadges.join(', ')) : ''}">fx</button><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl}">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl}">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl}">${isLock ? VSVG.lock : VSVG.unlock}</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${ioLaneOverlay}${cutsHtml}${blocks}</div></div>`;
+    const canTrackRespot = (lk !== 'vo' && !isLock);
+    const respotTrackBtn = canTrackRespot
+      ? `<button type="button" class="tl-smb" data-lna="respot" data-ln="${lk}" title="Smart Re-Spot ${lbl} Track (Library + AI · remembers rejected picks)">${sfxIconSpan('refresh', 'xs')}</button>`
+      : '';
+    return `<div class="tl-row"><div class="tl-lhdr lh-${lk}" data-lane="${lk}"><span class="tl-lbl">${lbl}</span><span class="tl-sm">${respotTrackBtn}<button type="button" class="tl-smb${hasTrkFx ? ' fxon' : ''}" data-lna="fx" data-ln="${lk}" title="Track Bus FX for ${lbl}${hasTrkFx ? ': ' + esc(trkFxBadges.join(', ')) : ''}">fx</button><button type="button" class="tl-smb${isSolo ? ' solo' : ''}" data-lna="solo" data-ln="${lk}" title="Solo ${lbl}">S</button><button type="button" class="tl-smb${isMute ? ' mute' : ''}" data-lna="mute" data-ln="${lk}" title="Mute ${lbl}">M</button><button type="button" class="tl-smb${isLock ? ' lock' : ''}" data-lna="lock" data-ln="${lk}" title="${isLock ? 'Unlock' : 'Lock'} ${lbl}">${isLock ? VSVG.lock : VSVG.unlock}</button></span></div><div class="tl-track${silenced ? ' silenced' : ''}${isLock ? ' locked' : ''}" data-lane="${lk}">${ioLaneOverlay}${cutsHtml}${blocks}</div></div>`;
   }).join('');
 
   // Render Serene 4-Column Progressive-Disclosure Cue Sheet
@@ -7821,7 +8254,8 @@ function renderSpotView(fromPoll){
         <div class="sc-tools">
           <button class="btn xs btn-feat-blue${spMeta.length ? ' on' : ''}" data-ca="fx" title="Sculpt Reverb, Echo, EQ, Worldizer & Reverse FX (⇧5)">FX</button>
           ${cands.length > 1 ? `<button class="btn xs" data-ca="prev_alt" title="Previous take (b)">${VSVG.chevronLeft}</button><button class="btn xs y" data-ca="next_alt" title="Next alternative sound (n)">Next</button>` : ''}
-          <button class="btn xs" data-ca="describe" title="Describe a replacement sound (c)">Change</button>
+          <button class="btn xs" data-ca="describe" title="Describe a replacement sound — matches vault or synthesizes with AI (c)">Change</button>
+          ${c.lane !== 'vo' ? `<button class="btn xs" data-ca="regen_ai" title="Synthesize a fresh shot-matched 48 kHz AI sound for this cue">AI</button>` : ''}
           <button class="btn xs${c.approved ? ' y' : ''}" data-ca="approve" title="Approve cue">${VSVG.check}</button>
           <button class="btn xs" data-ca="nudge" data-df="-2" title="Nudge 2 frames earlier">-2f</button>
           <button class="btn xs" data-ca="nudge" data-df="2" title="Nudge 2 frames later">+2f</button>
@@ -8121,19 +8555,135 @@ async function chooseSpotVideo(explicitPath){
   status(true); loadSpotState();
 }
 
-async function rerunSpotVideo(){
+async function runSmartRespot(opts){
+  const o = opts || {};
+  const sess = S.spot && S.spot.session;
+  if (!sess || !sess.video) {
+    toast('Load a video cut first');
+    return;
+  }
+  const scope = o.scope || S.respot.scope || 'other_tracks';
+  if (scope === 'range' && (sess.in_point == null || sess.out_point == null || (+sess.out_point <= +sess.in_point + 0.08))) {
+    toast('Mark both In (I) and Out (O) on the timeline first', 2400);
+    return;
+  }
+  const lanes = Array.isArray(o.lanes) && o.lanes.length
+    ? o.lanes
+    : (scope === 'lanes' ? (S.respot.lanes.length ? S.respot.lanes : ['ambience', 'hits', 'transitions']) : null);
+  const srcMode = o.sound_source || ($('#rspSourceSel') && $('#rspSourceSel').value) || activeSpotSourceMode();
+  if ($('#spotSourceMode') && ['smart', 'create_ai', 'create_forge', 'library'].includes(srcMode)) {
+    $('#spotSourceMode').value = srcMode;
+  }
+  const steer = o.steering_prompt !== undefined
+    ? o.steering_prompt
+    : (($('#rspPromptIn') && $('#rspPromptIn').value) || '').trim();
+  const keepApp = o.keep_approved !== undefined
+    ? !!o.keep_approved
+    : (!($('#rspKeepApproved')) || $('#rspKeepApproved').checked);
+
+  closeSpotRespotMenu();
   pauseSpotPlayback();
-  const styleId = S.spotDesignStyle || 'auto';
-  const wantSrc = activeSpotSourceMode();
-  const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'analyze', density: $('#spotDensity').value, design_style: styleId, sound_source: wantSrc})})).json();
+  const d = await (await fetch('/api/spot', {
+    method: 'POST',
+    body: JSON.stringify({
+      action: 'smart_respot',
+      scope,
+      lanes,
+      sound_source: srcMode,
+      steering_prompt: steer,
+      keep_approved: keepApp,
+      replan_cues: o.replan_cues !== undefined ? !!o.replan_cues : true,
+      density: ($('#spotDensity') && $('#spotDensity').value) || sess.density || 'balanced',
+      design_style: S.spotDesignStyle || sess.design_style || 'auto',
+    }),
+  })).json();
   if (!d.ok) {
     if (await handleSpotSourceError(d)) return;
-    infoBox("Couldn't re-spot video", d.error || 'Failed');
-  } else {
-    toast('Re-spotting video…', 2000);
-    status(true);
-    loadSpotState();
+    infoBox("Couldn't Smart Re-Spot", d.error || 'Smart Re-Spot failed');
+    return;
   }
+  const laneNames = {ambience: 'Ambience', hits: 'Hits', transitions: 'Transitions', foley: 'Foley', music: 'Music'};
+  const msgTarget = (scope === 'lanes' && lanes && lanes.length)
+    ? lanes.map(x => laneNames[x] || x).join(', ')
+    : (scope === 'other_tracks' ? 'Ambience, Hits & Transitions (keeping Foley)'
+      : (scope === 'range' ? 'In–Out range' : 'full timeline'));
+  toast(`Smart Re-Spotting ${msgTarget} (Library + AI)…`, 2600);
+  status(true);
+  loadSpotState();
+}
+
+function closeSpotRespotMenu(){
+  const rm = $('#spotRespotMenu'), rb = $('#spotRerunBtn');
+  if (rm) rm.hidden = true;
+  if (rb) { rb.classList.remove('on'); rb.setAttribute('aria-expanded', 'false'); }
+}
+
+function renderSpotRespotMenuDom(){
+  const rm = $('#spotRespotMenu');
+  if (!rm) return;
+  const sess = S.spot && S.spot.session;
+  const st = S.lastStatus || {};
+  const cfxCfg = (S.cfx && S.cfx.data && S.cfx.data.settings) || {};
+  const hasAi = !!(st.sfxgen_model || (S.cfx && S.cfx.data && S.cfx.data.local_ai_ready));
+  const hasCloud = !!(cfxCfg.has_cloud_key);
+  const badgeEl = $('#rspEngineBadge');
+  if (badgeEl) {
+    badgeEl.textContent = hasAi ? 'Vault + Local AI Ready' : (hasCloud ? 'Vault + Cloud AI Ready' : 'Vault + 3-Layer Forger');
+  }
+  if ($('#rspSourceSel')) {
+    const curSrc = activeSpotSourceMode();
+    if (['smart', 'create_ai', 'create_forge', 'library'].includes(curSrc)) {
+      $('#rspSourceSel').value = curSrc;
+    }
+  }
+  const rejMap = (sess && sess.rejected_paths_by_lane) || {};
+  let rejCount = 0;
+  for (const k of Object.keys(rejMap)) rejCount += (Array.isArray(rejMap[k]) ? rejMap[k].length : 0);
+  if ($('#rspMemoryLbl')) {
+    $('#rspMemoryLbl').textContent = rejCount > 0
+      ? `${rejCount} rejected pick${rejCount === 1 ? '' : 's'} excluded`
+      : 'Never repeats rejected picks';
+  }
+  const hasIo = !!(sess && sess.in_point != null && sess.out_point != null && (+sess.out_point > +sess.in_point + 0.08));
+  if ($('#rspIoSub')) {
+    $('#rspIoSub').textContent = hasIo
+      ? `${(+sess.out_point - +sess.in_point).toFixed(1)}s marked range active`
+      : 'Mark In (I) & Out (O) first';
+  }
+  document.querySelectorAll('#rspScopeGrid [data-rsp-scope]').forEach(b => {
+    b.classList.toggle('on', b.dataset.rspScope === S.respot.scope);
+  });
+  const laneBox = $('#rspLaneChips');
+  if (laneBox) {
+    laneBox.hidden = S.respot.scope !== 'lanes';
+    const setL = new Set(S.respot.lanes || []);
+    laneBox.querySelectorAll('[data-rsp-ln]').forEach(b => {
+      b.classList.toggle('on', setL.has(b.dataset.rspLn));
+    });
+  }
+}
+
+function toggleSpotRespotMenu(e){
+  if (e) e.stopPropagation();
+  if ($('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
+  if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  closeSpotStyleMenu();
+  closeAppSettingsMenu();
+  const rm = $('#spotRespotMenu'), rb = $('#spotRerunBtn');
+  if (!rm || !rb) return;
+  const openNow = rm.hidden;
+  rm.hidden = !openNow;
+  rb.classList.toggle('on', openNow);
+  rb.setAttribute('aria-expanded', openNow ? 'true' : 'false');
+  if (openNow) {
+    renderSpotRespotMenuDom();
+    positionFixedPopoverBelow(rb, rm);
+    sfxSpring(rm, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.975)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
+  }
+}
+
+async function rerunSpotVideo(){
+  return runSmartRespot({scope: 'other_tracks'});
 }
 
 function getSpotDesignStylesCatalog(){
@@ -8358,15 +8908,16 @@ async function describeCueChange(ids, singleCue){
       ${showUnmark ? '<label class="switch"><input type="checkbox" id="dlgDescUnmark" checked><span class="sw"></span>Clear mark after updating</label>' : ''}
     </div>
     <div class="row-btns" style="justify-content:space-between">
-      <button type="button" class="btn btn-feat-blue" id="dlgDescForgeBtn" title="Forge or generate a brand-new 48 kHz sound effect for this cue">Create New Sound…</button>
-      <div style="display:inline-flex;gap:8px">
+      <button type="button" class="btn btn-feat-blue" id="dlgDescForgeBtn" title="Open full 3-engine Sound Creation Studio">Sound Creator…</button>
+      <div style="display:inline-flex;gap:8px;flex-wrap:wrap">
         <button class="btn" data-v="cancel">Cancel</button>
-        <button class="btn y" id="dlgDescGo">Match &amp; Audition</button>
+        <button type="button" class="btn" id="dlgDescForceAi" title="Synthesize a brand-new 48 kHz AI sound from your description">Create with AI</button>
+        <button class="btn y" id="dlgDescGo" title="Match from your library first, and automatically synthesize with AI if no strong match exists">Match / Auto-AI</button>
       </div>
     </div>`;
   const p = openDialog(html, '#dlgDescIn');
   setTimeout(() => {
-    const inp = $('#dlgDescIn'), go = $('#dlgDescGo'), fgBtn = $('#dlgDescForgeBtn');
+    const inp = $('#dlgDescIn'), go = $('#dlgDescGo'), forceAiBtn = $('#dlgDescForceAi'), fgBtn = $('#dlgDescForgeBtn');
     if (fgBtn) fgBtn.onclick = () => {
       const seedPrompt = (inp && inp.value || '').trim() || (singleCue && !isPin ? (singleCue.query || singleCue.label || '') : '');
       if (modal.close) modal.close('forge');
@@ -8384,22 +8935,33 @@ async function describeCueChange(ids, singleCue){
         inp.focus();
       };
     });
-    const submit = async () => {
-      const promptVal = (inp.value || '').trim();
+    const submit = async forceAi => {
+      const promptVal = (inp.value || '').trim() || (forceAi && singleCue ? (singleCue.query || singleCue.label || '') : '');
       if (!promptVal) { inp.focus(); return; }
-      go.disabled = true; go.textContent = 'Matching…';
-      const body = { action: 'describe_change', ids, prompt: promptVal, clear_mark: !!($('#dlgDescUnmark') && $('#dlgDescUnmark').checked) };
+      if (go) { go.disabled = true; if (!forceAi) go.textContent = 'Matching…'; }
+      if (forceAiBtn) { forceAiBtn.disabled = true; if (forceAi) forceAiBtn.textContent = 'Creating AI…'; }
+      const body = {
+        action: 'describe_change',
+        ids,
+        prompt: promptVal,
+        force_ai: !!forceAi,
+        clear_mark: !!($('#dlgDescUnmark') && $('#dlgDescUnmark').checked),
+      };
       const ln = $('#dlgDescLane').value;
       if (ln) body.lane = ln;
       const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify(body)})).json();
       if (modal.close) modal.close('ok');
       if (!d.ok) { infoBox("Couldn't change sound", d.error || 'Failed'); return; }
+      SpotAudio.bufs.clear();
       S.spot = d.spot; renderSpotView();
       if (d.cue) auditionCue(d.cue);
-      toast('Matched new sound — press n for more alternatives', 3000);
+      toast(d.ai_created > 0
+        ? 'Synthesized custom 48 kHz AI sound (⌘Z to undo)'
+        : 'Matched new library sound — press n for more alternatives', 3000);
     };
-    if (go) go.onclick = submit;
-    if (inp) inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); submit(); } });
+    if (go) go.onclick = () => submit(false);
+    if (forceAiBtn) forceAiBtn.onclick = () => submit(true);
+    if (inp) inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); submit(false); } });
   }, 20);
   await p;
 }
@@ -8455,20 +9017,27 @@ function positionFixedRightPopover(anchorEl, popEl){
   const bRc = anchorEl.getBoundingClientRect();
   const topPx = Math.max(pad, Math.round(bRc.bottom + 8));
   popEl.style.top = topPx + 'px';
+  popEl.style.maxHeight = Math.max(240, Math.min(640, window.innerHeight - topPx - pad)) + 'px';
   popEl.style.left = 'auto';
-  const rightPx = Math.max(pad, Math.round(window.innerWidth - bRc.right));
+  let rightPx = Math.max(pad, Math.round(window.innerWidth - bRc.right));
   popEl.style.right = rightPx + 'px';
+  const pRc = popEl.getBoundingClientRect();
+  if (pRc.left < pad) {
+    rightPx = Math.max(pad, Math.round(window.innerWidth - pad - pRc.width));
+    popEl.style.right = rightPx + 'px';
+  }
 }
 
 $('#stDeliverBtn').onclick = e => {
   e.stopPropagation();
   if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
   closeSpotStyleMenu();
+  closeSpotRespotMenu();
   closeAppSettingsMenu();
   const m = $('#stDeliverMenu');
   m.hidden = !m.hidden;
   if (!m.hidden) {
-    clampPopoverToViewport(m);
+    positionFixedRightPopover($('#stDeliverBtn'), m);
     sfxSpring(m, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
   }
 };
@@ -8476,6 +9045,7 @@ if ($('#stWorkBtn')) $('#stWorkBtn').onclick = e => {
   e.stopPropagation();
   $('#stDeliverMenu').hidden = true;
   closeSpotStyleMenu();
+  closeSpotRespotMenu();
   closeAppSettingsMenu();
   const wm = $('#stWorkMenu');
   wm.hidden = !wm.hidden;
@@ -8484,7 +9054,7 @@ if ($('#stWorkBtn')) $('#stWorkBtn').onclick = e => {
     S._wsEditId = '';
     renderCustomWorkspacesList();
     syncWorkspaceUiHighlights();
-    clampPopoverToViewport(wm);
+    positionFixedRightPopover($('#stWorkBtn'), wm);
     sfxSpring(wm, {opacity: [0, 1], transform: ['translateY(-6px) scale(0.97)', 'translateY(0px) scale(1)']}, {stiffness: 490, damping: 34});
   }
 };
@@ -8492,6 +9062,7 @@ if ($('#spotStyleBtn')) $('#spotStyleBtn').onclick = e => {
   e.stopPropagation();
   if ($('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
   if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
+  closeSpotRespotMenu();
   closeAppSettingsMenu();
   const sm = $('#spotStyleMenu'), sb = $('#spotStyleBtn');
   if (!sm) return;
@@ -8512,6 +9083,7 @@ if ($('#appSettingsBtn')) $('#appSettingsBtn').onclick = e => {
   if ($('#stDeliverMenu')) $('#stDeliverMenu').hidden = true;
   if ($('#stWorkMenu')) $('#stWorkMenu').hidden = true;
   closeSpotStyleMenu();
+  closeSpotRespotMenu();
   const am = $('#appSettingsMenu'), ab = $('#appSettingsBtn');
   if (!am) return;
   const openNow = am.hidden;
@@ -8533,6 +9105,10 @@ if ($('#appMenuExtBtn')) $('#appMenuExtBtn').onclick = () => {
 };
 if ($('#openCreateSfxBtn')) $('#openCreateSfxBtn').onclick = () => openCreateSfxModal();
 if ($('#appMenuCreateSfxBtn')) $('#appMenuCreateSfxBtn').onclick = () => openCreateSfxModal();
+if ($('#stSideLufsBtn')) $('#stSideLufsBtn').onclick = () => { if ($('#stConsoleBtn')) $('#stConsoleBtn').click(); };
+if ($('#sideThemeBtn')) $('#sideThemeBtn').onclick = () => openThemeStudio();
+if ($('#sideShortcutsBtn')) $('#sideShortcutsBtn').onclick = () => openShortcutsSheet();
+if ($('#sideSetupBtn')) $('#sideSetupBtn').onclick = () => openTour(0);
 
 // ---- 3-Engine Sound Creation Studio Controller ----
 const cfxAudio = new Audio();
@@ -9108,29 +9684,38 @@ if ($('#stSideRightBtn')) $('#stSideRightBtn').onclick = () => {
 if ($('#stSideToggleBtn')) $('#stSideToggleBtn').onclick = () => { toggleSidebar(); syncWorkspaceUiHighlights(); };
 if ($('#stResetDockBtn')) $('#stResetDockBtn').onclick = () => {
   S.sideWidth = 258; S.sideRight = false; S.sideCollapsed = false;
-  document.documentElement.style.setProperty('--side', '258px');
+  document.documentElement.style.setProperty('--side', '272px');
   document.body.classList.remove('side-right', 'side-collapsed');
   setStudioLayout('split');
   $('#stWorkMenu').hidden = true;
   toast('Reset Studio workspace layout');
 };
+// Portal all fixed topbar popovers directly onto <body> so macOS WebKit / Safari composites full-strength LiquidGlass backdrop-filter blur (avoiding nested backdrop-filter clipping inside .topbar)
+['spotRespotMenu', 'spotStyleMenu', 'stWorkMenu', 'stDeliverMenu', 'appSettingsMenu'].forEach(pid => {
+  const el = document.getElementById(pid);
+  if (el && el.parentElement !== document.body) document.body.appendChild(el);
+});
+
 document.addEventListener('pointerdown', e => {
   const ctxEl = $('#sfxCtxMenu');
   if (ctxEl && !ctxEl.hidden && !e.target.closest('#sfxCtxMenu')) closeSfxContextMenu();
   const m = $('#stDeliverMenu');
-  if (m && !m.hidden && !e.target.closest('.deliver-wrap')) m.hidden = true;
+  if (m && !m.hidden && !e.target.closest('.deliver-wrap, #stDeliverMenu')) m.hidden = true;
   const wm = $('#stWorkMenu');
-  if (wm && !wm.hidden && !e.target.closest('.work-wrap')) wm.hidden = true;
+  if (wm && !wm.hidden && !e.target.closest('.work-wrap, #stWorkMenu')) wm.hidden = true;
   const sm = $('#spotStyleMenu');
-  if (sm && !sm.hidden && !e.target.closest('.style-wrap')) closeSpotStyleMenu();
+  if (sm && !sm.hidden && !e.target.closest('.style-wrap, #spotStyleMenu')) closeSpotStyleMenu();
+  const rm = $('#spotRespotMenu');
+  if (rm && !rm.hidden && !e.target.closest('.respot-wrap, #spotRespotMenu')) closeSpotRespotMenu();
   const am = $('#appSettingsMenu');
-  if (am && !am.hidden && !e.target.closest('.settings-wrap')) closeAppSettingsMenu();
+  if (am && !am.hidden && !e.target.closest('.settings-wrap, #appSettingsMenu')) closeAppSettingsMenu();
 });
 window.addEventListener('resize', () => {
   closeSfxContextMenu();
-  clampPopoverToViewport($('#stDeliverMenu'));
-  clampPopoverToViewport($('#stWorkMenu'));
+  positionFixedRightPopover($('#stDeliverBtn'), $('#stDeliverMenu'));
+  positionFixedRightPopover($('#stWorkBtn'), $('#stWorkMenu'));
   positionFixedPopoverBelow($('#spotStyleBtn'), $('#spotStyleMenu'));
+  positionFixedPopoverBelow($('#spotRerunBtn'), $('#spotRespotMenu'));
   positionFixedRightPopover($('#appSettingsBtn'), $('#appSettingsMenu'));
 });
 
@@ -9180,12 +9765,13 @@ function renderMixPreflightCard(pf){
         <span><i class="dp-h-dot${c.ok ? '' : ' warn'}"></i>${esc(c.label || '')}</span>
         <span class="dp-h-val">${esc(c.value || '')}</span>
       </div>`).join('')}`;
-  clampPopoverToViewport($('#stDeliverMenu'));
+  positionFixedRightPopover($('#stDeliverBtn'), $('#stDeliverMenu'));
 }
 
 async function runMixPreflightCheck(openDeliver){
   if (openDeliver && $('#stDeliverMenu') && $('#stDeliverMenu').hidden) {
     $('#stDeliverMenu').hidden = false;
+    positionFixedRightPopover($('#stDeliverBtn'), $('#stDeliverMenu'));
   }
   const btn = $('#stPreflightBtn');
   if (btn) btn.disabled = true;
@@ -9373,7 +9959,47 @@ $('#spotPickBtn').onclick = () => chooseSpotVideo();
 $('#spotEmptyPick').onclick = () => chooseSpotVideo();
 $('#spotEmptyEngine').onclick = openSpotEngineSettings;
 $('#spotEngineBtn').onclick = openSpotEngineSettings;
-$('#spotRerunBtn').onclick = rerunSpotVideo;
+$('#spotRerunBtn').onclick = toggleSpotRespotMenu;
+if ($('#rspScopeGrid')) $('#rspScopeGrid').addEventListener('click', e => {
+  const b = e.target.closest('[data-rsp-scope]');
+  if (!b) return;
+  e.stopPropagation();
+  S.respot.scope = b.dataset.rspScope;
+  renderSpotRespotMenuDom();
+  positionFixedPopoverBelow($('#spotRerunBtn'), $('#spotRespotMenu'));
+});
+if ($('#rspLaneChips')) $('#rspLaneChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rsp-ln]');
+  if (!b) return;
+  e.stopPropagation();
+  const ln = b.dataset.rspLn;
+  const set = new Set(S.respot.lanes || []);
+  if (set.has(ln) && set.size > 1) set.delete(ln);
+  else set.add(ln);
+  S.respot.lanes = Array.from(set);
+  renderSpotRespotMenuDom();
+});
+if ($('#rspSourceSel')) $('#rspSourceSel').addEventListener('change', e => {
+  const v = e.target.value;
+  if ($('#spotSourceMode')) $('#spotSourceMode').value = v;
+  fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'settings', spot_sound_source: v})}).catch(() => {});
+});
+if ($('#rspSteerChips')) $('#rspSteerChips').addEventListener('click', e => {
+  const b = e.target.closest('[data-rschip]');
+  if (!b || !$('#rspPromptIn')) return;
+  e.stopPropagation();
+  const cur = ($('#rspPromptIn').value || '').trim();
+  const add = b.dataset.rschip;
+  $('#rspPromptIn').value = cur ? (cur.endsWith(',') ? `${cur} ${add}` : `${cur}, ${add}`) : add;
+  $('#rspPromptIn').focus();
+});
+if ($('#rspPromptIn')) $('#rspPromptIn').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); runSmartRespot(); }
+});
+if ($('#rspRunBtn')) $('#rspRunBtn').onclick = e => {
+  e.stopPropagation();
+  runSmartRespot();
+};
 
 let _lastSpotToggleTs = 0;
 function handleSpotToggleInput(e){
@@ -9450,7 +10076,7 @@ wireEditableTimecode($('#stSmpte'));
     }));
     srEl.addEventListener('dblclick', () => {
       S.sideWidth = 258;
-      document.documentElement.style.setProperty('--side', '258px');
+      document.documentElement.style.setProperty('--side', '272px');
       saveStudioDockPrefs();
       if (S.view === 'video') paintSpotTime();
       else drawWave();
@@ -9777,6 +10403,10 @@ $('#spotTlLanes').addEventListener('pointerdown', async e => {
       }
       return;
     }
+    if (act === 'respot') {
+      await runSmartRespot({scope: 'lanes', lanes: [ln]});
+      return;
+    }
     if (act === 'fx') {
       openFxInspector('track', ln);
       return;
@@ -9888,6 +10518,7 @@ $('#spotCues').addEventListener('click', async e => {
   if (ca === 'next_alt') { await cycleNextAlt([cid], 1); return; }
   if (ca === 'prev_alt') { await cycleNextAlt([cid], -1); return; }
   if (ca === 'describe') { await describeCueChange([cid], cue); return; }
+  if (ca === 'regen_ai') { await regenerateStudioClipAi(cid); return; }
   if (ca === 'approve') {
     const d = await (await fetch('/api/spot', {method: 'POST', body: JSON.stringify({action: 'update_cue', id: cid, approved: !cue.approved})})).json();
     if (d.ok) { S.spot = d.spot; S.spotSelId = cid; renderSpotView(); }
@@ -10606,31 +11237,11 @@ if ($('#ioModChips')) $('#ioModChips').addEventListener('click', e => {
 });
 if ($('#ioGenerateBtn')) $('#ioGenerateBtn').onclick = submitIoRangeGenerate;
 if ($('#ioRespotRangeBtn')) $('#ioRespotRangeBtn').onclick = async () => {
-  $('#ioRespotRangeBtn').disabled = true;
-  $('#ioRespotRangeBtn').textContent = 'Re-Spotting…';
-  try {
-    const r = await (await fetch('/api/spot', {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'respot_range',
-        in_time: S.ioAi.inTime,
-        out_time: S.ioAi.outTime,
-        sound_source: activeSpotSourceMode(),
-      }),
-    })).json();
-    $('#ioRespotRangeBtn').disabled = false;
-    $('#ioRespotRangeBtn').textContent = 'Re-Spot In–Out';
-    if (!r.ok) { infoBox('Could not re-spot In–Out', r.error || 'Failed'); return; }
-    closeInOutAiModal();
-    S.spot = r.spot;
-    renderSpotView();
-    status(true);
-    toast(`Re-spotted ${r.replaced_in_range || 0} cues inside In–Out (⌘Z to undo)`, 2800);
-  } catch (e) {
-    $('#ioRespotRangeBtn').disabled = false;
-    $('#ioRespotRangeBtn').textContent = 'Re-Spot In–Out';
-    toast('Re-spot request failed');
-  }
+  closeInOutAiModal();
+  await runSmartRespot({
+    scope: 'range',
+    steering_prompt: ($('#ioPromptIn') && $('#ioPromptIn').dataset.autoFilled !== '1') ? ($('#ioPromptIn').value || '').trim() : '',
+  });
 };
 $('#stSplitBtn').onclick = async () => {
   if (!S.spotSelId) { toast('Select a clip on the timeline first'); return; }
@@ -12178,6 +12789,8 @@ document.addEventListener('contextmenu', e => {
     const isSolo = S.spotSoloLane === ln;
     const isMute = !!(S.spotMutedLanes && S.spotMutedLanes[ln]);
     showSfxContextMenu(e.clientX, e.clientY, `${lName} Track`, [
+      (ln !== 'vo' && !isLocked) ? {ico: 'refresh', label: `Smart Re-Spot ${lName} Track (Library + AI)`, feat: true, run: () => runSmartRespot({scope: 'lanes', lanes: [ln]})} : null,
+      (ln !== 'vo' && ln !== 'foley') ? {ico: 'bolt', label: 'Smart Re-Spot Non-Foley Tracks (Keep Foley)', run: () => runSmartRespot({scope: 'other_tracks'})} : null,
       {ico: 'fx', label: `Open ${lName} Track Bus FX…`, feat: true, run: () => openFxInspector('track', ln)},
       {ico: 'volume', label: isSolo ? `Unsolo ${lName}` : `Solo ${lName}`, run: () => { S.spotSoloLane = isSolo ? '' : ln; renderSpotView(); if (isSpotPlaying()) scheduleSpotVoices(); }},
       {ico: isMute ? 'volume' : 'volumeMute', label: isMute ? `Unmute ${lName}` : `Mute ${lName}`, run: () => { S.spotMutedLanes[ln] = !isMute; renderSpotView(); if (isSpotPlaying()) scheduleSpotVoices(); }},
@@ -12490,14 +13103,16 @@ function syncShortcutHintsDom() {
     if (el) el.setAttribute('title', `${platText(base)} (${h(id)})`);
   };
   setT('#shortcutsBtn', 'Keyboard Shortcuts & NLE Importer', 'global.shortcuts');
-  setT('#openCreateSfxBtn', 'Create a new 48 kHz sound effect — Hybrid Forger, Offline Local AI, or Cloud Studio', 'global.create_sfx');
-  setT('#openCleanSplitBtn', 'Clean & Split Audio Layers — remove music, noise, room echo, or vocals offline', 'global.clean_split');
+  setT('#sideShortcutsBtn', 'Keyboard Shortcuts & NLE Importer', 'global.shortcuts');
+  setT('#openCreateSfxBtn', 'Create Sound Effect', 'global.create_sfx');
+  setT('#openCleanSplitBtn', 'Clean & Split Audio', 'global.clean_split');
   setT('#mxTogMono', 'Fold full stereo mix to mono to catch phase cancellation before mastering', 'studio.mono_check');
   setT('#sideToggleBtn', 'Toggle Sidebar', 'global.sidebar');
   setT('#miniBtn', 'Toggle compact NLE Companion Dock', 'global.mini_dock');
   setT('#refreshAppBtn', 'Refresh Workspace & Studio', 'global.refresh');
-  setT('#stFxBtn', 'Toggle Effect Controls & FX Inspector', 'studio.fx_inspector');
-  setT('#stConsoleBtn', 'Toggle Audio Track Mixer & LUFS Radar', 'studio.mix_console');
+  setT('#stFxBtn', 'FX Inspector', 'studio.fx_inspector');
+  setT('#stConsoleBtn', 'Mix Console', 'studio.mix_console');
+  setT('#stSideLufsBtn', 'Mix Console', 'studio.mix_console');
   setT('#stUndoBtn', 'Undo timeline edit', 'studio.undo');
   setT('#stRedoBtn', 'Redo timeline edit', 'studio.redo');
   setT('#stSplitBtn', 'Add Edit / Split selected clip at playhead', 'studio.split');
@@ -12513,9 +13128,9 @@ function syncShortcutHintsDom() {
   const mSfx = document.querySelector('.mode[data-kind="sfx"]');
   const mMus = document.querySelector('.mode[data-kind="music"]');
   const mVid = document.querySelector('.mode[data-kind="video"]');
-  if (mSfx) mSfx.setAttribute('title', `Sound Effects Library (${h('global.mode_sfx')})`);
-  if (mMus) mMus.setAttribute('title', `Music & Score Library (${h('global.mode_music')})`);
-  if (mVid) mVid.setAttribute('title', `SearchFX Studio — Video Sound, VO & Mastering Suite (${h('global.open_studio')})`);
+  if (mSfx) mSfx.setAttribute('title', `SFX Library (${h('global.mode_sfx')})`);
+  if (mMus) mMus.setAttribute('title', `Music Library (${h('global.mode_music')})`);
+  if (mVid) mVid.setAttribute('title', `SearchFX Studio (${h('global.open_studio')})`);
   const ek = $('#emptyKeysHint');
   if (ek) {
     ek.innerHTML =
@@ -13156,6 +13771,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if ($('#spotStyleMenu') && !$('#spotStyleMenu').hidden && e.key === 'Escape') { closeSpotStyleMenu(); return; }
+  if ($('#spotRespotMenu') && !$('#spotRespotMenu').hidden && e.key === 'Escape') { closeSpotRespotMenu(); return; }
   if ($('#appSettingsMenu') && !$('#appSettingsMenu').hidden && e.key === 'Escape') { closeAppSettingsMenu(); return; }
 
   const activeEl = document.activeElement;

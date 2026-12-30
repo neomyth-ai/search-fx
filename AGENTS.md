@@ -38,16 +38,17 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 Each suite prints PASS/FAIL lines and ends with `ALL PASS`. There are 137 checks: 11 + 8 + 23 + 30 + 25 for
 the drive edition and 40 for app mode. The tests start local servers on ports 8930–8939.
 
-## Run from source
+## Testing Updates on Mac (`Search FX Test.app` — Mandatory Default)
+Always push iterative feature builds and bugfixes to **`/Applications/Search FX Test.app`** instead of opening a web `--browser` session with a throwaway `SFX_DATA` (which would hide or re-download ~3.1 GB of AI models) and instead of overwriting production `/Applications/Search FX.app`:
+```bash
+bash tools/push_test_app.sh          # builds, verifies --selftest, and updates /Applications/Search FX Test.app
+bash tools/push_test_app.sh --open   # also launches / relaunches Search FX Test.app
 ```
-SFX_APP=1 SFX_DATA=/tmp/sfx-dev python3 app/main.py --browser    # throwaway settings, opens in the browser
-```
-Leave out `SFX_DATA` to use the real settings. Leave out `--browser` to get the native window (needs
-`pip3 install pywebview`).
+- `Search FX Test.app` (`ai.neomyth.searchfx.test`, dark Obsidian `TEST` icon) keeps its own isolated app state (`~/Library/Application Support/Search FX Test`) while **directly sharing** the downloaded AI models vault (`~/Library/Application Support/Search FX/models` — CLAP, CLIP, SFXGen, Clean & Split, and Qwen3 Conductor, `0 MB` re-download) and non-destructively syncing sound locations & existing Studio projects from Production.
+- Only rebuild and replace production `/Applications/Search FX.app` (`bash tools/build_mac.sh`) when explicitly promoting an approved test build to Production / GitHub Release.
 
-## Build
-`bash tools/build_mac.sh` produces `build/out/Search FX <version> (Apple Silicon).dmg`. It hasn't been run
-on a Mac yet; see docs/RELEASING.md.
+## Build (Production Release)
+`bash tools/build_mac.sh` produces `build/out/Search FX <version> (Apple Silicon).dmg`. See `docs/RELEASING.md`.
 
 ## Rules that matter
 - **Never touch users' sounds.** Don't move, rename or change them. An index goes beside them

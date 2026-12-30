@@ -46,7 +46,7 @@ import fx_dsp as FX
 import spotter as SP
 
 STUDIO_EDITION = "free_beta"
-STUDIO_VERSION = "2.5.0"
+STUDIO_VERSION = "2.6.0"
 MARKER_COLORS = ("gold", "red", "emerald", "cyan", "violet")
 
 LOUDNESS_TARGETS = {
@@ -1047,6 +1047,18 @@ class StudioManager(object):
                     mood = "cinematic film underscore emotional pulse"
             has_vo = sess.get("guide_has_speech") or any(c.get("lane") == "vo" and not c.get("muted") for c in (sess.get("cues") or []))
             gain = -14.0 - (5.5 if (sess.get("auto_duck_music") and has_vo) else 0.0)
+            rej_by_lane = dict(sess.get("rejected_paths_by_lane") or {})
+            mus_rej = list(rej_by_lane.get("music") or [])
+            for old_mc in (sess.get("cues") or []):
+                if old_mc.get("lane") == "music":
+                    ocands = old_mc.get("candidates") or []
+                    osel = max(0, min(int(old_mc.get("selected") or 0), max(0, len(ocands) - 1)))
+                    op = (ocands[osel].get("path") or "") if ocands else ""
+                    if op and op not in mus_rej:
+                        mus_rej.append(op)
+            mus_rej = mus_rej[-24:]
+            rej_by_lane["music"] = mus_rej
+            sess["rejected_paths_by_lane"] = rej_by_lane
             raw_music = {
                 "id": "cue_mus_%s" % uuid.uuid4().hex[:6],
                 "lane": "music",
@@ -1065,8 +1077,12 @@ class StudioManager(object):
                 "vol_points": [],
                 "confidence": 1.0,
                 "source": "auto_score",
+                "rejected_paths": mus_rej,
             }
-            matched = SP.match_cue_to_library(index, raw_music, peaks_fn=peaks_fn, top_n=24)
+            matched = SP.match_cue_to_library(index, raw_music, peaks_fn=peaks_fn, top_n=24, exclude_paths=mus_rej, exclude_generated=True)
+            if not matched.get("candidates"):
+                raw_music_fb = dict(raw_music, _ignore_rejected=True)
+                matched = SP.match_cue_to_library(index, raw_music_fb, peaks_fn=peaks_fn, top_n=24)
             if not matched.get("candidates"):
                 raise ValueError("No music or underscore tracks found in your library yet.")
             SP._recompute_cue_placement(matched, video_dur=vdur)

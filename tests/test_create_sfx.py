@@ -400,8 +400,8 @@ for _ in range(50):
     except Exception:
         pass
     time.sleep(0.15)
-check("Search FX v2.5.0 server booted with sfxgen_model status fields",
-      boot_ok and st.get("app_version") == "2.5.0" and st.get("sfxgen_model") is False,
+check("Search FX v2.6.0 server booted with sfxgen_model status fields",
+      boot_ok and st.get("app_version") == "2.6.0" and st.get("sfxgen_model") is False,
       {"ver": st.get("app_version"), "sfxgen_model": st.get("sfxgen_model")})
 
 # Add fixture library and wait for initial index sync

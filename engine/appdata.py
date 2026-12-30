@@ -49,6 +49,8 @@ THEME_DEFAULT_FONT = {
 VALID_WALLPAPERS = ("none", "aurora-mesh", "cinema-amber", "midnight-prism", "alpine-mist")
 
 APP_NAME = "Search FX"
+TEST_APP_NAME = "Search FX Test"
+TEST_BUNDLE_ID = "ai.neomyth.searchfx.test"
 GITHUB_REPO = "neomyth-ai/search-fx"
 OTA_API_URL = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
 OTA_CHECK_INTERVAL = float(os.environ.get("SFX_OTA_CHECK_EVERY", "21600"))
@@ -62,34 +64,160 @@ MODEL_REQUIRED = ("tokenizer.json", "onnx/text_model.onnx", "onnx/audio_model.on
 MODEL_GUESS_BYTES = {"onnx/text_model.onnx": 502_000_000, "onnx/audio_model.onnx": 282_000_000,
                      "tokenizer.json": 2_110_000}
 _SETTINGS_LOCK = threading.RLock()
+_TEST_SYNC_LOCK = threading.Lock()
+_TEST_SYNCED = set()
 
 
 def _plat(plat=None):
     return plat or os.environ.get("SFX_TEST_PLATFORM") or sys.platform
 
 
+def app_channel():
+    """Return 'test' when running inside Search FX Test.app (or SFX_CHANNEL=test), else 'prod'."""
+    env_ch = (os.environ.get("SFX_CHANNEL") or "").strip().lower()
+    if env_ch in ("test", "prod"):
+        return env_ch
+    here = os.path.dirname(os.path.abspath(__file__))
+    for cp in (os.path.join(os.path.dirname(here), "CHANNEL"), os.path.join(here, "CHANNEL")):
+        try:
+            with open(cp, "r", encoding="utf-8") as f:
+                val = f.read().strip().lower()
+                if val in ("test", "prod"):
+                    return val
+        except OSError:
+            pass
+    b = bundle_app_path()
+    if b:
+        bname = os.path.basename(b.rstrip("\\/")).lower()
+        if bname in ("search fx test.app", "search fx test"):
+            return "test"
+        plist_p = os.path.join(b, "Contents", "Info.plist")
+        if os.path.isfile(plist_p):
+            try:
+                with open(plist_p, "rb") as f:
+                    pl = plistlib.load(f)
+                if str(pl.get("CFBundleIdentifier") or "").strip().lower() == TEST_BUNDLE_ID:
+                    return "test"
+            except Exception:
+                pass
+    return "prod"
+
+
+def is_test_channel():
+    return app_channel() == "test"
+
+
+def app_display_name():
+    return TEST_APP_NAME if is_test_channel() else APP_NAME
+
+
 # ------------------------------------------------------------------ folders
-def _platform_dir(kind, plat=None, env=None):
+def _platform_dir(kind, plat=None, env=None, app_name=None):
     """Resolve OS-native data/cache/logs directory across macOS, Windows 10/11, and Linux."""
     p = _plat(plat)
     e = os.environ if env is None else env
+    target_app = app_name or (TEST_APP_NAME if (env is None and is_test_channel()) else APP_NAME)
     if p == "darwin":
         mac_map = {"data": "Application Support", "logs": "Logs", "cache": "Caches"}
-        return os.path.join(os.path.expanduser("~/Library"), mac_map[kind], APP_NAME)
+        return os.path.join(os.path.expanduser("~/Library"), mac_map[kind], target_app)
     if p == "win32":
-        base = os.path.join(e.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"), APP_NAME)
+        base = os.path.join(e.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local"), target_app)
         if kind == "logs":
             return os.path.join(base, "Logs")
         if kind == "cache":
             return os.path.join(base, "Cache")
         return base
     lin_map = {"data": "~/.local/share", "logs": "~/.local/state", "cache": "~/.cache"}
-    return os.path.join(os.path.expanduser(lin_map[kind]), APP_NAME)
+    return os.path.join(os.path.expanduser(lin_map[kind]), target_app)
+
+
+def sync_test_profile_from_prod(test_dir=None, prod_dir=None):
+    """Non-destructively seed/sync sound locations, local read-only indexes, API keys, and Studio projects
+    from Production Search FX into Search FX Test so testing works instantly with zero re-setup and zero
+    risk of altering Production sessions."""
+    tdir = os.path.abspath(test_dir or _platform_dir("data", app_name=TEST_APP_NAME))
+    pdir = os.path.abspath(prod_dir or _platform_dir("data", app_name=APP_NAME))
+    if tdir == pdir or not os.path.isdir(pdir):
+        return False
+    os.makedirs(tdir, exist_ok=True)
+    prod_set_p = os.path.join(pdir, "settings.json")
+    test_set_p = os.path.join(tdir, "settings.json")
+    if os.path.isfile(prod_set_p):
+        prod_raw = L.read_json(prod_set_p, {}) or {}
+        if not os.path.isfile(test_set_p):
+            L.write_json(test_set_p, prod_raw)
+        elif isinstance(prod_raw, dict):
+            test_raw = L.read_json(test_set_p, {}) or {}
+            if isinstance(test_raw, dict):
+                changed = False
+                t_locs = [x for x in (test_raw.get("locations") or []) if isinstance(x, dict)]
+                seen_paths = {os.path.expanduser(str(x.get("path") or "").strip()).rstrip("\\/") for x in t_locs}
+                seen_ids = {str(x.get("id") or "") for x in t_locs}
+                for ploc in (prod_raw.get("locations") or []):
+                    if not isinstance(ploc, dict):
+                        continue
+                    pp = os.path.expanduser(str(ploc.get("path") or "").strip()).rstrip("\\/")
+                    pid = str(ploc.get("id") or "")
+                    if pp and pp not in seen_paths and pid not in seen_ids:
+                        t_locs.append(dict(ploc))
+                        seen_paths.add(pp)
+                        seen_ids.add(pid)
+                        changed = True
+                if changed:
+                    test_raw["locations"] = t_locs
+                for k in ("gemini_api_key", "elevenlabs_api_key", "studio_license_key"):
+                    if not test_raw.get(k) and prod_raw.get(k):
+                        test_raw[k] = prod_raw[k]
+                        changed = True
+                if not test_raw.get("onboarding_done") and prod_raw.get("onboarding_done"):
+                    test_raw["onboarding_done"] = True
+                    changed = True
+                if changed:
+                    L.write_json(test_set_p, test_raw)
+
+    prod_idx_root = os.path.join(pdir, "indexes")
+    if os.path.isdir(prod_idx_root):
+        test_idx_root = os.path.join(tdir, "indexes")
+        for sub in os.listdir(prod_idx_root):
+            sp = os.path.join(prod_idx_root, sub)
+            dp = os.path.join(test_idx_root, sub)
+            if os.path.isdir(sp) and not os.path.exists(dp):
+                os.makedirs(test_idx_root, exist_ok=True)
+                shutil.copytree(sp, dp, dirs_exist_ok=True)
+
+    for fname in ("studio_projects.json", "spot_session.json", "pulls.json"):
+        sp = os.path.join(pdir, fname)
+        dp = os.path.join(tdir, fname)
+        if os.path.isfile(sp) and not os.path.exists(dp):
+            shutil.copy2(sp, dp)
+
+    prod_sess_dir = os.path.join(pdir, "studio_sessions")
+    if os.path.isdir(prod_sess_dir):
+        test_sess_dir = os.path.join(tdir, "studio_sessions")
+        os.makedirs(test_sess_dir, exist_ok=True)
+        for fn in os.listdir(prod_sess_dir):
+            if fn.endswith(".json"):
+                sp = os.path.join(prod_sess_dir, fn)
+                dp = os.path.join(test_sess_dir, fn)
+                if os.path.isfile(sp) and not os.path.exists(dp):
+                    shutil.copy2(sp, dp)
+    return True
 
 
 def data_dir():
     d = os.environ.get("SFX_DATA") or _platform_dir("data")
     os.makedirs(d, exist_ok=True)
+    if is_test_channel() and ("SFX_DATA" not in os.environ or os.environ.get("SFX_SYNC_FROM_PROD") == "1"):
+        prod_d = os.environ.get("SFX_PROD_DATA") or _platform_dir("data", app_name=APP_NAME)
+        key = (os.path.abspath(d), os.path.abspath(prod_d))
+        if key not in _TEST_SYNCED:
+            with _TEST_SYNC_LOCK:
+                if key not in _TEST_SYNCED:
+                    _TEST_SYNCED.add(key)
+                    try:
+                        sync_test_profile_from_prod(d, prod_d)
+                    except Exception:
+                        pass
     return d
 
 
@@ -107,30 +235,42 @@ def cache_dir():
     return d
 
 
+def shared_models_base():
+    """Shared canonical AI models folder (~/Library/Application Support/Search FX/models) so Search FX.app,
+    Search FX Test.app, and interactive --browser dev runs share all 3.1+ GB of ONNX models with zero redownloads.
+    Hermetic unit tests that set SFX_DATA stay isolated unless SFX_SHARE_MODELS=1."""
+    if "SFX_DATA" in os.environ and os.environ.get("SFX_SHARE_MODELS") != "1":
+        return os.path.join(data_dir(), "models")
+    prod_base = os.environ.get("SFX_PROD_DATA") or _platform_dir("data", app_name=APP_NAME)
+    mroot = os.path.join(prod_base, "models")
+    os.makedirs(mroot, exist_ok=True)
+    return mroot
+
+
 def model_dir():
     """Where the app looks for the listening model: SFX_MODELS (a model built into the app, or tests), else the
-    copy in Application Support."""
-    return os.environ.get("SFX_MODELS") or os.path.join(data_dir(), "models", "clap")
+    shared copy in Application Support."""
+    return os.environ.get("SFX_MODELS") or os.path.join(shared_models_base(), "clap")
 
 
 def vision_dir():
     """Where the app looks for the local CLIP-ViT vision model (~155 MB, MIT) used by Video Spotter."""
-    return os.environ.get("SFX_VISION_MODELS") or os.path.join(data_dir(), "models", "clip")
+    return os.environ.get("SFX_VISION_MODELS") or os.path.join(shared_models_base(), "clip")
 
 
 def sfxgen_dir():
     """Where the app looks for the optional local Stable Audio 3.0 Small SFX ONNX generator (~683 MB)."""
-    return os.environ.get("SFX_GEN_MODELS") or os.path.join(data_dir(), "models", "sfxgen")
+    return os.environ.get("SFX_GEN_MODELS") or os.path.join(shared_models_base(), "sfxgen")
 
 
 def clean_split_dir():
     """Where the app looks for the offline 3-model Clean & Split ONNX pack (~241 MB, MIT)."""
-    return os.environ.get("SFX_CLEAN_MODELS") or os.path.join(data_dir(), "models", "clean_split")
+    return os.environ.get("SFX_CLEAN_MODELS") or os.path.join(shared_models_base(), "clean_split")
 
 
 def conductor_dir():
     """Where the app looks for the offline Qwen3-1.7B INT4 ONNX Sound Conductor (~1.42 GB, Apache-2.0)."""
-    return os.environ.get("SFX_CONDUCTOR_MODELS") or os.path.join(data_dir(), "models", "conductor")
+    return os.environ.get("SFX_CONDUCTOR_MODELS") or os.path.join(shared_models_base(), "conductor")
 
 
 def settings_path():
@@ -1496,11 +1636,21 @@ class AppUpdater(object):
         with self._lock:
             d = dict(self.state)
         d["current"] = app_version()
-        d["can_self_update"] = bool(bundle_app_path())
+        d["channel"] = app_channel()
+        if is_test_channel() and "SFX_OTA_URL" not in os.environ:
+            d["can_self_update"] = False
+            d["available"] = False
+        else:
+            d["can_self_update"] = bool(bundle_app_path())
         return d
 
     def check(self, current_version=None, force=False):
         cur = (current_version or app_version()).lstrip("vV").strip()
+        if is_test_channel() and "SFX_OTA_URL" not in os.environ:
+            with self._lock:
+                self.state.update(state="up_to_date", available=False, current=cur, latest=cur,
+                                  error=None, checked_at=time.time())
+            return self.snapshot()
         s = load_settings()
         now = time.time()
         last = float(s.get("ota_checked_at") or 0)

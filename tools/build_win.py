@@ -311,12 +311,19 @@ def main():
 
     if a.pyc_python and os.path.isfile(a.pyc_python):
         log("precompiling CPython 3.12 .pyc bytecode for instant cold boot")
+        pyc_env = os.environ.copy()
+        for _k in ("PYTHONDONTWRITEBYTECODE", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONEXECUTABLE", "__PYVENV_LAUNCHER__"):
+            pyc_env.pop(_k, None)
+        pyc_env["PYTHONNOUSERSITE"] = "1"
+        pyc_home = os.path.dirname(os.path.dirname(os.path.abspath(a.pyc_python)))
+        if os.path.isdir(os.path.join(pyc_home, "lib", "python3.12", "encodings")):
+            pyc_env["PYTHONHOME"] = pyc_home
         r = subprocess.run(
             [a.pyc_python, "-m", "compileall", "-q", "-j", "0", "--invalidation-mode", "unchecked-hash",
              os.path.join(py, "Lib"), os.path.join(res, "app"), os.path.join(res, "engine")],
-            capture_output=True, text=True,
+            env=pyc_env, capture_output=True, text=True,
         )
-        if r.returncode not in (0, 1):
+        if r.returncode not in (0, 1) or not os.path.isdir(os.path.join(res, "engine", "__pycache__")):
             sys.exit("compileall failed: %s" % r.stderr[-2000:])
 
     verify_win_bundle(app_dir)

@@ -34,7 +34,9 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # the "Search FX" folder of the repo
 APP_NAME = "Search FX"
+TEST_APP_NAME = "Search FX Test"
 BUNDLE_ID = "ai.neomyth.searchfx"
+TEST_BUNDLE_ID = "ai.neomyth.searchfx.test"
 MIN_MACOS = "13.0"   # onnxruntime 1.23 needs macOS 13
 
 # trimmed from the standalone Python: things a GUI app never uses (Tk, IDLE, tests, build files)
@@ -151,16 +153,20 @@ def thin_macho_slices(app_dir, target_arch):
         log("thinned %d universal binaries to pure %s" % (thinned, target_arch))
 
 
-def info_plist(version, build, arch="arm64"):
-    usage = "Search FX reads the sound library folders you add, to make them searchable. It never changes them."
+def info_plist(version, build, arch="arm64", channel="prod"):
+    is_test = (channel == "test")
+    disp_name = TEST_APP_NAME if is_test else APP_NAME
+    bid = TEST_BUNDLE_ID if is_test else BUNDLE_ID
+    icon_name = "SearchFXTest" if is_test else "SearchFX"
+    usage = "%s reads the sound library folders you add, to make them searchable. It never changes them." % disp_name
     pl = {
         "CFBundleDevelopmentRegion": "en",
-        "CFBundleDisplayName": APP_NAME,
+        "CFBundleDisplayName": disp_name,
         "CFBundleExecutable": APP_NAME,
-        "CFBundleIconFile": "SearchFX",
-        "CFBundleIdentifier": BUNDLE_ID,
+        "CFBundleIconFile": icon_name,
+        "CFBundleIdentifier": bid,
         "CFBundleInfoDictionaryVersion": "6.0",
-        "CFBundleName": APP_NAME,
+        "CFBundleName": disp_name,
         "CFBundlePackageType": "APPL",
         "CFBundleShortVersionString": version,
         "CFBundleVersion": build,
@@ -174,8 +180,8 @@ def info_plist(version, build, arch="arm64"):
         "NSDownloadsFolderUsageDescription": usage,
         "NSRemovableVolumesUsageDescription": usage,
         "NSNetworkVolumesUsageDescription": usage,
-        "NSMicrophoneUsageDescription": "Search FX uses your microphone only when you click Record VO in SearchFX Studio to record a scratch voice-over onto the timeline.",
-        "NSAppleEventsUsageDescription": "Search FX connects with Premiere Pro, DaVinci Resolve, and Finder so you can send spotted sound effects and timelines in one click.",
+        "NSMicrophoneUsageDescription": "%s uses your microphone only when you click Record VO in SearchFX Studio to record a scratch voice-over onto the timeline." % disp_name,
+        "NSAppleEventsUsageDescription": "%s connects with Premiere Pro, DaVinci Resolve, and Finder so you can send spotted sound effects and timelines in one click." % disp_name,
         # the window shows the app's own engine on http://127.0.0.1 (this Mac only)
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
     }
@@ -195,13 +201,16 @@ def main():
     ap.add_argument("--launcher", required=True)
     ap.add_argument("--pyc-python", required=True)
     ap.add_argument("--out", default=os.path.join(ROOT, "dist"))
+    ap.add_argument("--channel", choices=("prod", "test"), default="prod", help="prod (Search FX.app) or test (Search FX Test.app)")
     ap.add_argument("--model", help="optional: a CLAP model folder to build in (750 MB; normally downloaded)")
     a = ap.parse_args()
 
+    is_test = (a.channel == "test")
+    bundle_title = TEST_APP_NAME if is_test else APP_NAME
     version = open(os.path.join(ROOT, "VERSION")).read().strip()
     build = os.environ.get("SFX_BUILD") or version
     out_dir = os.path.join(a.out, a.arch)
-    app = os.path.join(out_dir, APP_NAME + ".app")
+    app = os.path.join(out_dir, bundle_title + ".app")
     if os.path.exists(app):
         shutil.rmtree(app)
     contents = os.path.join(app, "Contents")
@@ -230,7 +239,11 @@ def main():
     shutil.copy(os.path.join(ROOT, "app", "main.py"), os.path.join(res, "app", "main.py"))
     copy_tree(os.path.join(ROOT, "engine"), os.path.join(res, "engine"))
     shutil.copy(os.path.join(ROOT, "VERSION"), os.path.join(res, "VERSION"))
-    shutil.copy(os.path.join(ROOT, "app", "SearchFX.icns"), os.path.join(res, "SearchFX.icns"))
+    with open(os.path.join(res, "CHANNEL"), "w", encoding="utf-8") as cf:
+        cf.write(a.channel + "\n")
+    icon_file = "SearchFXTest.icns" if (is_test and os.path.isfile(os.path.join(ROOT, "app", "SearchFXTest.icns"))) else "SearchFX.icns"
+    dest_icon = "SearchFXTest.icns" if is_test else "SearchFX.icns"
+    shutil.copy(os.path.join(ROOT, "app", icon_file), os.path.join(res, dest_icon))
     for f in ("LICENSE", "LICENSE.txt", "STUDIO-LICENSE.txt", "THIRD-PARTY-NOTICES.txt"):
         p = os.path.join(ROOT, f)
         if os.path.exists(p):
@@ -245,15 +258,22 @@ def main():
     os.chmod(exe, 0o755)
     thin_macho_slices(app, a.arch)
     with open(os.path.join(contents, "Info.plist"), "wb") as f:
-        plistlib.dump(info_plist(version, build, arch=a.arch), f)
+        plistlib.dump(info_plist(version, build, arch=a.arch, channel=a.channel), f)
     with open(os.path.join(contents, "PkgInfo"), "w") as f:
         f.write("APPL????")
 
     log("precompiling")
+    pyc_env = os.environ.copy()
+    for _k in ("PYTHONDONTWRITEBYTECODE", "PYTHONPATH", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONEXECUTABLE", "__PYVENV_LAUNCHER__"):
+        pyc_env.pop(_k, None)
+    pyc_env["PYTHONNOUSERSITE"] = "1"
+    pyc_home = os.path.dirname(os.path.dirname(os.path.abspath(a.pyc_python)))
+    if os.path.isdir(os.path.join(pyc_home, "lib", "python3.12", "encodings")):
+        pyc_env["PYTHONHOME"] = pyc_home
     r = subprocess.run([a.pyc_python, "-m", "compileall", "-q", "-j", "0", "--invalidation-mode", "unchecked-hash",
                         os.path.join(py, "lib", "python3.12"), os.path.join(res, "app"), os.path.join(res, "engine")],
-                       capture_output=True, text=True)
-    if r.returncode not in (0, 1):   # 1: some vendored test files don't compile, harmless
+                       env=pyc_env, capture_output=True, text=True)
+    if r.returncode not in (0, 1) or not os.path.isdir(os.path.join(res, "engine", "__pycache__")):
         sys.exit("compileall failed: %s" % r.stderr[-2000:])
 
     # plain, readable permissions; executables stay executable

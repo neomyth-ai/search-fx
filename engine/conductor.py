@@ -784,7 +784,8 @@ def conduct_single_prompt(prompt, lane="hits", style_profile=None, data_root="",
 
 # ================================================================== 4. Closed-Loop Multi-Query Vault Search & Synthesis Conductor
 def multi_query_match_cue(index, cue, directive, match_fn, peaks_fn=None, used_counts=None,
-                          top_n=24, exclude_indices=None, exclude_terms=None, style_profile=None):
+                          top_n=24, exclude_indices=None, exclude_terms=None, style_profile=None,
+                          exclude_paths=None, exclude_generated=False):
     """Query the user's offline CLAP library from up to 3 complementary acoustic angles (Conductor Primary,
     Conductor Material/Alt, and Base Visual Query), merging & ranking candidates so offline treasures aren't missed!"""
     import sfx_forge as FG
@@ -798,12 +799,29 @@ def multi_query_match_cue(index, cue, directive, match_fn, peaks_fn=None, used_c
     if not queries:
         queries = [base_q or "sound effect"]
 
+    extra_kw = {}
+    if exclude_paths:
+        extra_kw["exclude_paths"] = exclude_paths
+    if exclude_generated:
+        extra_kw["exclude_generated"] = True
+
+    def _call_match(p_cue, n_lim):
+        try:
+            return match_fn(
+                index, p_cue, peaks_fn=peaks_fn, used_counts=None, top_n=n_lim,
+                exclude_indices=exclude_indices, exclude_terms=exclude_terms,
+                style_profile=style_profile, **extra_kw,
+            )
+        except TypeError:
+            return match_fn(
+                index, p_cue, peaks_fn=peaks_fn, used_counts=None, top_n=n_lim,
+                exclude_indices=exclude_indices, exclude_terms=exclude_terms,
+                style_profile=style_profile,
+            )
+
     # Pass 1: primary query
     probe_cue = dict(cue, query=queries[0])
-    m_primary = match_fn(
-        index, probe_cue, peaks_fn=peaks_fn, used_counts=None, top_n=top_n,
-        exclude_indices=exclude_indices, exclude_terms=exclude_terms, style_profile=style_profile,
-    )
+    m_primary = _call_match(probe_cue, top_n)
     merged_cands = list(m_primary.get("candidates") or [])
     seen_i = {c.get("i") for c in merged_cands if c.get("i") is not None}
 
@@ -817,10 +835,7 @@ def multi_query_match_cue(index, cue, directive, match_fn, peaks_fn=None, used_c
     if (not ok_first or len(merged_cands) < 6) and index is not None and getattr(index, "recs", None):
         for alt_q in queries[1:]:
             alt_probe = dict(cue, query=alt_q, conductor_queries=queries)
-            m_alt = match_fn(
-                index, alt_probe, peaks_fn=peaks_fn, used_counts=None, top_n=max(12, top_n // 2),
-                exclude_indices=exclude_indices, exclude_terms=exclude_terms, style_profile=style_profile,
-            )
+            m_alt = _call_match(alt_probe, max(12, top_n // 2))
             alt_cands = list(m_alt.get("candidates") or [])
             for ac in alt_cands:
                 if ac.get("i") not in seen_i:

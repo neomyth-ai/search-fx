@@ -4,17 +4,17 @@
   <p><strong>Find any sound effect or music cue by how it actually sounds — and score, edit, mix, or link complete multi-project timelines into Premiere Pro &amp; DaVinci Resolve, 100% locally on macOS &amp; Windows 10/11. Created by <a href="https://github.com/neomyth-ai">NeoMyth.ai</a>.</strong></p>
 
   <p>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.5.0/Search-FX-2.5.0-Apple-Silicon.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.5.0-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.5.0 Apple Silicon DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.6.0/Search-FX-2.6.0-Apple-Silicon.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.6.0-Apple%20Silicon%20DMG-F2F2F7?style=for-the-badge&logo=apple&logoColor=09090B&labelColor=111114" alt="Download Search FX v2.6.0 Apple Silicon DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.5.0/Search-FX-2.5.0-Intel.dmg">
-      <img src="https://img.shields.io/badge/Download%20v2.5.0-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.5.0 Intel DMG" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.6.0/Search-FX-2.6.0-Intel.dmg">
+      <img src="https://img.shields.io/badge/Download%20v2.6.0-Intel%20Mac%20DMG-0A84FF?style=for-the-badge&logo=apple&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.6.0 Intel DMG" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.5.0/Search-FX-2.5.0-Windows-x64.zip">
-      <img src="https://img.shields.io/badge/Download%20v2.5.0-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.5.0 Windows 10/11 x64 ZIP" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/download/v2.6.0/Search-FX-2.6.0-Windows-x64.zip">
+      <img src="https://img.shields.io/badge/Download%20v2.6.0-Windows%2010%2F11%20(64--bit)-0078D4?style=for-the-badge&logo=windows11&logoColor=FFFFFF&labelColor=111114" alt="Download Search FX v2.6.0 Windows 10/11 x64 ZIP" />
     </a>
-    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.5.0">
-      <img src="https://img.shields.io/badge/Release-v2.5.0%20AI%20Sound%20Conductor%20%2B%20Clean%20%26%20Split%20%2B%20AI%20SFX%20Suite-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.5.0" />
+    <a href="https://github.com/neomyth-ai/search-fx/releases/tag/v2.6.0">
+      <img src="https://img.shields.io/badge/Release-v2.6.0%20Smart%20Re--Spot%20%2B%20Apple%20LiquidGlass%20%2B%20Decluttered%20Studio-0A84FF?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Release v2.6.0" />
     </a>
     <a href="https://github.com/neomyth-ai/search-fx/releases/latest/download/Search_FX_Launch_Film_1080p.mp4">
       <img src="https://img.shields.io/badge/%E2%96%B6%20Watch%20Launch%20Film-1080p%20HD%20With%20Sound-0284C7?style=for-the-badge" alt="Watch 1080p HD Launch Film With Sound" />
@@ -48,7 +48,12 @@ Search FX combines **names, folder hierarchies, embedded WAV metadata, bundle tr
 
 ## Why Filmmakers Need It
 
-- **AI Sound Conductor, Offline Clean &amp; Split Audio, 3-Engine AI SFX Suite &amp; Complete Post-Production Finishing (`NEW in v2.5.0`):**
+- **Smart Re-Spot (`Library + AI`), Apple LiquidGlass Frosted Refraction &amp; Decluttered Studio Architecture (`NEW in v2.6.0`):**
+  - **Smart Re-Spot (`Re-Spot ▾`) with Rejected-Pick Memory &amp; Track/Range Scopes:** Refresh **Other Tracks** (*Ambience, Hits &amp; Transitions while keeping Foley*), **Pick Tracks**, **Marked `In–Out` Range**, or **Full Timeline** — choosing **`Smart Fill`**, **`AI Create`**, **`Forge 3-Layer`**, or **`Library Only`**, steering with natural-language director notes, protecting **`Approved` (`✓`)** cues, and never repeating rejected picks.
+  - **CLAP-Dominant Relevance Gate, Waveform Transient Quality Filters &amp; Resilient Cloud→Local→Forger Cascade:** Prevents music/drum-kit/dubstep/speech bleed on non-foley lanes via waveform crest/flux gates and CLAP semantic scoring, aligns risers/swell peaks onto visual cut points, and automatically cascades from Cloud BYOK to Offline Local AI (`Stable Audio 3.0 Small SFX`) to `3-Layer Hybrid Forger` so spotting never stalls.
+  - **Calm 3-Zone Studio Top Bar &amp; Organized Left Sidebar:** Distilled into an overflow-proof 3-zone header (*Mode Switcher* · *Load Video / Re-Spot / Design Style* · *FX / Mix / Layout / Deliver / Themes / Settings*) while shifting **`Create`**, **`Clean`**, **Density / Source**, **Mix Target (`-16.0 LUFS`)**, and the **AI Sound Conductor** card into a dedicated **`Spotting &amp; Mix`** sidebar section.
+  - **Apple LiquidGlass Frosted Blur, Etched Micro-Texture &amp; Specular Bevels:** Top-level `<body>` popover portaling delivers full `40px+` frosted optical blur over busy timelines with zero text bleed, paired with etched-silica micro-grain texture, overhead prismatic caustics, concave optical wells, and curved sapphire/pearl glass capsules in Dark and Light modes.
+- **AI Sound Conductor, Offline Clean &amp; Split Audio, 3-Engine AI SFX Suite &amp; Complete Post-Production Finishing (`v2.5.0`):**
   - **Offline AI Sound Conductor (`Qwen3-1.7B` INT4 ONNX · `0 MB` Idle RAM):** Orchestrates all specialist AI engines in an isolated Efficiency-core worker — reading multi-axis visual surfaces (`stone`, `dirt`, `wood`, `metal`, `cloth`, `water`, `fire`, `foliage`, `glass`), rescuing hard-to-find offline library files via **3-angle multi-query `CLAP` search (`Alt Match`)**, feeding distinct `Attack + Body + Tail` physical recipes to `Hybrid Forger`, translating director/story notes into clean acoustic synthesis prompts, and flagging noisy or music-contaminated video guide tracks for 1-click cleanup.
   - **Offline 3-Model `Clean & Split` Audio Suite (`⌥⌘S` — `HTDemucs` + `DeepFilterNet3` + `MDX Reverb`):** Separate any video guide, timeline clip, `In–Out` range, or external file into **Voice, Impacts, Bass &amp; Music** stems at `48 kHz 24-bit`, scrub `0–100%` **Noise** and **Room Echo** removal with `~15 ms` live phase-residual remixing and **A/B Cleaned vs. Original** switching, and apply non-destructively as your **Clean Guide** (automatically staged as `[CLEAN GUIDE]` in Premiere Pro `.xml` and DaVinci Resolve `.fcpxml`).
   - **3-Engine AI Sound Creation (`⌥⌘G`) &amp; Video `In–Out` Sound Creator (`⌥⌘I`):** Synthesize custom `48 kHz 24-bit` stereo WAVs via **Hybrid Forger** (`<0.25s`, zero download), **Offline Local AI** (`Stable Audio 3.0 Small SFX` 4-bit ONNX, `~683 MB`), or optional **Cloud Studio** (`ElevenLabs` BYOK). Mark **`I` / `O`** on any video moment and click **`AI In–Out`** to analyze the visual frames and drop a frame-synced sound onto the timeline, or spot entire cuts with **`Smart Fill`**, **`Forge All`**, or **`AI Create`**.
@@ -219,7 +224,7 @@ Search FX is engineered from the ground up for **AI filmmaking swarms, Claude Co
 Search FX uses one shared Python engine (`engine/`), a zero-build single-file UI (`engine/ui/index.html`), and a lightweight native C launcher (`app/launcher/launcher.c`) that embeds standalone CPython 3.12 + PyObjC WebKit.
 
 ```bash
-# 1. Run all 16 automated test suites (every suite must end with ALL PASS)
+# 1. Run all 17 automated test suites (every suite must end with ALL PASS)
 pip3 install numpy onnxruntime tokenizers soundfile
 for t in tests/test_*.py; do python3 "$t" || break; done
 
@@ -227,11 +232,11 @@ for t in tests/test_*.py; do python3 "$t" || break; done
 SFX_APP=1 python3 app/main.py --browser
 
 # 3. Build Search FX.app + DMG on macOS (requires free Xcode Command Line Tools)
-bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.5.0 (Apple Silicon).dmg
-bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.5.0 (Intel).dmg
+bash tools/build_mac.sh          # Apple Silicon -> build/out/Search FX 2.6.0 (Apple Silicon).dmg
+bash tools/build_mac.sh x86_64   # Intel         -> build/out/Search FX 2.6.0 (Intel).dmg
 
 # 4. Cross-build Search FX for Windows 10/11 (x86_64) from macOS or Linux ($0 free ziglang cross-compiler)
-bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.5.0-Windows-x64.zip
+bash tools/build_win.sh          # Windows x64   -> build/out/Search-FX-2.6.0-Windows-x64.zip
 ```
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how indexing, fingerprinting, and chunked CLAP listening work, and [docs/RELEASING.md](docs/RELEASING.md) for packaging details.

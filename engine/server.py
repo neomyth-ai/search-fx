@@ -1655,6 +1655,123 @@ def start_spot_job(video_path, mode="auto", density="balanced", design_style="au
     return True
 
 
+def start_respot_job(sess, scope="other_tracks", lanes=None, in_time=None, out_time=None,
+                     sound_source="smart", steering_prompt="", keep_approved=True,
+                     replan_cues=True, density=None, design_style=None, mode="auto",
+                     preferred_create_engine=None):
+    """Run cohesive Smart Re-Spot (selective lanes/range + rejection memory + library match + AI synthesis)
+    in the isolated Efficiency-core background worker with full `⌘Z` Undo history."""
+    if not isinstance(sess, dict) or not isinstance(sess.get("video"), dict):
+        raise ValueError("No spotted video session to re-spot.")
+    prev_sess = copy.deepcopy(sess)
+    req_src = str(sound_source or sess.get("sound_source") or "smart").strip().lower()
+    if req_src not in FG.VALID_SOUND_SOURCES:
+        req_src = "smart"
+    if APP_MODE:
+        A.set_spot_settings(spot_sound_source=req_src)
+    vp_name = os.path.basename((sess.get("video") or {}).get("path") or (sess.get("video") or {}).get("name") or "Episode")
+    req_style = str(design_style or sess.get("design_style") or "auto").strip().lower()
+
+    with _SPOT_LOCK:
+        old_p = STATE["spot"].get("proc")
+        if old_p is not None and old_p.poll() is None:
+            try:
+                old_p.terminate()
+            except Exception:
+                pass
+        STATE["spot"]["job"] = {
+            "running": True, "phase": "starting", "done": 0, "total": 1,
+            "error": None, "video": vp_name, "design_style": req_style,
+            "sound_source": req_src, "is_respot": True, "scope": scope,
+            "lanes": list(lanes or []),
+            "started": time.time(), "finished": None,
+        }
+        STATE["spot"]["last_export"] = None
+
+    def _worker():
+        cdir = A.cache_dir() if APP_MODE else CACHE
+        os.makedirs(cdir, exist_ok=True)
+        ts_ms = int(time.time() * 1000)
+        in_json = os.path.join(cdir, "respot-req-%d.json" % ts_ms)
+        out_json = os.path.join(cdir, "respot-out-%d.json" % ts_ms)
+        L.write_json(in_json, {
+            "session": prev_sess,
+            "scope": scope,
+            "lanes": list(lanes) if lanes else None,
+            "in_time": in_time,
+            "out_time": out_time,
+            "sound_source": req_src,
+            "steering_prompt": str(steering_prompt or "").strip(),
+            "keep_approved": bool(keep_approved),
+            "replan_cues": bool(replan_cues),
+            "density": density,
+            "design_style": design_style,
+            "mode": mode,
+            "preferred_create_engine": preferred_create_engine,
+        })
+        cmd = worker_cmd("spotter", [
+            "--respot-in", in_json, "--out", out_json, "--sound-source", req_src,
+        ])
+        if sys.platform == "darwin" and os.path.exists("/usr/sbin/taskpolicy") and os.environ.get("SFX_NO_TASKPOLICY") != "1":
+            cmd = ["/usr/sbin/taskpolicy", "-b"] + cmd
+        env = dict(os.environ)
+        if APP_MODE:
+            env["SFX_APP"] = "1"
+            env["SFX_MODELS"] = os.environ.get("SFX_MODELS") or A.model_dir()
+            env["SFX_VISION_MODELS"] = os.environ.get("SFX_VISION_MODELS") or A.vision_dir()
+            env["SFX_GEN_MODELS"] = os.environ.get("SFX_GEN_MODELS") or A.sfxgen_dir()
+            env["SFX_CONDUCTOR_MODELS"] = os.environ.get("SFX_CONDUCTOR_MODELS") or A.conductor_dir()
+        err_lines = []
+        try:
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
+                                 env=env, **L.subproc_kw(background=True))
+            with _SPOT_LOCK:
+                STATE["spot"]["proc"] = p
+            for line in p.stdout:
+                line = line.rstrip()
+                if line.startswith("@@"):
+                    try:
+                        d = json.loads(line[2:])
+                    except ValueError:
+                        continue
+                    with _SPOT_LOCK:
+                        STATE["spot"]["job"].update(phase=d.get("phase"), done=d.get("done") or 0, total=d.get("total") or 1)
+                elif line:
+                    err_lines.append(line)
+            rc = p.wait()
+            if rc == 0 and os.path.isfile(out_json):
+                new_sess = L.read_json(out_json)
+                _save_spot_session(new_sess, push_history=True, prev_sess=prev_sess)
+                last_rsp = (new_sess or {}).get("last_respot") or {}
+                if int(last_rsp.get("created_stems") or 0) > 0:
+                    _ensure_generated_sfx_location_synced()
+                with _SPOT_LOCK:
+                    STATE["spot"]["job"].update(
+                        running=False, phase="done", error=None,
+                        last_respot=last_rsp, finished=time.time(),
+                    )
+            else:
+                msg = (err_lines[-1] if err_lines else "Smart Re-Spot stopped (code %d)." % rc)
+                msg = re.sub(r"^RuntimeError:\s*|^ValueError:\s*", "", msg)
+                with _SPOT_LOCK:
+                    STATE["spot"]["job"].update(running=False, phase="error", error=msg, finished=time.time())
+        except Exception as e:
+            with _SPOT_LOCK:
+                STATE["spot"]["job"].update(running=False, phase="error", error=str(e), finished=time.time())
+        finally:
+            for tmp_p in (in_json, out_json):
+                try:
+                    if os.path.isfile(tmp_p):
+                        os.remove(tmp_p)
+                except OSError:
+                    pass
+            with _SPOT_LOCK:
+                STATE["spot"]["proc"] = None
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return True
+
+
 def switch_library():
     """After the library folder changes: read the index against the new folder, then look for what's new there."""
     load_index()
@@ -1708,6 +1825,8 @@ def status_payload(index):
         batt = on_battery()
         s["app"] = True
         s["app_version"] = A.app_version()
+        s["channel"] = A.app_channel()
+        s["app_name"] = A.app_display_name()
         s["onboarding_done"] = bool(cfg.get("onboarding_done"))
         s["on_battery"] = batt
         s["battery_paused"] = bool(STATE.get("battery_paused") and batt)
@@ -2875,7 +2994,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
     # --- Video Spotter actions
     def spot_action(self, body, index):
         act = body.get("action") or "status"
-        if act in ("analyze", "describe_change", "add_cue", "next_alt", "export", "open_nle") and index is None:
+        if act in ("analyze", "smart_respot", "respot_range", "describe_change", "add_cue", "next_alt", "export", "open_nle") and index is None:
             return self._send(503, {"ok": False, "error": "Sound library index is still loading — try again in a moment."})
         if act == "settings":
             if not APP_MODE:
@@ -2953,17 +3072,47 @@ class Handler(http.server.BaseHTTPRequestHandler):
             _save_spot_session(sess)
             return self._send(200, {"ok": True, "design_style": sess.get("design_style"), "spot": spot_payload()})
 
+        if act == "smart_respot":
+            cfg = A.load_settings() if APP_MODE else {}
+            req_src = body.get("sound_source") or sess.get("sound_source") or cfg.get("spot_sound_source") or "smart"
+            resolved_src, src_err = _validate_spot_sound_source(index, req_src)
+            if src_err:
+                return self._send(400, src_err)
+            scope = str(body.get("scope") or "other_tracks").strip().lower()
+            if scope not in ("other_tracks", "lanes", "range", "all"):
+                scope = "other_tracks"
+            lanes = body.get("lanes")
+            if isinstance(lanes, str):
+                lanes = [x.strip().lower() for x in lanes.split(",") if x.strip()]
+            raw_in = body.get("in_time", sess.get("in_point"))
+            raw_out = body.get("out_time", sess.get("out_point"))
+            if scope == "range" and (raw_in is None or raw_out is None):
+                return self._send(400, {"ok": False, "error": "Mark both In (I) and Out (O) on the timeline first."})
+            try:
+                start_respot_job(
+                    sess,
+                    scope=scope,
+                    lanes=lanes,
+                    in_time=raw_in,
+                    out_time=raw_out,
+                    sound_source=resolved_src,
+                    steering_prompt=str(body.get("steering_prompt") or body.get("prompt") or "").strip(),
+                    keep_approved=bool(body.get("keep_approved", True)),
+                    replan_cues=bool(body.get("replan_cues", True)),
+                    density=body.get("density") or sess.get("density") or "balanced",
+                    design_style=body.get("design_style") or sess.get("design_style") or "auto",
+                    mode=cfg.get("spot_engine") or "auto",
+                    preferred_create_engine=body.get("create_engine") or cfg.get("create_sfx_engine") or "forge",
+                )
+            except (ValueError, RuntimeError, OSError) as e:
+                return self._send(400, {"ok": False, "error": str(e)})
+            return self._send(200, {"ok": True, "spot": spot_payload()})
+
         if act == "respot_range":
-            vp = ((sess.get("video") or {}).get("path") or "").strip()
-            if not vp or not os.path.isfile(vp):
-                return self._send(400, {"ok": False, "error": "Video file is offline or missing for range re-spotting."})
             raw_in = body.get("in_time", sess.get("in_point"))
             raw_out = body.get("out_time", sess.get("out_point"))
             if raw_in is None or raw_out is None:
                 return self._send(400, {"ok": False, "error": "Mark both In (I) and Out (O) on the timeline first."})
-            vdur = max(0.5, float((sess.get("video") or {}).get("duration") or 30.0))
-            t_in = max(0.0, min(vdur - 0.1, float(raw_in)))
-            t_out = max(t_in + 0.15, min(vdur, float(raw_out)))
             cfg = A.load_settings() if APP_MODE else {}
             req_src = body.get("sound_source") or sess.get("sound_source") or cfg.get("spot_sound_source") or "smart"
             resolved_src, src_err = _validate_spot_sound_source(index, req_src)
@@ -2971,13 +3120,21 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 return self._send(400, src_err)
             prev_sess = copy.deepcopy(sess)
             try:
-                sub_sess = SP.spot_video_to_cues(
-                    vp, index,
-                    mode=cfg.get("spot_engine") or "auto",
-                    gemini_key=str(cfg.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip(),
+                new_sess = SP.respot_existing_session(
+                    sess,
+                    index,
+                    scope="range",
+                    lanes=body.get("lanes"),
+                    in_time=raw_in,
+                    out_time=raw_out,
+                    sound_source=resolved_src,
+                    steering_prompt=str(body.get("steering_prompt") or body.get("prompt") or "").strip(),
+                    keep_approved=bool(body.get("keep_approved", True)),
+                    replan_cues=bool(body.get("replan_cues", True)),
                     density=str(body.get("density") or sess.get("density") or "balanced"),
                     design_style=str(sess.get("design_style") or "auto"),
-                    sound_source=resolved_src,
+                    mode=cfg.get("spot_engine") or "auto",
+                    gemini_key=str(cfg.get("gemini_api_key") or os.environ.get("SFX_GEMINI_API_KEY") or "").strip(),
                     data_root=SUPPORT,
                     sfxgen_dir=A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT),
                     conductor_dir=A.conductor_dir() if APP_MODE else CD.conductor_model_dir(SUPPORT),
@@ -2989,41 +3146,14 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 )
             except Exception as e:
                 return self._send(400, {"ok": False, "error": str(e)})
-            locked_set = set(sess.get("locked_lanes") or ())
-            kept_cues = []
-            for old_c in (sess.get("cues") or []):
-                if old_c.get("lane") in locked_set or old_c.get("lane") == "vo":
-                    kept_cues.append(old_c)
-                    continue
-                h_t = float(old_c.get("hit") if old_c.get("hit") is not None else (old_c.get("timeline_in") or 0.0))
-                if h_t < t_in - 0.02 or h_t > t_out + 0.02:
-                    kept_cues.append(old_c)
-            added_range_cues = []
-            for idx_rc, rc in enumerate(sub_sess.get("cues") or []):
-                if rc.get("lane") in locked_set:
-                    continue
-                h_t = float(rc.get("hit") if rc.get("hit") is not None else (rc.get("timeline_in") or 0.0))
-                c_in = float(rc.get("timeline_in") if rc.get("timeline_in") is not None else (rc.get("start") or 0.0))
-                c_out = float(rc.get("timeline_out") if rc.get("timeline_out") is not None else (rc.get("end") or c_in))
-                if (t_in - 0.04 <= h_t <= t_out + 0.04) or (rc.get("lane") == "ambience" and c_in < t_out and c_out > t_in):
-                    rc_copy = copy.deepcopy(rc)
-                    rc_copy["id"] = "cue_rng_%s_%d" % (uuid.uuid4().hex[:6], idx_rc + 1)
-                    if rc_copy.get("lane") == "ambience":
-                        rc_copy["timeline_in"] = round(max(t_in, c_in), 4)
-                        rc_copy["timeline_out"] = round(min(t_out, c_out), 4)
-                        rc_copy["start"] = rc_copy["timeline_in"]
-                        rc_copy["end"] = rc_copy["timeline_out"]
-                        rc_copy["custom_trim"] = True
-                    added_range_cues.append(rc_copy)
-            sess["cues"] = kept_cues + added_range_cues
-            sess["cues"].sort(key=lambda x: (float(x.get("timeline_in") or x.get("start") or 0.0), x.get("lane") or ""))
-            _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
-            if int(sub_sess.get("created_sfx_stems") or 0) > 0:
+            last_rsp = new_sess.get("last_respot") or {}
+            _save_spot_session(new_sess, push_history=True, prev_sess=prev_sess)
+            if int(last_rsp.get("created_stems") or 0) > 0:
                 _ensure_generated_sfx_location_synced()
             return self._send(200, {
                 "ok": True,
-                "replaced_in_range": len(added_range_cues),
-                "created_stems": int(sub_sess.get("created_sfx_stems") or 0),
+                "replaced_in_range": int(last_rsp.get("replaced_cues") or 0),
+                "created_stems": int(last_rsp.get("created_stems") or 0),
                 "spot": spot_payload(),
             })
 
@@ -3120,6 +3250,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
         if act == "describe_change":
             # Natural-language replacement for one cue OR all marked cues ("heavier iron sword clang, no gore")
+            # Cohesive Smart Fill: queries real vault recordings first, and automatically synthesizes via AI when missing/weak!
             ids = body.get("ids") or ([body["id"]] if body.get("id") else [])
             ids_set = {str(x) for x in ids if x}
             prompt = re.sub(r"\s+", " ", str(body.get("prompt") or "")).strip()
@@ -3129,27 +3260,52 @@ class Handler(http.server.BaseHTTPRequestHandler):
             targets = [c for c in cues if c.get("id") in ids_set]
             if not targets:
                 return self._send(404, {"ok": False, "error": "Select or mark at least one cue first."})
+            prev_sess = copy.deepcopy(sess)
             vdur = float(sess["video"]["duration"])
+            cfg = A.load_settings() if APP_MODE else {}
+            eff_src = str(body.get("sound_source") or sess.get("sound_source") or cfg.get("spot_sound_source") or "smart").strip().lower()
+            force_ai = bool(body.get("force_ai")) or eff_src in ("create_ai", "create_forge")
+            mdir = A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT)
+            ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(mdir)
+            xi_key = str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip()
+            can_ai_synth = bool(ai_ready or xi_key)
+            style_id = str(sess.get("design_style") or "vertical_ott")
+            style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id)
             used_counts = {}
             updated = []
+            needs_ai_targets = []
             for target in targets:
                 cands = target.get("candidates") or []
                 cur_sel = max(0, min(int(target.get("selected") or 0), max(0, len(cands) - 1)))
-                rej = list(target.get("rejected_ids") or [])
-                if cands and cands[cur_sel].get("i") is not None:
-                    cur_i = cands[cur_sel]["i"]
-                    if cur_i not in rej:
-                        rej.append(cur_i)
-                target["rejected_ids"] = rej[-16:]
+                old_q_words = set(re.findall(r"[a-z0-9]{3,}", str(target.get("query") or "").lower()))
                 parsed = SP.parse_sound_instruction(prompt, prev_query=target.get("query") or "")
+                new_only_words = set(re.findall(r"[a-z0-9]{3,}", parsed["query"].lower())) - old_q_words
+                rej = list(target.get("rejected_ids") or [])
+                rej_paths = list(target.get("rejected_paths") or [])
+                if cands:
+                    cur_nm_toks = set(re.findall(r"[a-z0-9]{3,}", str(cands[cur_sel].get("name") or "").lower()))
+                    # Never blacklist the current file if the user just switched to a brand-new subject that explicitly names it!
+                    matches_new_subject = bool(new_only_words and len(cur_nm_toks & new_only_words) >= 2)
+                    if not matches_new_subject:
+                        if cands[cur_sel].get("i") is not None and isinstance(cands[cur_sel].get("i"), int) and cands[cur_sel]["i"] >= 0:
+                            cur_i = cands[cur_sel]["i"]
+                            if cur_i not in rej:
+                                rej.append(cur_i)
+                        cur_p = str(cands[cur_sel].get("path") or "").strip()
+                        if cur_p:
+                            rp = os.path.realpath(cur_p)
+                            if rp not in rej_paths:
+                                rej_paths.append(rp)
+                target["rejected_ids"] = rej[-24:]
+                target["rejected_paths"] = rej_paths[-24:]
                 all_excl = set(target.get("exclude_terms") or ()) | parsed["exclude_terms"]
                 target["exclude_terms"] = sorted(all_excl - set(re.findall(r"[a-z0-9]{3,}", parsed["query"].lower())))
                 if parsed["query"].lower() != str(target.get("query") or "").lower():
                     target.pop("bank_id", None)
                 target["query"] = parsed["query"]
                 target["user_note"] = prompt[:100]
+                target.pop("created_by", None)
                 if len(targets) == 1 or body.get("rename_label", True):
-                    # Give a crisp human title from their prompt while keeping it clean
                     short_lbl = re.sub(r"(?:,|\b)\s*(?:no|not|without|less)\s+.*$", "", prompt, flags=re.I).strip(" ,.;:-")
                     if short_lbl and len(short_lbl) >= 3:
                         target["label"] = short_lbl[:54]
@@ -3159,9 +3315,8 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     target["gain_db"] = round(max(-36.0, min(12.0, float(target.get("gain_db") or -6.0) + parsed["gain_delta"])), 1)
                 if body.get("lane") in SP.LANE_META:
                     target["lane"] = body["lane"]
-                style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(str(sess.get("design_style") or "vertical_ott"))
                 cond_dir_res = self._conduct_prompt_isolated(
-                    parsed["query"], lane=target.get("lane") or "hits", style_id=str(sess.get("design_style") or "vertical_ott")
+                    parsed["query"], lane=target.get("lane") or "hits", style_id=style_id
                 )
                 target["conductor_ai_prompt"] = cond_dir_res.get("ai_prompt") or ""
                 target["conductor_forge_layers"] = list(cond_dir_res.get("forge_layers") or [])
@@ -3174,14 +3329,16 @@ class Handler(http.server.BaseHTTPRequestHandler):
                         **kw,
                     ),
                     peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
-                    exclude_indices=rej,
+                    exclude_indices=target["rejected_ids"],
                     exclude_terms=all_excl,
                     style_profile=style_prof,
+                    exclude_paths=target["rejected_paths"],
+                    exclude_generated=True,
                 )
-                # Fallback without rejected_ids only if tiny library had 0 other sounds
-                if not re_m["candidates"]:
+                if not re_m["candidates"] and not (can_ai_synth and eff_src != "library"):
+                    target_fb = dict(target, _ignore_rejected=True)
                     re_m = CD.multi_query_match_cue(
-                        index, target, cond_dir_res,
+                        index, target_fb, cond_dir_res,
                         match_fn=SP.match_cue_to_library,
                         peaks_fn=peaks_for, used_counts=used_counts, top_n=24,
                         exclude_terms=all_excl,
@@ -3190,12 +3347,45 @@ class Handler(http.server.BaseHTTPRequestHandler):
                 target["candidates"] = re_m["candidates"]
                 target["selected"] = 0
                 target["muted"] = False
+                target["conductor_route"] = re_m.get("conductor_route") or "offline_vault"
+                target["conductor_note"] = re_m.get("conductor_note") or ""
                 if body.get("clear_mark"):
                     target["marked"] = False
+
+                if force_ai or (eff_src != "library" and can_ai_synth):
+                    ok_lib, _ = FG.evaluate_offline_cue_appropriateness(target, style_profile=style_prof, promote_alternatives=True)
+                    if force_ai or not ok_lib:
+                        needs_ai_targets.append(target)
+
                 SP._recompute_cue_placement(target, video_dur=vdur)
                 updated.append(target)
-            _save_spot_session(sess)
-            return self._send(200, {"ok": True, "cue": updated[0], "updated": len(updated), "spot": spot_payload()})
+
+            created_n = 0
+            if needs_ai_targets:
+                try:
+                    c_stats = FG.auto_create_cues_for_spot_session(
+                        cues=needs_ai_targets,
+                        index=index,
+                        sound_source=("create_forge" if eff_src == "create_forge" else "create_ai"),
+                        data_root=SUPPORT,
+                        model_dir=mdir,
+                        elevenlabs_key=xi_key,
+                        preferred_engine=str(cfg.get("create_sfx_engine") or "local_ai"),
+                        style_profile=style_prof,
+                    )
+                    created_n = int(c_stats.get("created_cues") or 0)
+                    for t_ai in needs_ai_targets:
+                        if t_ai.get("created_by"):
+                            t_ai["conductor_route"] = "ai_synthesized" if t_ai["created_by"] != "forge" else "hybrid_forged"
+                            t_ai["conductor_note"] = "Synthesized custom sound for '%s'" % prompt[:48]
+                            SP._recompute_cue_placement(t_ai, video_dur=vdur)
+                    if int(c_stats.get("created_stems") or 0) > 0:
+                        _ensure_generated_sfx_location_synced()
+                except Exception:
+                    pass
+
+            _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
+            return self._send(200, {"ok": True, "cue": updated[0], "updated": len(updated), "ai_created": created_n, "spot": spot_payload()})
 
         if act == "mark":
             cues = sess.get("cues") or []
@@ -3276,46 +3466,80 @@ class Handler(http.server.BaseHTTPRequestHandler):
             dur_s = round(max(0.8, min(14.0, t_out - t_in)), 2)
             ln = str(target.get("lane") or "hits").lower()
             style_id = str(sess.get("design_style") or "vertical_ott")
-            style_prof = SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id)
+            style_prof = dict(SP.SOUND_DESIGN_STYLES_BY_ID.get(style_id) or SP.SOUND_DESIGN_STYLES[0])
+            style_prof["world_era"] = sess.get("world_era") or "contemporary"
             custom_p = str(body.get("prompt") or "").strip()
-            if custom_p:
-                ai_prompt = FG.apply_style_to_sfx_prompt(custom_p, lane=ln, style_profile=style_prof)
-            elif hasattr(SP, "build_hollywood_ai_prompt"):
-                shot_ctx = next((sh for sh in (sess.get("shots") or [])
-                                 if float(sh.get("start") or 0.0) - 0.1 <= t_in <= float(sh.get("end") or vdur) + 0.1), None)
-                ai_prompt = SP.build_hollywood_ai_prompt(target, shot=shot_ctx, style_profile=style_prof)
-            else:
-                ai_prompt = FG.apply_style_to_sfx_prompt(str(target.get("query") or target.get("label") or "cinematic sound effect"), lane=ln, style_profile=style_prof)
 
-            ai_ready = A.sfxgen_ready() if APP_MODE else FG.sfxgen_ready(FG.sfxgen_model_dir(SUPPORT))
+            # Blacklist current active candidate so regenerating always produces a fresh take
+            cur_cands = list(target.get("candidates") or [])
+            if cur_cands:
+                csel = max(0, min(int(target.get("selected") or 0), len(cur_cands) - 1))
+                cp = str(cur_cands[csel].get("path") or "").strip()
+                if cp:
+                    rpaths = list(target.get("rejected_paths") or [])
+                    rp_real = os.path.realpath(cp)
+                    if rp_real not in rpaths:
+                        rpaths.append(rp_real)
+                    target["rejected_paths"] = rpaths[-24:]
+
+            if custom_p:
+                cond_res = self._conduct_prompt_isolated(custom_p, lane=ln, style_id=style_id)
+                ai_prompt = str(cond_res.get("ai_prompt") or "").strip() or FG.apply_style_to_sfx_prompt(custom_p, lane=ln, style_profile=style_prof)
+                forge_layers = cond_res.get("forge_layers")
+            else:
+                cond_p = str(target.get("conductor_ai_prompt") or "").strip()
+                ai_prompt = cond_p or FG.build_hollywood_ai_prompt(target, style_profile=style_prof)
+                forge_layers = target.get("conductor_forge_layers")
+
+            cfg = A.load_settings() if APP_MODE else {}
+            mdir = A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT)
+            xi_key = str(cfg.get("elevenlabs_api_key") or os.environ.get("SFX_ELEVENLABS_API_KEY") or "").strip()
+            pref_eng = str(body.get("engine") or cfg.get("create_sfx_engine") or "local_ai").strip().lower()
+            if pref_eng == "forge" and (FG.sfxgen_ready(mdir) or xi_key) and not body.get("engine"):
+                pref_eng = "local_ai"
             stg = FG.staging_dir(SUPPORT)
             try:
-                if ai_ready and body.get("engine") != "forge":
-                    mdir = A.sfxgen_dir() if APP_MODE else FG.sfxgen_model_dir(SUPPORT)
-                    takes = FG.generate_local_ai_sfx(prompt=ai_prompt, duration_s=dur_s, variations=1, model_dir=mdir, out_dir=stg, steps=10)
-                elif index is not None and len(index.recs) > 0:
-                    takes = FG.forge_hybrid_sfx(index=index, prompt=ai_prompt, duration_s=dur_s, variations=1, out_dir=stg)
-                else:
-                    return self._send(400, {"ok": False, "needs_local_ai": True, "error": "Install Offline Local AI (~%d MB) or connect a sound folder first." % FG.SFXGEN_TOTAL_MB})
+                takes, eng_used = FG.synthesize_stem_cascade(
+                    prompt=ai_prompt,
+                    duration_s=dur_s,
+                    lane=ln,
+                    variations=1,
+                    preferred_engine=pref_eng,
+                    model_dir=mdir,
+                    elevenlabs_key=xi_key,
+                    index=index,
+                    out_dir=stg,
+                    style_profile=style_prof,
+                    hero_climax=bool(target.get("hero_climax")),
+                    forge_layers=forge_layers,
+                )
                 tk = takes[0]
-                _prepend_created_takes(takes)
+                _prepend_created_takes(takes[:1])
                 saved_p = FG.persist_take_to_generated_library(tk, SUPPORT, str(custom_p or target.get("label") or "AI Sound")[:54])
                 _ensure_generated_sfx_location_synced()
                 cand_entry = FG.take_to_spot_candidate(tk, saved_p)
                 cands = list(target.get("candidates") or [])
                 cands.insert(0, cand_entry)
+                if len(takes) > 1:
+                    bak_p = FG.persist_take_to_generated_library(takes[1], SUPPORT, str((custom_p or target.get("label") or "AI Sound")[:48] + "_forge"))
+                    cands.insert(1, FG.take_to_spot_candidate(takes[1], bak_p))
                 target["candidates"] = cands
                 target["selected"] = 0
                 target["muted"] = False
-                target["created_by"] = tk.get("engine") or "local_ai"
+                target["created_by"] = eng_used
+                target["conductor_route"] = "ai_synthesized" if eng_used != "forge" else "hybrid_forged"
+                target["conductor_note"] = "Regenerated via %s" % ("Offline Local AI" if eng_used == "local_ai" else ("Cloud Studio" if eng_used == "cloud_byok" else "3-Layer Hybrid Forger"))
                 if custom_p:
                     target["label"] = custom_p[:54]
+                    target["query"] = custom_p[:140]
                 if not target.get("custom_trim"):
                     SP._recompute_cue_placement(target, video_dur=vdur)
                 _save_spot_session(sess, push_history=True, prev_sess=prev_sess)
             except Exception as e:
-                return self._send(400, {"ok": False, "error": str(e)})
-            return self._send(200, {"ok": True, "cue": target, "spot": spot_payload()})
+                err_s = str(e)
+                needs_ai = ("install offline local ai" in err_s.lower())
+                return self._send(400, {"ok": False, "needs_local_ai": needs_ai, "error": err_s})
+            return self._send(200, {"ok": True, "cue": target, "engine_used": eng_used, "spot": spot_payload()})
 
         if act == "export":
             dest = body.get("dest")

@@ -65,12 +65,24 @@ def app_bundle_path():
 
 
 def prepare_env():
-    """App mode for the engine, and the listening model built into the app when there is one."""
+    """App mode for the engine, channel detection, and shared AI models so interactive tests never redownload models."""
     os.environ["SFX_APP"] = "1"
     os.environ.setdefault("SFX_VERSION", version())
     b = app_bundle_path()
     if b:
         os.environ.setdefault("SFX_BUNDLE_APP", b)
+        if os.path.basename(b.rstrip("\\/")).lower() in ("search fx test.app", "search fx test"):
+            os.environ.setdefault("SFX_CHANNEL", "test")
+    ch_file = os.path.join(bundle_root(), "CHANNEL")
+    if os.path.isfile(ch_file):
+        try:
+            ch_val = open(ch_file, "r", encoding="utf-8").read().strip().lower()
+            if ch_val in ("test", "prod"):
+                os.environ.setdefault("SFX_CHANNEL", ch_val)
+        except OSError:
+            pass
+    if "--browser" in sys.argv and "--selftest" not in sys.argv:
+        os.environ.setdefault("SFX_SHARE_MODELS", "1")
     if engine_dir() not in sys.path:
         sys.path.insert(0, engine_dir())
     built_in = os.path.join(bundle_root(), "models", "clap")
@@ -79,9 +91,10 @@ def prepare_env():
 
 
 def setup_logging():
-    """The built app has no Terminal: everything the engine prints goes to Logs/Search FX.log."""
+    """The built app has no Terminal: everything the engine prints goes to Logs/<App Name>.log."""
     import appdata as A
-    path = os.path.join(A.logs_dir(), "Search FX.log")
+    disp = A.app_display_name()
+    path = os.path.join(A.logs_dir(), "%s.log" % disp)
     try:
         if os.path.exists(path) and os.path.getsize(path) > 5 * 1024 * 1024:
             os.replace(path, path + ".1")
@@ -91,8 +104,8 @@ def setup_logging():
     if is_bundled() or not is_tty:
         f = open(path, "a", buffering=1, encoding="utf-8", errors="replace")
         sys.stdout = sys.stderr = f
-    print("\n=== %s %s started %s (%s · Python %s) ===" % (
-        APP_NAME, version(), time.strftime("%Y-%m-%d %H:%M:%S"), sys.platform, sys.version.split()[0]
+    print("\n=== %s %s [%s] started %s (%s · Python %s) ===" % (
+        disp, version(), A.app_channel(), time.strftime("%Y-%m-%d %H:%M:%S"), sys.platform, sys.version.split()[0]
     ), flush=True)
     return path
 
@@ -572,7 +585,7 @@ def main():
     if "x" in wb and "y" in wb:
         win_kwargs["x"] = wb["x"]
         win_kwargs["y"] = wb["y"]
-    win = webview.create_window(APP_NAME, url, **win_kwargs)
+    win = webview.create_window(A.app_display_name(), url, **win_kwargs)
     bridge.window = win
 
     _wb_timer = [None]

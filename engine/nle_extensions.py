@@ -20,7 +20,7 @@ import time
 import sfxlib as L
 
 CEP_BUNDLE_ID = "com.neomyth.searchfx.studio"
-CEP_BUNDLE_VERSION = "2.5.0"
+CEP_BUNDLE_VERSION = "2.6.0"
 # Note: Adobe PlugPlug.framework implements ExtensionManifest schema parsers 2.0..7.0 ONLY (even in CEP 11 & CEP 12).
 # Setting ExtensionManifest Version > 7.0 causes PlugPlug to drop the panel before building Window -> Extensions.
 VALID_CEP_MANIFEST_VERSIONS = ("5.0", "6.0", "7.0")
@@ -162,10 +162,10 @@ def extensions_status(base_root=None):
 
 
 MANIFEST_XML = """<?xml version="1.0" encoding="UTF-8"?>
-<ExtensionManifest Version="7.0" ExtensionBundleId="com.neomyth.searchfx.studio" ExtensionBundleVersion="2.5.0"
+<ExtensionManifest Version="7.0" ExtensionBundleId="com.neomyth.searchfx.studio" ExtensionBundleVersion="2.6.0"
                    ExtensionBundleName="SearchFX Studio" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <ExtensionList>
-    <Extension Id="com.neomyth.searchfx.studio.panel" Version="2.5.0"/>
+    <Extension Id="com.neomyth.searchfx.studio.panel" Version="2.6.0"/>
   </ExtensionList>
   <ExecutionEnvironment>
     <HostList>

@@ -36,10 +36,10 @@ PBS="$(ls "$P"/cpython-*.tar.gz | head -1)"
 
 # Always use a native HOST_ARCH Python 3.12 to precompile .pyc bytecode (never spawn Rosetta for compileall!)
 HOST_P="$WORK/parts/$HOST_ARCH"
-if [ ! -x "$HOST_P/host/python/bin/python3.12" ]; then
+if [ ! -x "$HOST_P/host/python/bin/python3.12" ] || [ ! -f "$HOST_P/host/python/lib/python3.12/encodings/__init__.py" ]; then
   bash tools/fetch_mac_parts.sh "$HOST_ARCH"
   HOST_PBS="$(ls "$HOST_P"/cpython-*.tar.gz | head -1)"
-  mkdir -p "$HOST_P/host" && tar -xzf "$HOST_PBS" -C "$HOST_P/host"
+  rm -rf "$HOST_P/host" && mkdir -p "$HOST_P/host" && tar -xzf "$HOST_PBS" -C "$HOST_P/host"
 fi
 PYC_PY="$HOST_P/host/python/bin/python3.12"
 

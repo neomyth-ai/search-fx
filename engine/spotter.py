@@ -1454,8 +1454,34 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
         else:
             amb_runs.append(dict(item_a))
 
-    # Merge a trailing tiny orphan ambience tail (< 4.0s) into the preceding scene bed
-    if len(amb_runs) >= 2 and (amb_runs[-1]["end"] - amb_runs[-1]["start"]) < min(4.0, dur * 0.25):
+    # Consolidate remaining isolated middle ambience islands (< 5.5s on multi-shot episodes >= 12s) into their stronger adjacent scene bed
+    if dur >= 12.0 and len(amb_runs) >= 3:
+        cleaned_amb = [amb_runs[0]]
+        for k_a in range(1, len(amb_runs) - 1):
+            cur_a = amb_runs[k_a]
+            nxt_a = amb_runs[k_a + 1]
+            prv_a = cleaned_amb[-1]
+            if (cur_a["end"] - cur_a["start"]) < 5.5:
+                if prv_a["cid"] == nxt_a["cid"] or prv_a["score"] >= nxt_a["score"] - 0.015:
+                    prv_a["end"] = cur_a["end"]
+                    continue
+                else:
+                    nxt_a["start"] = cur_a["start"]
+                    continue
+            if cur_a["cid"] == prv_a["cid"]:
+                prv_a["end"] = cur_a["end"]
+                prv_a["score"] = max(prv_a["score"], cur_a["score"])
+            else:
+                cleaned_amb.append(cur_a)
+        last_a = amb_runs[-1]
+        if last_a["cid"] == cleaned_amb[-1]["cid"]:
+            cleaned_amb[-1]["end"] = last_a["end"]
+        else:
+            cleaned_amb.append(last_a)
+        amb_runs = cleaned_amb
+
+    # Merge a trailing tiny orphan ambience tail (< 4.5s) into the preceding scene bed
+    if len(amb_runs) >= 2 and (amb_runs[-1]["end"] - amb_runs[-1]["start"]) < min(4.5, dur * 0.25):
         amb_runs[-2]["end"] = amb_runs[-1]["end"]
         amb_runs.pop()
 
@@ -1523,12 +1549,13 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
             tr_idxs = idx_by_lane["transitions"]
             tk = tr_idxs[int(np.argmax(sims[i_mid, tr_idxs]))]
             trow = SPOT_BANK[tk]
+            is_riser_tr = (trow[0] == "trn_riser_tense" or trow[5] == "evolving")
             cues.append({
                 "bank_id": trow[0],
                 "lane": "transitions",
-                "start": round(max(0.0, t_cut - 0.35), 4),
+                "start": round(max(0.0, t_cut - (1.45 if is_riser_tr else 0.35)), 4),
                 "hit": round(t_cut, 4),
-                "end": round(min(dur, t_cut + 0.78), 4),
+                "end": round(min(dur, t_cut + (0.12 if is_riser_tr else 0.72)), 4),
                 "label": trow[1],
                 "query": trow[4],
                 "shape": trow[5],
@@ -1541,13 +1568,27 @@ def _plan_cues_local_clip(path, info, shots, guide, density="balanced", design_s
             })
 
         # Spot Impact Hit at frame-exact motion peak (snapped to guide audio transient if within 160ms!)
+        # Apply contrastive portrait/idle/slate guard so fast head turns in dialogue close-ups don't spam weapon clashes or gongs.
         hit_idxs = idx_by_lane["hits"]
         hk = hit_idxs[int(np.argmax(sims[i_pk, hit_idxs]))]
         h_sim = float(sims[i_pk, hk])
         hrow = SPOT_BANK[hk]
+        pk_portrait = float(contrast_sims[i_pk, 0])
+        pk_idle = float(max(contrast_sims[i_pk, 1], contrast_sims[i_pk, 2]))
+        pk_slate = float(contrast_sims[i_pk, 3])
+        has_guide_hit = bool(guide["transients"] and min(abs(sh["peak_t"] - gt) for gt in guide["transients"]) <= 0.15)
         t_hit = _snap_to_guide_transient(sh["peak_t"], guide["transients"])
-        strong_motion = sh["peak_strength"] >= min_peak
-        strong_visual = (h_sim >= (hit_min_sim + 0.028) and (h_sim - float(contrast_sims[i_pk, 0])) >= -0.008)
+        portrait_blocked = (
+            not has_guide_hit
+            and sh["peak_strength"] < (min_peak + 0.65)
+            and (
+                (pk_slate > h_sim + 0.015 and hrow[0] not in ("hit_dramatic_boom", "hit_ui_click"))
+                or pk_portrait > h_sim + 0.014
+                or pk_idle > h_sim + 0.018
+            )
+        )
+        strong_motion = (sh["peak_strength"] >= min_peak) and not portrait_blocked
+        strong_visual = (not portrait_blocked and h_sim >= (hit_min_sim + 0.028) and (h_sim - pk_portrait) >= -0.004)
         if (strong_motion and h_sim >= hit_min_sim) or strong_visual:
             if (t_hit - last_hit_t) >= 0.48:
                 sp_ov = _speech_overlap(guide["speech_bins"], max(0.0, t_hit - 0.15), min(dur, t_hit + 0.4))
@@ -1846,8 +1887,8 @@ def _record_matches_exclusions(r, exclude_terms):
     return False
 
 
-def ensure_candidate_peak(index, cand, lane, peaks_fn=None):
-    """Lazily compute peak_offset on candidates beyond #4 when the user cycles to them with 1-click Next."""
+def ensure_candidate_peak(index, cand, lane, peaks_fn=None, bank_id=""):
+    """Lazily compute peak_offset & env_stats on candidates beyond #28 when the user cycles to them with 1-click Next."""
     if cand is None or cand.get("peak_ready"):
         return cand
     rec_i = cand.get("i")
@@ -1860,6 +1901,7 @@ def ensure_candidate_peak(index, cand, lane, peaks_fn=None):
         sdur = float(cand.get("dur") or r.get("dur") or 1.0)
         pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
         cand["peak_offset"] = _transient_offset_sec(pks, sdur, lane)
+        cand["env_stats"] = FG.analyze_waveform_envelope(pks, sdur, lane, bank_id=bank_id)
     else:
         cand.setdefault("peak_offset", 0.0)
     cand["peak_ready"] = True
@@ -1868,9 +1910,9 @@ def ensure_candidate_peak(index, cand, lane, peaks_fn=None):
 
 def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
                          exclude_indices=None, exclude_terms=None, dur_min_override=None, dur_max_override=None,
-                         style_profile=None):
-    """Match one spotted cue query against the user's local Search FX index, returning a deep pool of up to 24
-    distinct alternatives steered by the active Sound Design Skill (`style_profile`)."""
+                         style_profile=None, exclude_paths=None, exclude_generated=False):
+    """Match one spotted cue query against the user's local Search FX index, ranking by CLAP acoustic listening
+    + physical waveform-envelope fit + semantic subject/material guards (without RRF filename rank crushing)."""
     used_counts = used_counts if used_counts is not None else {}
     if index is None or not getattr(index, "recs", None):
         cue_empty = dict(cue)
@@ -1881,12 +1923,23 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
         cue_empty.setdefault("nudge_sec", 0.0)
         _recompute_cue_placement(cue_empty)
         return cue_empty
+
+    ignore_rej = bool(cue.get("_ignore_rejected"))
     exclude_indices = set(exclude_indices or ())
+    if not ignore_rej and cue.get("rejected_ids"):
+        exclude_indices |= {x for x in cue["rejected_ids"] if isinstance(x, int)}
+    rej_paths = set()
+    for rp in tuple(exclude_paths or ()) + (() if ignore_rej else tuple(cue.get("rejected_paths") or ())):
+        if rp:
+            rej_paths.add(os.path.realpath(str(rp)))
+
+    excl_gen = bool(exclude_generated and not cue.get("allow_generated_reuse"))
     style_inapp = set((style_profile or {}).get("inappropriate_terms") or ())
     style_pref = set((style_profile or {}).get("prefer_terms") or ())
     explicit_q_toks = set(re.findall(r"[a-z0-9]{3,}", ("%s %s" % (cue.get("query") or "", cue.get("label") or "")).lower()))
     exclude_terms = (set(exclude_terms or ()) | style_inapp) - explicit_q_toks
     ln = cue["lane"]
+    bid = str(cue.get("bank_id") or "")
     q = cue["query"]
     dur_need = max(0.3, float(cue["end"]) - float(cue["start"]))
 
@@ -1894,87 +1947,124 @@ def match_cue_to_library(index, cue, peaks_fn=None, used_counts=None, top_n=24,
     if dur_min_override is not None:
         filters["dur_min"] = float(dur_min_override)
     elif ln == "ambience":
-        filters["dur_min"] = min(4.0, max(1.5, dur_need * 0.5))
+        filters["dur_min"] = min(5.0, max(2.5, dur_need * 0.55))
     elif ln == "music":
-        filters["dur_min"] = min(8.0, max(2.0, dur_need * 0.35))
+        filters["dur_min"] = min(10.0, max(3.0, dur_need * 0.35))
 
     if dur_max_override is not None:
         filters["dur_max"] = float(dur_max_override)
     elif ln == "hits":
-        filters["dur_max"] = 18.0
+        filters["dur_max"] = 14.0
     elif ln == "transitions":
-        filters["dur_max"] = 15.0
+        filters["dur_max"] = 10.0
 
-    pool_k = max(60, top_n * 3)
+    pool_k = max(120, top_n * 5)
     hits = index.search(q, pool_k, filters, explain=True)
-    if len(hits) < min(top_n, 6) and ("dur_min" in filters or "dur_max" in filters):
+    if len(hits) < min(top_n, 6) and ln == "ambience" and dur_min_override is None and filters.get("dur_min", 0) > 2.2:
+        hits = index.search(q, pool_k, {"mode": filters["mode"], "dur_min": 2.0}, explain=True)
+    if len(hits) < min(top_n, 4) and ("dur_min" in filters or "dur_max" in filters):
         hits = index.search(q, pool_k, {"mode": filters["mode"]}, explain=True)
     if not hits and ln == "music":
         hits = index.search(q, pool_k, {}, explain=True)
 
-    # Rank offline hits using semantic subject/material fit + CLAP acoustic confidence + anti-contradiction filters
+    # Pass 1: Semantic subject/material fit + CLAP acoustic listening dominance (gentle -0.006*rank tie-breaker only!)
     want_shape = cue.get("shape")
-    scored = []
+    pre_scored = []
     for rank, h in enumerate(hits):
         if h["i"] in exclude_indices:
             continue
         r = index.recs[h["i"]]
         if _record_matches_exclusions(r, exclude_terms):
             continue
-        # Reject raw multi-channel (>2ch) Ambisonic B-format recordings for stereo timeline spotting
         rec_hay = ("%s %s %s" % (r.get("name") or "", r.get("rel") or "", r.get("desc") or "")).lower()
         if int(r.get("ch") or 2) > 2 or any(b in rec_hay for b in ("ambisonic", "b-format", "b_format", "fuma", "ambix")):
             continue
+        p = index.path(r)
+        if not p or not os.path.isfile(p):
+            continue
+        if rej_paths and os.path.realpath(p) in rej_paths:
+            continue
+        if excl_gen and FG.is_generated_sfx_record(r, p):
+            continue
         if FG.offline_record_contradicts_cue(cue, r, style_profile=style_profile):
             continue
-        p = index.path(r)
-        if not os.path.isfile(p):
-            continue
+
         snd_sc = float(h.get("sound") or 0.0)
         lbl_sc = float(h.get("label") or 0.0)
         anchor_hits = FG.count_cue_anchor_matches(cue, rec_hay)
-        bonus = 0.42 * snd_sc + 0.18 * lbl_sc + min(0.48, 0.18 * anchor_hits)
+        rdur = float(r.get("dur") or 0.0)
+
+        # CLAP audio score (1.15x) + physical anchor tokens lead; RRF rank is only a tiny tie-breaker (-0.006/step)
+        score = 1.15 * snd_sc + 0.22 * lbl_sc + min(0.48, 0.16 * anchor_hits)
         if want_shape and r.get("kind") == want_shape:
-            bonus += 0.08
-        if ln == "ambience" and float(r.get("dur") or 0) >= dur_need:
-            bonus += 0.14
+            score += 0.10
+        if ln == "ambience":
+            if rdur >= max(5.5, dur_need):
+                score += 0.20
+            elif rdur >= 4.5:
+                score += 0.10
+            elif 0.0 < rdur < 3.2:
+                score -= 0.28
+        elif ln == "hits" and rdur > 5.5:
+            score -= 0.16
+        elif ln == "transitions" and rdur > 5.5:
+            score -= 0.22
+
         if style_pref:
             rec_toks = set(re.findall(r"[a-z0-9]{3,}", rec_hay))
             pref_hits = len(rec_toks & style_pref)
             if pref_hits:
-                bonus += min(0.24, 0.09 * pref_hits)
-        reuse_pen = 0.24 * float(used_counts.get(h["i"], 0))
-        scored.append((bonus - reuse_pen - 0.22 * rank, h, r, p))
-    scored.sort(key=lambda x: -x[0])
+                score += min(0.24, 0.09 * pref_hits)
+        reuse_pen = 0.28 * float(used_counts.get(h["i"], 0))
+        rank_tie = 0.006 * float(min(rank, 55))
+        pre_scored.append((score - reuse_pen - rank_tie, h, r, p))
 
-    cands = []
+    pre_scored.sort(key=lambda x: -x[0])
+
+    # Deduplicate fingerprints/identical names first, then run physical waveform-envelope verification on top 28
+    deduped = []
     seen_names = set()
     seen_fps = set()
-    for _, h, r, p in scored:
+    for base_sc, h, r, p in pre_scored:
         fp = r.get("fp") or r.get("rel")
         if fp in seen_fps:
             continue
-        if len(cands) >= 1 and r.get("name") in seen_names:
+        if len(deduped) >= 1 and r.get("name") in seen_names:
             continue
         seen_fps.add(fp)
         seen_names.add(r.get("name"))
+        deduped.append((base_sc, h, r, p))
+        if len(deduped) >= max(36, top_n + 12):
+            break
+
+    env_checked = []
+    env_limit = min(len(deduped), 28)
+    for idx_d, (base_sc, h, r, p) in enumerate(deduped):
+        sdur = float(r.get("dur") or 1.0)
+        if idx_d < env_limit:
+            pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
+            env = FG.analyze_waveform_envelope(pks, sdur, ln, bank_id=bid)
+            pk_off = _transient_offset_sec(pks, sdur, ln)
+            final_sc = base_sc + 0.34 * float(env.get("fit") or 0.0)
+            env_checked.append((final_sc, h, r, p, pk_off, env, True))
+        else:
+            env_checked.append((base_sc - 0.05, h, r, p, 0.0, None, False))
+
+    env_checked.sort(key=lambda x: -x[0])
+
+    cands = []
+    for final_sc, h, r, p, pk_off, env, pk_rdy in env_checked[:top_n]:
         pr = L.public_record(r, p)
         pr["i"] = h["i"]
-        # Eagerly compute waveform-peak offset on the top 4 picks; compute lazily on #5..#24 when cycled to!
-        if len(cands) < 4:
-            sdur = float(r.get("dur") or 1.0)
-            pks = peaks_fn(index, r) if peaks_fn else L.waveform_peaks(r, p, bins=96)
-            pr["peak_offset"] = _transient_offset_sec(pks, sdur, ln)
-            pr["peak_ready"] = True
-        else:
-            pr["peak_offset"] = 0.0
-            pr["peak_ready"] = False
+        pr["peak_offset"] = pk_off
+        pr["peak_ready"] = pk_rdy
+        if env is not None:
+            pr["env_stats"] = env
+        pr["match_score"] = round(float(final_sc), 4)
         for k in ("kw", "sound", "label"):
             if k in h:
                 pr[k] = h[k]
         cands.append(pr)
-        if len(cands) >= top_n:
-            break
 
     if cands:
         used_counts[cands[0]["i"]] = used_counts.get(cands[0]["i"], 0) + 1
@@ -2048,6 +2138,27 @@ def _recompute_cue_placement(cue, video_dur=None):
         cue["timeline_in"] = round(t_in, 4)
         cue["timeline_out"] = round(t_in + clip_len, 4)
         cue["source_in"] = 0.0
+    elif ln == "transitions" and (
+        str(cue.get("bank_id") or "") == "trn_riser_tense"
+        or str(cue.get("shape") or "") == "evolving"
+        or "riser" in ("%s %s" % (cue.get("label") or "", cue.get("query") or "")).lower()
+    ):
+        # Risers build tension INTO the cut (`hit_t`) and cut out cleanly right on/after the cut!
+        env_st = cand.get("env_stats") if isinstance(cand.get("env_stats"), dict) else {}
+        riser_pk = float(env_st.get("end_peak_sec") or 0.0)
+        if riser_pk < min(0.35, sdur * 0.35):
+            riser_pk = max(pk, min(sdur - 0.06, sdur * 0.88))
+        pre = min(riser_pk, 2.4, hit_t)
+        src_in = max(0.0, riser_pk - pre)
+        t_in = max(0.0, hit_t - pre)
+        tail = min(0.14, max(0.05, sdur - (src_in + pre)))
+        t_out = hit_t + tail
+        if video_dur:
+            t_out = min(video_dur, t_out)
+        cue["timeline_in"] = round(t_in, 4)
+        cue["timeline_out"] = round(max(t_in + 0.12, t_out), 4)
+        cue["source_in"] = round(src_in, 4)
+        cue["fade_out"] = min(float(cue.get("fade_out") or 0.08), 0.09)
     elif ln in ("hits", "transitions"):
         # Align waveform peak directly onto hit_t, keeping up to 0.35s of natural pre-roll before the peak
         max_pre = 0.65 if ln == "transitions" else 0.30
@@ -2196,6 +2307,7 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
             top_n=24,
             exclude_terms=excl_t,
             style_profile=active_style_profile,
+            exclude_generated=True,
         )
         if m.get("candidates"):
             top_i = m["candidates"][0].get("i")
@@ -2261,6 +2373,459 @@ def spot_video_to_cues(video_path, index, mode="auto", gemini_key="", density="b
     }
     apply_design_style_to_session(sess, style_id=req_style, mode=("auto" if req_style == "auto" else "manual"), rec=rec)
     return sess
+
+
+def respot_existing_session(
+    sess,
+    index,
+    scope="other_tracks",
+    lanes=None,
+    in_time=None,
+    out_time=None,
+    sound_source="smart",
+    steering_prompt="",
+    keep_approved=True,
+    replan_cues=True,
+    density=None,
+    design_style=None,
+    mode="auto",
+    gemini_key="",
+    data_root=None,
+    sfxgen_dir=None,
+    conductor_dir=None,
+    conductor_mode="auto",
+    elevenlabs_key="",
+    preferred_create_engine="forge",
+    vdir=None,
+    peaks_fn=None,
+    progress=None,
+):
+    """Cohesive Smart Re-Spot engine: re-spots targeted lanes (`other_tracks` = Ambience/Hits/Transitions keeping Foley,
+    specific `lanes`, `range` = In->Out, or `all`), remembers previously rejected tracks so bad picks never repeat,
+    applies optional Director steering notes, matches from real vault recordings (excluding old `Generated SFX`),
+    and automatically synthesizes missing or weak tracks via the resilient AI/Forge cascade."""
+    import copy
+    import uuid
+
+    if not isinstance(sess, dict) or not isinstance(sess.get("video"), dict):
+        raise ValueError("No active video session to re-spot.")
+
+    out_sess = copy.deepcopy(sess)
+    video = dict(out_sess.get("video") or {})
+    vdur = max(0.5, float(video.get("duration") or 30.0))
+    vp = str(video.get("path") or "").strip()
+    video_online = bool(vp and os.path.isfile(vp))
+
+    locked_set = set(out_sess.get("locked_lanes") or ()) | {"vo"}
+    scope_norm = str(scope or "other_tracks").strip().lower()
+    if scope_norm not in ("other_tracks", "lanes", "range", "all"):
+        scope_norm = "other_tracks"
+
+    if lanes and isinstance(lanes, (list, tuple, set)):
+        req_lanes = [str(x).strip().lower() for x in lanes if str(x).strip().lower() in LANE_META and str(x).strip().lower() != "vo"]
+    elif scope_norm == "other_tracks":
+        req_lanes = ["ambience", "hits", "transitions"]
+    else:
+        req_lanes = ["ambience", "hits", "foley", "transitions"]
+
+    active_lanes = [ln for ln in req_lanes if ln not in locked_set]
+    if not active_lanes:
+        raise ValueError("Selected tracks are locked. Unlock at least one track before re-spotting.")
+
+    use_range = (scope_norm == "range")
+    if use_range:
+        raw_in = in_time if in_time is not None else out_sess.get("in_point")
+        raw_out = out_time if out_time is not None else out_sess.get("out_point")
+        if raw_in is None or raw_out is None:
+            raise ValueError("Mark both In (I) and Out (O) on the timeline first.")
+        t_in = max(0.0, min(vdur - 0.08, float(raw_in)))
+        t_out = max(t_in + 0.12, min(vdur, float(raw_out)))
+    else:
+        t_in, t_out = 0.0, vdur
+
+    rej_by_lane = {k: list(v or []) for k, v in (out_sess.get("rejected_paths_by_lane") or {}).items()}
+    rej_ids_by_lane = {k: list(v or []) for k, v in (out_sess.get("rejected_ids_by_lane") or {}).items()}
+
+    def _in_respot_scope(c_obj):
+        ln_c = str(c_obj.get("lane") or "hits").lower()
+        if ln_c not in active_lanes:
+            return False
+        if keep_approved and bool(c_obj.get("approved")):
+            return False
+        if use_range:
+            h_t = float(c_obj.get("hit") if c_obj.get("hit") is not None else (c_obj.get("timeline_in") or c_obj.get("start") or 0.0))
+            return (t_in - 0.03 <= h_t <= t_out + 0.03)
+        return True
+
+    kept_cues = []
+    replaced_cues = []
+    used_counts = {}
+    for old_c in (out_sess.get("cues") or []):
+        if _in_respot_scope(old_c):
+            ln_c = str(old_c.get("lane") or "hits").lower()
+            ocands = list(old_c.get("candidates") or [])
+            if ocands:
+                osel = max(0, min(int(old_c.get("selected") or 0), len(ocands) - 1))
+                chosen = ocands[osel]
+                cp = str(chosen.get("path") or "").strip()
+                if cp:
+                    rp = os.path.realpath(cp)
+                    cur_lp = rej_by_lane.setdefault(ln_c, [])
+                    if rp not in cur_lp:
+                        cur_lp.append(rp)
+                    rej_by_lane[ln_c] = cur_lp[-48:]
+                ci = chosen.get("i")
+                if isinstance(ci, int) and ci >= 0:
+                    cur_li = rej_ids_by_lane.setdefault(ln_c, [])
+                    if ci not in cur_li:
+                        cur_li.append(ci)
+                    rej_ids_by_lane[ln_c] = cur_li[-48:]
+            replaced_cues.append(old_c)
+        else:
+            kc = copy.deepcopy(old_c)
+            kc_cands = kc.get("candidates") or []
+            if kc_cands:
+                ksel = max(0, min(int(kc.get("selected") or 0), len(kc_cands) - 1))
+                ki = kc_cands[ksel].get("i")
+                if isinstance(ki, int) and ki >= 0:
+                    used_counts[ki] = used_counts.get(ki, 0) + 1
+            kept_cues.append(kc)
+
+    out_sess["rejected_paths_by_lane"] = rej_by_lane
+    out_sess["rejected_ids_by_lane"] = rej_ids_by_lane
+
+    steer_clean = re.sub(r"\s+", " ", str(steering_prompt or "")).strip()
+    steer_parsed = parse_sound_instruction(steer_clean, prev_query="") if steer_clean else {
+        "query": "", "exclude_terms": set(), "dur_min": None, "dur_max": None, "shape": None, "gain_delta": 0.0,
+    }
+    steer_subject = steer_parsed["query"] if (steer_clean and steer_parsed["query"].lower() != steer_clean.lower()) else steer_clean
+    steer_excl = set(steer_parsed.get("exclude_terms") or ())
+    # Strip negative clause from positive steering text so CLAP & AI prompts receive clean positive acoustic phrasing
+    steer_positive = re.sub(
+        r"(?:,|\b)\s*(?:no|not|without|less|avoid|instead of)\s+[a-z0-9][a-z0-9\s\-]{0,28}?(?=$|[,.;]|(?:\s+(?:and|with|but|more)\b))",
+        " ",
+        steer_clean,
+        flags=re.I,
+    )
+    steer_positive = re.sub(r"\s+", " ", steer_positive).strip(" ,.;:-")
+
+    eff_density = str(density or out_sess.get("density") or "balanced")
+    if eff_density not in ("sparse", "balanced", "rich"):
+        eff_density = "balanced"
+    req_style = str(design_style or out_sess.get("design_style") or "auto").strip().lower()
+    if req_style != "auto" and req_style not in SOUND_DESIGN_STYLES_BY_ID:
+        req_style = "auto"
+
+    d_root = data_root or os.path.dirname(vdir or "") or tempfile.gettempdir()
+    sfx_lanes = [ln for ln in active_lanes if ln != "music"]
+
+    shots = list(out_sess.get("shots") or [])
+    guide = None
+    vision_rec = None
+    target_raw_cues = []
+
+    if sfx_lanes:
+        can_replan = bool(replan_cues and video_online and vision_model_ready(vdir))
+        if can_replan:
+            if not shots:
+                if progress:
+                    progress("scan", 0, 100)
+                shots = scan_cuts_and_motion(vp, video, progress=progress)
+            if progress:
+                progress("audio", 0, 1)
+            guide = analyze_guide_audio(vp, video)
+            planned_all, vision_rec = _plan_cues_local_clip(
+                vp, video, shots, guide,
+                density=eff_density, design_style=req_style, vdir=vdir, progress=progress,
+            )
+            kept_same_lane = [kc for kc in kept_cues if kc.get("lane") in sfx_lanes]
+            for rc in planned_all:
+                r_ln = rc.get("lane") or "hits"
+                if r_ln not in sfx_lanes:
+                    continue
+                h_t = float(rc.get("hit") if rc.get("hit") is not None else (rc.get("start") or 0.0))
+                c_in = float(rc.get("start") or 0.0)
+                c_out = float(rc.get("end") or (c_in + 1.5))
+                if use_range:
+                    if r_ln == "ambience":
+                        if not (c_in < t_out and c_out > t_in):
+                            continue
+                        rc = dict(rc)
+                        rc["start"] = round(max(t_in, c_in), 4)
+                        rc["hit"] = rc["start"]
+                        rc["end"] = round(min(t_out, c_out), 4)
+                        if (rc["end"] - rc["start"]) < 0.35:
+                            continue
+                    elif not (t_in - 0.04 <= h_t <= t_out + 0.04):
+                        continue
+                # Avoid colliding onto an approved cue that the user locked/kept on the same lane
+                collides = any(
+                    kc.get("lane") == r_ln and abs(float(kc.get("hit") or kc.get("start") or 0.0) - h_t) <= 0.32
+                    for kc in kept_same_lane
+                )
+                if not collides:
+                    target_raw_cues.append(dict(rc))
+
+        if not target_raw_cues and replaced_cues:
+            for oc in replaced_cues:
+                if oc.get("lane") not in sfx_lanes:
+                    continue
+                clean_c = {
+                    k: copy.deepcopy(v) for k, v in oc.items()
+                    if k not in ("candidates", "created_by", "auto_replaced_reason", "conductor_route", "conductor_note", "conductor_rescued_offline")
+                }
+                clean_c["selected"] = 0
+                target_raw_cues.append(clean_c)
+
+    has_speech = bool(out_sess.get("guide_has_speech")) if guide is None else bool(guide["has_audio"] and guide["speech_bins"].any())
+    rec = vision_rec or recommend_sound_design_style(video, shots, cues=(kept_cues + target_raw_cues), guide_has_speech=has_speech)
+    world_era = out_sess.get("world_era") or rec.get("world_era") or "contemporary"
+    resolved_style_id = rec["recommended_id"] if (req_style == "auto" or req_style not in SOUND_DESIGN_STYLES_BY_ID) else req_style
+    active_style_profile = dict(SOUND_DESIGN_STYLES_BY_ID.get(resolved_style_id) or SOUND_DESIGN_STYLES[0])
+    active_style_profile["world_era"] = world_era
+    active_style_profile["guide_has_speech"] = has_speech
+    active_style_profile["is_vertical"] = bool(int(video.get("height") or 0) > int(video.get("width") or 0))
+    if world_era == "period_mythic":
+        active_style_profile["inappropriate_terms"] = tuple(dict.fromkeys(
+            tuple(active_style_profile.get("inappropriate_terms") or ()) + PERIOD_ERA_BANS
+        ))
+    if steer_positive:
+        active_style_profile["director_note"] = steer_positive
+    if steer_excl:
+        active_style_profile["inappropriate_terms"] = tuple(dict.fromkeys(
+            tuple(active_style_profile.get("inappropriate_terms") or ()) + tuple(sorted(steer_excl))
+        ))
+
+    src_mode = str(sound_source or out_sess.get("sound_source") or "smart").strip().lower()
+    if src_mode not in FG.VALID_SOUND_SOURCES:
+        src_mode = "smart"
+
+    matched_new = []
+    cond_tier = out_sess.get("conductor_engine") or "neuro_acoustic"
+    if target_raw_cues:
+        unique_specs = []
+        seen_ckeys = {}
+        for c in target_raw_cues:
+            if steer_positive:
+                c["director_note"] = steer_positive
+                # If single-lane respot with a specific positive prompt, steer the cue query directly too
+                if len(active_lanes) == 1 and len(steer_positive) >= 4:
+                    c["query"] = ("%s, %s" % (c.get("query") or c.get("label") or "", steer_positive)).strip(" ,")[:140]
+            if steer_excl:
+                c["exclude_terms"] = sorted(set(c.get("exclude_terms") or ()) | steer_excl)
+            if steer_parsed.get("gain_delta"):
+                c["gain_db"] = round(max(-36.0, min(12.0, float(c.get("gain_db") or -6.0) + float(steer_parsed["gain_delta"]))), 1)
+            ck = "%s::%s::%s::%s" % (
+                c.get("lane") or "hits",
+                c.get("bank_id") or (str(c.get("label") or c.get("query") or "")[:32].lower()),
+                "climax" if c.get("hero_climax") else "std",
+                steer_positive[:24].lower(),
+            )
+            c["_cond_key"] = ck
+            if ck not in seen_ckeys:
+                seen_ckeys[ck] = True
+                raw_d = "%s — %s" % (c.get("label") or "", c.get("query") or "")
+                if steer_positive:
+                    raw_d = "%s (Director note: %s)" % (raw_d, steer_positive)
+                unique_specs.append({
+                    "key": ck,
+                    "lane": c.get("lane") or "hits",
+                    "raw_desc": raw_d,
+                    "shot_context": c.get("shot_context") or {},
+                    "hero_climax": bool(c.get("hero_climax")),
+                    "is_note": bool(steer_positive),
+                })
+
+        eff_cond_mode = conductor_mode
+        if mode == "local" and eff_cond_mode == "auto":
+            eff_cond_mode = "local"
+        cond_map, cond_tier = CD.conduct_directives_batch(
+            unique_specs,
+            style_profile=active_style_profile,
+            data_root=d_root,
+            conductor_dir=conductor_dir or CD.conductor_model_dir(d_root),
+            gemini_key=gemini_key if mode != "local" else "",
+            mode=eff_cond_mode,
+            progress=progress,
+        )
+
+        if progress:
+            progress("match", 0, len(target_raw_cues))
+        for idx_c, c in enumerate(target_raw_cues):
+            ln_c = str(c.get("lane") or "hits").lower()
+            c["id"] = c.get("id") if (not replan_cues and c.get("id")) else ("cue_rsp_%s_%d" % (uuid.uuid4().hex[:6], idx_c + 1))
+            ck = c.pop("_cond_key", "")
+            directive = cond_map.get(ck) or CD.deterministic_conduct_cue(
+                c.get("query") or c.get("label") or "",
+                lane=ln_c,
+                style_profile=active_style_profile,
+                shot_context=c.get("shot_context"),
+                hero_climax=bool(c.get("hero_climax")),
+            )
+            c["rejected_paths"] = list(rej_by_lane.get(ln_c) or [])
+            c["rejected_ids"] = list(rej_ids_by_lane.get(ln_c) or [])
+            excl_t = set(c.get("exclude_terms") or ()) | steer_excl
+            m = CD.multi_query_match_cue(
+                index, c, directive,
+                match_fn=match_cue_to_library,
+                peaks_fn=peaks_fn,
+                used_counts=used_counts,
+                top_n=24,
+                exclude_indices=c["rejected_ids"],
+                exclude_terms=excl_t,
+                style_profile=active_style_profile,
+                exclude_paths=c["rejected_paths"],
+                exclude_generated=True,
+            )
+            if not m.get("candidates") and src_mode == "library" and index is not None and getattr(index, "recs", None):
+                c_fb = dict(c, _ignore_rejected=True)
+                m = CD.multi_query_match_cue(
+                    index, c_fb, directive,
+                    match_fn=match_cue_to_library,
+                    peaks_fn=peaks_fn,
+                    used_counts=used_counts,
+                    top_n=24,
+                    exclude_terms=excl_t,
+                    style_profile=active_style_profile,
+                    exclude_generated=True,
+                )
+            if m.get("candidates"):
+                top_i = m["candidates"][0].get("i")
+                if top_i is not None:
+                    m["_prior_reuse"] = max(0, int(used_counts.get(top_i, 1)) - 1)
+            if use_range and ln_c == "ambience":
+                m["timeline_in"] = round(float(c["start"]), 4)
+                m["timeline_out"] = round(float(c["end"]), 4)
+                m["source_in"] = 0.0
+                m["custom_trim"] = True
+            else:
+                _recompute_cue_placement(m, video_dur=vdur)
+            matched_new.append(m)
+            if progress:
+                progress("match", idx_c + 1, len(target_raw_cues))
+
+    create_stats = {"created_stems": 0, "created_cues": 0, "engine_used": "library"}
+    if src_mode != "library" and matched_new:
+        create_stats = FG.auto_create_cues_for_spot_session(
+            cues=matched_new,
+            index=index,
+            sound_source=src_mode,
+            data_root=d_root,
+            model_dir=sfxgen_dir or FG.sfxgen_model_dir(d_root),
+            elevenlabs_key=elevenlabs_key,
+            preferred_engine=preferred_create_engine,
+            style_profile=active_style_profile,
+            progress=progress,
+        )
+        if create_stats.get("created_cues", 0) > 0:
+            for m in matched_new:
+                if m.get("created_by") in ("local_ai", "cloud_byok"):
+                    m["conductor_route"] = "ai_synthesized"
+                    m["conductor_note"] = "Synthesized by %s via Smart Re-Spot" % (
+                        "Offline Local AI" if m["created_by"] == "local_ai" else "Cloud Studio"
+                    )
+                elif m.get("created_by") == "forge":
+                    m["conductor_route"] = "hybrid_forged"
+                    m["conductor_note"] = "3-layer forged (Attack + Body + Tail) via Smart Re-Spot"
+                if not m.get("custom_trim"):
+                    _recompute_cue_placement(m, video_dur=vdur)
+    for m in matched_new:
+        m.pop("_prior_reuse", None)
+
+    # Optional Music lane Smart Re-Spot (when user explicitly includes `music` or clicks Re-Spot on the Music track)
+    if "music" in active_lanes:
+        cue_words = " ".join(str(x.get("label") or "") for x in (kept_cues + matched_new)[:12]).lower()
+        if steer_positive:
+            mood = steer_positive
+        elif any(w in cue_words for w in ("sword", "mace", "fight", "blast", "explosion", "fire")):
+            mood = "intense dramatic action percussion score underscore"
+        elif any(w in cue_words for w in ("horror", "dark", "cave", "night", "storm", "temple")):
+            mood = "dark atmospheric tension underscore drone"
+        else:
+            mood = "cinematic film underscore emotional pulse"
+        has_vo = has_speech or any(x.get("lane") == "vo" and not x.get("muted") for x in kept_cues)
+        m_gain = -14.0 - (5.5 if (out_sess.get("auto_duck_music") and has_vo) else 0.0)
+        mus_rej = list(rej_by_lane.get("music") or [])
+        raw_mus = {
+            "id": "cue_mus_%s" % uuid.uuid4().hex[:6],
+            "lane": "music",
+            "start": round(t_in if use_range else 0.0, 4),
+            "hit": round(t_in if use_range else 0.0, 4),
+            "end": round(t_out if use_range else vdur, 4),
+            "label": "Score · %s" % mood[:42].title(),
+            "query": mood,
+            "shape": "evolving",
+            "gain_db": round(m_gain, 1),
+            "fade_in": 0.5,
+            "fade_out": 1.4,
+            "confidence": 1.0,
+            "source": "smart_respot",
+            "rejected_paths": mus_rej,
+        }
+        mus_m = match_cue_to_library(index, raw_mus, peaks_fn=peaks_fn, top_n=24, exclude_paths=mus_rej, exclude_generated=True)
+        if (not mus_m.get("candidates") or src_mode == "create_ai") and src_mode != "library":
+            try:
+                stg_m = FG.staging_dir(d_root)
+                tks_m, eng_m = FG.synthesize_stem_cascade(
+                    prompt="Low atmospheric cinematic tension drone underscore: %s, smooth steady texture, no vocals, no speech" % mood,
+                    duration_s=min(10.0, max(5.0, float(raw_mus["end"]) - float(raw_mus["start"]))),
+                    lane="ambience",
+                    variations=1,
+                    preferred_engine=preferred_create_engine,
+                    model_dir=sfxgen_dir or FG.sfxgen_model_dir(d_root),
+                    elevenlabs_key=elevenlabs_key,
+                    index=index,
+                    out_dir=stg_m,
+                    style_profile=active_style_profile,
+                )
+                if tks_m:
+                    sp_m = FG.persist_take_to_generated_library(tks_m[0], d_root, custom_title=raw_mus["label"])
+                    cand_m = FG.take_to_spot_candidate(tks_m[0], sp_m)
+                    mus_m["candidates"] = [cand_m] + list(mus_m.get("candidates") or [])
+                    mus_m["selected"] = 0
+                    mus_m["created_by"] = eng_m
+                    mus_m["conductor_route"] = "ai_synthesized" if eng_m != "forge" else "hybrid_forged"
+                    create_stats["created_stems"] = int(create_stats.get("created_stems") or 0) + 1
+                    create_stats["created_cues"] = int(create_stats.get("created_cues") or 0) + 1
+            except Exception:
+                pass
+        if mus_m.get("candidates"):
+            _recompute_cue_placement(mus_m, video_dur=vdur)
+            matched_new.append(mus_m)
+
+    merged_cues = kept_cues + matched_new
+    merged_cues.sort(key=lambda x: (
+        float(x.get("timeline_in") if x.get("timeline_in") is not None else (x.get("hit") or x.get("start") or 0.0)),
+        LANE_ORDER.index(x.get("lane")) if x.get("lane") in LANE_ORDER else 99,
+    ))
+
+    out_sess["cues"] = merged_cues
+    out_sess["shots"] = shots
+    out_sess["density"] = eff_density
+    out_sess["sound_source"] = src_mode
+    out_sess["created_sfx_stems"] = int(out_sess.get("created_sfx_stems") or 0) + int(create_stats.get("created_stems") or 0)
+    out_sess["created_sfx_cues"] = sum(1 for x in merged_cues if x.get("created_by"))
+    if create_stats.get("created_stems"):
+        out_sess["created_sfx_engine"] = create_stats.get("engine_used") or out_sess.get("created_sfx_engine") or "local_ai"
+    out_sess["last_respot"] = {
+        "at": time.time(),
+        "scope": scope_norm,
+        "lanes": active_lanes,
+        "kept_cues": len(kept_cues),
+        "replaced_cues": len(matched_new),
+        "created_cues": int(create_stats.get("created_cues") or 0),
+        "created_stems": int(create_stats.get("created_stems") or 0),
+        "engine_used": create_stats.get("engine_used") or "library",
+        "steering_prompt": steer_clean,
+    }
+    out_sess["conductor_brief"] = CD.build_conductor_session_brief(
+        merged_cues, cond_tier, active_style_profile, out_sess.get("guide_diagnosis") or {}, create_stats=create_stats,
+    )
+    if design_style and design_style != out_sess.get("design_style"):
+        apply_design_style_to_session(out_sess, style_id=req_style, mode=("auto" if req_style == "auto" else "manual"), rec=rec)
+    else:
+        enrich_session_design_style(out_sess)
+    return out_sess
 
 
 def analyze_video_inout_segment(video_path, t_in, t_out, design_style="auto", vdir=None):
@@ -3078,13 +3643,16 @@ def main(argv=None):
     L.enable_background_qos()
     import argparse
     ap = argparse.ArgumentParser(description="Search FX Video Spotter worker")
-    ap.add_argument("--video", required=True)
+    ap.add_argument("--video", default="")
+    ap.add_argument("--respot-in", default="")
     ap.add_argument("--out", required=True)
     ap.add_argument("--mode", default="auto", choices=("auto", "local", "gemini"))
     ap.add_argument("--density", default="balanced", choices=("sparse", "balanced", "rich"))
     ap.add_argument("--style", default="auto")
     ap.add_argument("--sound-source", default="smart", choices=FG.VALID_SOUND_SOURCES)
     a = ap.parse_args(argv)
+    if not a.video and not a.respot_in:
+        ap.error("one of --video or --respot-in is required")
 
     def emit(phase, done=0, total=1):
         print("@@" + json.dumps({"phase": phase, "done": done, "total": total}), flush=True)
@@ -3133,24 +3701,52 @@ def main(argv=None):
             return pks
         return L.waveform_peaks(r, index.path(r), bins=160)
 
-    res = spot_video_to_cues(
-        a.video,
-        ix,
-        mode=a.mode,
-        gemini_key=gem_key if a.mode != "local" else "",
-        density=a.density,
-        design_style=a.style,
-        sound_source=a.sound_source,
-        data_root=d_root,
-        sfxgen_dir=sg_dir,
-        conductor_dir=cd_dir,
-        conductor_mode=cd_mode,
-        elevenlabs_key=xi_key,
-        preferred_create_engine=pref_c_eng,
-        vdir=vdir,
-        peaks_fn=cached_peaks,
-        progress=emit,
-    )
+    if a.respot_in:
+        req = L.read_json(a.respot_in) or {}
+        res = respot_existing_session(
+            req.get("session") or {},
+            ix,
+            scope=req.get("scope") or "other_tracks",
+            lanes=req.get("lanes"),
+            in_time=req.get("in_time"),
+            out_time=req.get("out_time"),
+            sound_source=req.get("sound_source") or a.sound_source,
+            steering_prompt=req.get("steering_prompt") or "",
+            keep_approved=bool(req.get("keep_approved", True)),
+            replan_cues=bool(req.get("replan_cues", True)),
+            density=req.get("density"),
+            design_style=req.get("design_style"),
+            mode=req.get("mode") or a.mode,
+            gemini_key=gem_key if (req.get("mode") or a.mode) != "local" else "",
+            data_root=d_root,
+            sfxgen_dir=sg_dir,
+            conductor_dir=cd_dir,
+            conductor_mode=cd_mode,
+            elevenlabs_key=xi_key,
+            preferred_create_engine=req.get("preferred_create_engine") or pref_c_eng,
+            vdir=vdir,
+            peaks_fn=cached_peaks,
+            progress=emit,
+        )
+    else:
+        res = spot_video_to_cues(
+            a.video,
+            ix,
+            mode=a.mode,
+            gemini_key=gem_key if a.mode != "local" else "",
+            density=a.density,
+            design_style=a.style,
+            sound_source=a.sound_source,
+            data_root=d_root,
+            sfxgen_dir=sg_dir,
+            conductor_dir=cd_dir,
+            conductor_mode=cd_mode,
+            elevenlabs_key=xi_key,
+            preferred_create_engine=pref_c_eng,
+            vdir=vdir,
+            peaks_fn=cached_peaks,
+            progress=emit,
+        )
     L.write_json(a.out, res)
     emit("done", len(res.get("cues") or []), len(res.get("cues") or []))
 
